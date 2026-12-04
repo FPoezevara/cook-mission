@@ -18,7 +18,7 @@ implementee.
 ### A renseigner avant de demarrer
 
 - `cookeo_apikey` : voir `docs/api-cookeo-seb.md`. Jamais stockee dans le depot.
-- `todo_entity_id` : la liste de courses cible, par exemple `todo.courses`.
+- `todo_entity_id` : la liste de courses cible. Par defaut `todo.liste_dachats`.
 
 ### Construction
 

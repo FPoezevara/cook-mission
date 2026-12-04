@@ -18,7 +18,7 @@ Mosquitto doit etre en service et l'integration MQTT configuree. Une liste de co
 | Option | Role |
 |---|---|
 | `cookeo_apikey` | Cle d'acces au catalogue Cookeo. Voir `docs/api-cookeo-seb.md`. Jamais dans le depot. |
-| `todo_entity_id` | Liste de courses cible, par exemple `todo.courses`. |
+| `todo_entity_id` | Liste de courses cible. Defaut `todo.liste_dachats`, l'entite existante de l'instance. |
 | `marge_restes` | Facteur applique aux quantites pour prevoir des restes. Entre 1,0 et 2,0. |
 | `fenetre_non_repetition_jours` | Duree pendant laquelle une recette retenue n'est pas reproposee. |
 | `cadence_par_source` | Delai minimal entre deux requetes d'une meme source, en secondes. |

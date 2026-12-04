@@ -16,7 +16,7 @@ services:
   - mqtt:need
 options:
   cookeo_apikey: ""
-  todo_entity_id: todo.courses
+  todo_entity_id: todo.liste_dachats
   marge_restes: 1.25
   fenetre_non_repetition_jours: 28
   cadence_par_source: 3.0
