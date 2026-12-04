@@ -84,7 +84,7 @@ quantifiés.
 
 ### Implementation for User Story 1
 
-- [ ] T029 [US1] Implémenter le contrat d'adaptateur de source dans `cook_mission/app/sources/base.py` : cadence par source, lecture du `robots.txt` au démarrage de campagne, respect de `Retry-After`, en-tête `User-Agent` identifiant l'add-on, et coupe-circuit à `Campagne.echecs_consecutifs = 3` (research.md R11, data-model.md §13)
+- [X] T029 [US1] Implémenter le contrat d'adaptateur de source dans `cook_mission/app/sources/base.py` : cadence par source, lecture du `robots.txt` au démarrage de campagne, respect de `Retry-After`, en-tête `User-Agent` identifiant l'add-on, et coupe-circuit à `Campagne.echecs_consecutifs = 3` (research.md R11, data-model.md §13)
 - [ ] T030 [P] [US1] Implémenter l'adaptateur Cookeo dans `cook_mission/app/sources/cookeo.py` : recherche paginée, détail par `functionalId`, déduplication par `Recette.cookeo_grouping_id`, lecture de `Recette.parts` depuis `yield.quantity` avec `Recette.parts_supposees` à 0, et lignes marquées `LigneIngredient.analyse_par = 'source'` avec `LigneIngredient.grammes` renseigné (research.md R2, data-model.md §1 et §2)
 - [ ] T031 [P] [US1] Implémenter les adaptateurs web dans `cook_mission/app/sources/marmiton.py`, `sept_cent_cinquante_g.py`, `cuisineaz.py`, `journaldesfemmes.py` et `recette_plus.py`, chacun délégant l'analyse à `recipe-scrapers` sur du HTML récupéré par l'adaptateur de base
 - [ ] T032 [US1] Implémenter l'extraction dans `cook_mission/app/extraction.py` : appel de `recipe-scrapers` sur le HTML, mapping vers `Recette`, et hypothèse de quatre parts avec `Recette.parts_supposees = 1` quand la source ne donne pas `yields()` (data-model.md §1)
