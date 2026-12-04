@@ -257,3 +257,46 @@ async def confirmer_preference(base: Any, convive_slug: str, ingredient_id: str,
         " sens = excluded.sens, origine = excluded.origine, pose_le = excluded.pose_le",
         (convive_slug, ingredient_id, sens, stockage.maintenant()))
     await base.commit()
+
+
+# ---------------------------------------------------------------------------
+# Validation (T064, FR-027, FR-033)
+# ---------------------------------------------------------------------------
+
+class EtatInvalide(RuntimeError):
+    """Levee quand l'etat de la serie interdit l'operation demandee."""
+
+
+async def valider(base: Any, serie_id: str) -> list[str]:
+    """Fige la serie et ecrit l'historique. Rend les identifiants de recettes retenues.
+
+    `etat = 'validee'` est immuable (data-model.md §8) : une correction passe par une nouvelle
+    serie, pas par une re-validation. L'historique est ce qui alimente la fenetre de
+    non-repetition (FR-033), donc il s'ecrit ici et nulle part ailleurs.
+    """
+    async with base.execute("SELECT etat FROM serie_repas WHERE id = ?", (serie_id,)) as cur:
+        ligne = await cur.fetchone()
+    if ligne is None:
+        raise LookupError(f"serie {serie_id} inconnue")
+    if ligne["etat"] == "validee":
+        raise EtatInvalide("cette serie est deja validee, et une serie validee est immuable")
+    if ligne["etat"] != "proposee":
+        raise EtatInvalide(f"une serie {ligne['etat']} ne se valide pas")
+
+    async with base.execute(
+        "SELECT recette_id FROM repas_propose WHERE serie_id = ? AND etat = 'retenu'"
+        " ORDER BY rang", (serie_id,)) as cur:
+        recettes = [valeur async for (valeur,) in cur]
+    if not recettes:
+        raise EtatInvalide("une serie sans repas retenu ne se valide pas")
+
+    horodatage = stockage.maintenant()
+    await base.executemany(
+        "INSERT OR IGNORE INTO historique_repas (recette_id, serie_id, retenu_le)"
+        " VALUES (?, ?, ?)", [(r, serie_id, horodatage) for r in recettes])
+    await base.execute(
+        "UPDATE serie_repas SET etat = 'validee', validee_le = ? WHERE id = ?",
+        (horodatage, serie_id))
+    await base.commit()
+    _log.info("Serie %s validee : %d repas entres en historique", serie_id, len(recettes))
+    return recettes

@@ -18,6 +18,7 @@ from aiohttp import web
 
 from . import bus as bus_mod
 from . import campagnes as campagnes_mod
+from . import courses as courses_mod
 from . import extraction, generateur, stockage
 from . import series as series_mod
 from .journal import logger
@@ -505,6 +506,104 @@ async def _refuser_repas(request: web.Request) -> web.Response:
     })
 
 
+# ---------------------------------------------------------------------------
+# Liste de courses (T064, T066)
+# ---------------------------------------------------------------------------
+
+def _entite_todo(contexte: dict[str, Any]) -> str:
+    return str((contexte.get("reglages") or {}).get("todo_entity_id") or "todo.liste_dachats")
+
+
+async def _publier_courses(contexte: dict[str, Any], serie_id: str,
+                           lignes: list[Any]) -> dict[str, Any]:
+    """Publie dans l'entite todo si le Core est joignable. Sans Core, les lignes restent en base.
+
+    C'est le cas d'un add-on demarre hors Superviseur, et celui des tests : la liste existe, elle
+    attend juste sa publication, que `POST /api/series/{id}/courses/publier` rejoue.
+    """
+    core = contexte.get("core")
+    if core is None:
+        _log.info("Aucun acces au Core : %d lignes de courses restent a publier", len(lignes))
+        return {"publiees": 0, "deja_presentes": 0,
+                "echecs": [{"ingredient_id": None, "item": None,
+                            "motif": "Core de Home Assistant injoignable"}]}
+    resultat = await courses_mod.publier(core, _entite_todo(contexte), lignes,
+                                        contexte["vocabulaire"])
+    await courses_mod.marquer_publiees(contexte["base"], serie_id, lignes)
+    bus = contexte.get("bus")
+    if bus is not None:
+        with contextlib.suppress(Exception):
+            await bus.publier_evenement("courses_publiees", serie=serie_id,
+                                        publiees=resultat.publiees,
+                                        echecs=len(resultat.echecs),
+                                        entite=_entite_todo(contexte))
+    return resultat.en_dict()
+
+
+async def _valider_serie(request: web.Request) -> web.Response:
+    contexte = request.app[CONTEXTE]
+    identifiant = request.match_info["id"]
+    try:
+        recettes = await series_mod.valider(contexte["base"], identifiant)
+    except LookupError as e:
+        raise ErreurMetier("introuvable", str(e), 404) from e
+    except series_mod.EtatInvalide as e:
+        raise ErreurMetier("etat_invalide", str(e), 409) from e
+
+    apports = await courses_mod.apports_de_la_serie(contexte["base"], identifiant)
+    lignes = courses_mod.agreger(apports, contexte["vocabulaire"])
+    await courses_mod.enregistrer_lignes(contexte["base"], identifiant, lignes)
+
+    bus = contexte.get("bus")
+    if bus is not None:
+        with contextlib.suppress(Exception):
+            await bus.publier_evenement("serie_validee", id=identifiant,
+                                        repas=len(recettes), lignes=len(lignes))
+            vue = await series_mod.lire(contexte["base"], identifiant)
+            await bus.publier_etat("serie", "validee", bus_mod.attributs_serie(vue))
+
+    publication = await _publier_courses(contexte, identifiant, lignes)
+    return web.json_response({
+        "etat": "validee", "repas": len(recettes),
+        "courses": [ligne.en_dict() for ligne in lignes],
+        **publication,
+    })
+
+
+async def _lire_courses(request: web.Request) -> web.Response:
+    contexte = request.app[CONTEXTE]
+    identifiant = request.match_info["id"]
+    async with contexte["base"].execute(
+        "SELECT etat FROM serie_repas WHERE id = ?", (identifiant,)) as cur:
+        if await cur.fetchone() is None:
+            raise ErreurMetier("introuvable", f"serie {identifiant} inconnue", 404)
+    lignes = await courses_mod.lignes_de_la_serie(contexte["base"], identifiant,
+                                                 contexte["vocabulaire"])
+    return web.json_response({
+        "serie": identifiant, "entite": _entite_todo(contexte),
+        "a_publier": sum(1 for ligne in lignes if not ligne.publiee),
+        "courses": [ligne.en_dict() for ligne in lignes],
+    })
+
+
+async def _republier_courses(request: web.Request) -> web.Response:
+    """Rejoue une publication partiellement echouee : seules les lignes non publiees repassent."""
+    contexte = request.app[CONTEXTE]
+    identifiant = request.match_info["id"]
+    lignes = await courses_mod.lignes_de_la_serie(contexte["base"], identifiant,
+                                                 contexte["vocabulaire"])
+    if not lignes:
+        raise ErreurMetier("introuvable",
+                           f"aucune liste de courses pour la serie {identifiant}", 404)
+    restantes = [ligne for ligne in lignes if not ligne.publiee]
+    if not restantes:
+        return web.json_response({"publiees": 0, "deja_presentes": len(lignes), "echecs": [],
+                                  "a_publier": 0})
+    publication = await _publier_courses(contexte, identifiant, restantes)
+    return web.json_response({**publication,
+                              "a_publier": sum(1 for ligne in restantes if not ligne.publiee)})
+
+
 async def _lister_convives(request: web.Request) -> web.Response:
     """Convives et leurs preferences. L'ecran Generation en a besoin des maintenant ; le PUT des
     preferences arrive avec les reglages (T072)."""
@@ -664,6 +763,9 @@ def construire(contexte: dict[str, Any]) -> web.Application:
     app.router.add_get("/api/series/{id}", _lire_serie)
     app.router.add_post("/api/series/{id}/repas/{rang}/refus", _refuser_repas)
     app.router.add_post("/api/series/{id}/preferences/confirmer", _confirmer_preference)
+    app.router.add_post("/api/series/{id}/valider", _valider_serie)
+    app.router.add_get("/api/series/{id}/courses", _lire_courses)
+    app.router.add_post("/api/series/{id}/courses/publier", _republier_courses)
     # L'attrape-tout d'API precede le service statique : l'ordre d'enregistrement decide.
     app.router.add_route("*", "/api/{reste:.*}", _api_introuvable)
     app.router.add_get("/", _index)

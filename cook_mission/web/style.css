@@ -94,3 +94,11 @@ ol.etapes li { padding: 0.2rem 0; }
 .repas .titre { display: block; font-weight: 600; font-size: 0.95rem; }
 .repas .barre { margin: 0.4rem 0 0; }
 .repas select { max-width: 11rem; }
+
+ul.courses { list-style: none; margin: 0; padding: 0; font-size: 0.93rem; }
+ul.courses li { padding: 0.35rem 0; border-bottom: 1px solid var(--trait); }
+ul.courses li.rayon {
+  border: 0; padding: 0.9rem 0 0.2rem; color: var(--discret); font-size: 0.8rem;
+  text-transform: uppercase; letter-spacing: 0.04em;
+}
+ul.courses .titre { font-weight: 600; }

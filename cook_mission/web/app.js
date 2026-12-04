@@ -392,6 +392,8 @@
       return;
     }
     el("serie").hidden = true;
+    el("courses").hidden = true;
+    el("valider").disabled = false;
     api("/api/series", { corps: {
       nb_repas: parseInt(el("nb-repas").value, 10) || 7,
       convives: convives
@@ -436,6 +438,68 @@
           ? "Aucun remplaçant ne convient pour ce motif." : err.message, "erreur");
       });
   }
+
+  // --- liste de courses ---
+
+  function lignesCourses(courses) {
+    let rayon = null;
+    return courses.map(function (ligne) {
+      const entete = ligne.rayon !== rayon
+        ? "<li class=\"rayon\">" + texte(ligne.rayon || "Divers") + "</li>"
+        : "";
+      rayon = ligne.rayon;
+      const quantite = ligne.unite || ligne.quantite !== 1
+        ? ligne.quantite + (ligne.unite ? " " + texte(ligne.unite) : "")
+        : "";
+      const etat = ligne.publiee
+        ? "<span class=\"tag\">publiée</span>"
+        : "<span class=\"tag manquant\">à publier</span>";
+      return entete + "<li><span class=\"titre\">" + texte(ligne.libelle) +
+        (quantite ? " <span class=\"discret\">" + texte(quantite) + "</span>" : "") +
+        "</span> " + etat +
+        (ligne.facultatif ? " <span class=\"tag\">facultatif</span>" : "") + "</li>";
+    }).join("");
+  }
+
+  function afficherCourses(courses, aPublier) {
+    el("courses").hidden = false;
+    el("lignes-courses").innerHTML = lignesCourses(courses);
+    el("resume-courses").textContent = courses.length + " ligne(s)" +
+      (aPublier ? ", " + aPublier + " à publier" : ", toutes publiées");
+    el("republier").hidden = !aPublier;
+  }
+
+  el("valider").addEventListener("click", function () {
+    if (!serieCourante) { return; }
+    const identifiant = serieCourante.id;
+    el("valider").disabled = true;
+    api("/api/series/" + identifiant + "/valider", { corps: {} }).then(function (resultat) {
+      const aPublier = resultat.courses.filter(function (l) { return !l.publiee; }).length;
+      afficherCourses(resultat.courses, aPublier);
+      message("avis-serie", aPublier
+        ? "Série validée. " + aPublier + " ligne(s) n'ont pas pu être publiées."
+        : "Série validée et liste publiée dans Home Assistant.",
+        aPublier ? "attention" : "");
+      el("repas").querySelectorAll("button").forEach(function (b) { b.disabled = true; });
+    }).catch(function (err) {
+      el("valider").disabled = false;
+      message("avis-serie", err.message, "erreur");
+    });
+  });
+
+  el("republier").addEventListener("click", function () {
+    if (!serieCourante) { return; }
+    const identifiant = serieCourante.id;
+    api("/api/series/" + identifiant + "/courses/publier", { corps: {} })
+      .then(function () { return api("/api/series/" + identifiant + "/courses"); })
+      .then(function (vue) {
+        afficherCourses(vue.courses, vue.a_publier);
+        message("avis-serie", vue.a_publier
+          ? vue.a_publier + " ligne(s) resistent encore."
+          : "Liste entièrement publiée.", vue.a_publier ? "attention" : "");
+      })
+      .catch(function (err) { message("avis-serie", err.message, "erreur"); });
+  });
 
   // --- amorcage de la page ---
 

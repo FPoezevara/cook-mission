@@ -28,6 +28,8 @@ PREFIXES_SERVIS = {
     "/api/convives": "/api/convives",
     "/api/series": "/api/series",
     "/api/series/": "/api/series/{id}",
+    "/api/series/{id}/valider": "/api/series/{id}/valider",
+    "/api/series/{id}/courses": "/api/series/{id}/courses",
 }
 
 

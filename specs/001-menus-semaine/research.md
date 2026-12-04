@@ -563,6 +563,44 @@ desserts servis au dîner, ce que FR-016b existe pour empêcher.
 
 ---
 
+## R16. Arrondi d'achat et garde-manger (mesuré le 05/12/2026)
+
+**Constat**, sur une série de cinq repas servie à un convive, marge 1,25, les trente recettes de
+fixture. Rapport entre la quantité achetée après arrondi au `pas_achat` et le besoin réel :
+
+| Ingrédient | Besoin | Achat | Rapport | Catégorie |
+|---|---|---|---|---|
+| huile d'olive | 9 ml | 500 ml | ×53 | épicerie |
+| sauce soja | 9 ml | 250 ml | ×27 | épicerie |
+| crème fraîche | 63 ml | 200 ml | ×3,2 | produit laitier |
+| boulgour | 78 g | 250 g | ×3,2 | féculent |
+| champignon | 141 g | 250 g | ×1,8 | légume |
+| poulet | 313 g | 400 g | ×1,3 | viande |
+| bœuf | 188 g | 200 g | ×1,1 | viande |
+
+Quatre lignes sur seize gonflent le besoin d'un facteur 3 ou plus, et les deux pires sont des
+produits d'épicerie. Les viandes et les légumes se comportent exactement comme l'arrondi le veut,
+entre ×1,1 et ×1,8 : le mécanisme n'est pas en cause, FR-030 est correctement implémenté.
+
+Deux cas voisins apparaissent aussi : « miel 9,4 ml » et « paprika 1,6 ml », mesurés en volume
+parce que la recette dit « 2 cuillères à soupe ». Leur `unite_achat` étant le gramme, aucun arrondi
+ne s'applique et la liste affiche un volume que personne ne va acheter.
+
+**Le problème n'est pas l'arrondi, c'est que ces ingrédients sont déjà dans le placard.** Une
+liste de courses hebdomadaire qui demande une bouteille d'huile d'olive parce qu'un plat en
+réclame deux cuillères est juste au sens du contrat et fausse au sens de l'usage.
+
+**Arbitrage en attente de Francis.** Proposition : un drapeau `garde_manger` dans le vocabulaire,
+vrai par défaut pour les catégories `epicerie` et `aromate`, qui fait figurer ces lignes sur la
+liste **sans arrondi et marquées à vérifier**, avec le besoin réel plutôt qu'un conditionnement.
+Elles restent visibles, parce qu'un placard se vide, mais elles ne dictent plus un achat. La
+variante est de les exclure complètement de la publication, au risque d'oublier le jour où il n'y
+a plus de sauce soja.
+
+C'est une modification du périmètre de FR-030, donc elle ne sera pas faite sans arbitrage.
+
+---
+
 ## R12. Tests
 
 **Décision**: `pytest` avec `pytest-timeout`, sur le patron de Basket Live. Trois niveaux :

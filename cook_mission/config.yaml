@@ -1,5 +1,5 @@
 name: Cook Mission
-version: "0.3.0"
+version: "0.4.0"
 slug: cook_mission
 description: Compose les menus de la semaine et produit la liste de courses
 url: https://github.com/FPoezevara/cook-mission

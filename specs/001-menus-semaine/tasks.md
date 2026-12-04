@@ -147,20 +147,20 @@ mises à l'échelle.
 
 ### Tests for User Story 3
 
-- [ ] T059 [P] [US3] Écrire le test unitaire de conversion et d'agrégation dans `tests/unit/test_courses.py` : somme dans une même dimension via `Unite.expression_pint`, refus de sommer deux `Unite.dimension` différentes, lignes séparées pour les unités de dénombrement distinctes, priorité donnée à `LigneIngredient.grammes` quand il est présent (data-model.md §2, §4 et §11)
-- [ ] T060 [P] [US3] Écrire le test unitaire de mise à l'échelle dans `tests/unit/test_echelle.py` : division par `Recette.parts`, application de `SerieRepas.marge_restes`, arrondi au `IngredientCanonique.pas_achat`, et cas d'un seul convive (FR-030)
-- [ ] T061 [P] [US3] Écrire le test de contrat de publication dans `tests/contract/test_courses.py` : charge utile de `todo.add_item`, lecture préalable par `todo.get_items`, et rejeu de la publication après échec
+- [x] T059 [P] [US3] Écrire le test unitaire de conversion et d'agrégation dans `tests/unit/test_courses.py` : somme dans une même dimension via `Unite.expression_pint`, refus de sommer deux `Unite.dimension` différentes, lignes séparées pour les unités de dénombrement distinctes, priorité donnée à `LigneIngredient.grammes` quand il est présent (data-model.md §2, §4 et §11)
+- [x] T060 [P] [US3] Écrire le test unitaire de mise à l'échelle dans `tests/unit/test_echelle.py` : division par `Recette.parts`, application de `SerieRepas.marge_restes`, arrondi au `IngredientCanonique.pas_achat`, et cas d'un seul convive (FR-030)
+- [x] T061 [P] [US3] Écrire le test de contrat de publication dans `tests/contract/test_courses.py` : charge utile de `todo.add_item`, lecture préalable par `todo.get_items`, et rejeu de la publication après échec
 
 ### Implementation for User Story 3
 
-- [ ] T062 [US3] Implémenter l'agrégation dans `cook_mission/app/courses.py` : regroupement par `LigneCourses.ingredient_id` et `LigneCourses.unite`, conservation de `LigneCourses.quantite_brute` pour traçabilité, exclusion des lignes `LigneIngredient.facultatif = 1` du calcul tout en les signalant (data-model.md §11)
-- [ ] T063 [US3] Implémenter la mise à l'échelle et l'arrondi dans `cook_mission/app/courses.py`, en utilisant `IngredientCanonique.unite_achat` et `IngredientCanonique.pas_achat` (data-model.md §3)
-- [ ] T064 [US3] Implémenter `POST /api/series/{id}/valider` dans `cook_mission/app/web.py` : passage de `SerieRepas.etat` à `validee` et immuabilité ensuite, écriture de `HistoriqueRepas`, production des `LigneCourses`, puis publication (data-model.md §8 et §12)
-- [ ] T065 [US3] Implémenter la publication vers l'entité todo dans `cook_mission/app/courses.py` : lecture des éléments existants, ajout sans écrasement des éléments non cochés, passage de `LigneCourses.publiee` à 1 par ligne réussie (FR-032, research.md R6)
-- [ ] T066 [P] [US3] Implémenter `POST /api/series/{id}/courses/publier` et `GET /api/series/{id}/courses` dans `cook_mission/app/web.py`, la première rejouant une publication partiellement échouée, la seconde triant par `IngredientCanonique.rayon` puis libellé
-- [ ] T067 [P] [US3] Publier les événements `serie_validee` et `courses_publiees` dans `cook_mission/app/bus.py`
-- [ ] T068 [US3] Afficher la liste de courses produite dans l'écran Génération de `cook_mission/web/app.js`, avec l'état de publication de chaque ligne
-- [ ] T069 [P] [US3] Écrire le test d'intégration de validation dans `tests/integration/test_validation.py` : série validée, liste agrégée, et reprise après échec de publication simulé
+- [x] T062 [US3] Implémenter l'agrégation dans `cook_mission/app/courses.py` : regroupement par `LigneCourses.ingredient_id` et `LigneCourses.unite`, conservation de `LigneCourses.quantite_brute` pour traçabilité, exclusion des lignes `LigneIngredient.facultatif = 1` du calcul tout en les signalant (data-model.md §11)
+- [x] T063 [US3] Implémenter la mise à l'échelle et l'arrondi dans `cook_mission/app/courses.py`, en utilisant `IngredientCanonique.unite_achat` et `IngredientCanonique.pas_achat` (data-model.md §3)
+- [x] T064 [US3] Implémenter `POST /api/series/{id}/valider` dans `cook_mission/app/web.py` : passage de `SerieRepas.etat` à `validee` et immuabilité ensuite, écriture de `HistoriqueRepas`, production des `LigneCourses`, puis publication (data-model.md §8 et §12)
+- [x] T065 [US3] Implémenter la publication vers l'entité todo dans `cook_mission/app/courses.py` : lecture des éléments existants, ajout sans écrasement des éléments non cochés, passage de `LigneCourses.publiee` à 1 par ligne réussie (FR-032, research.md R6)
+- [x] T066 [P] [US3] Implémenter `POST /api/series/{id}/courses/publier` et `GET /api/series/{id}/courses` dans `cook_mission/app/web.py`, la première rejouant une publication partiellement échouée, la seconde triant par `IngredientCanonique.rayon` puis libellé
+- [x] T067 [P] [US3] Publier les événements `serie_validee` et `courses_publiees` dans `cook_mission/app/bus.py`
+- [x] T068 [US3] Afficher la liste de courses produite dans l'écran Génération de `cook_mission/web/app.js`, avec l'état de publication de chaque ligne
+- [x] T069 [P] [US3] Écrire le test d'intégration de validation dans `tests/integration/test_validation.py` : série validée, liste agrégée, et reprise après échec de publication simulé
 
 **Checkpoint**: US1, US2 et US3 fonctionnent indépendamment
 

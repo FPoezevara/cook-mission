@@ -15,7 +15,7 @@ from typing import Any
 import aiohttp
 
 from . import bus as bus_mqtt
-from . import ingredients, journal, stockage
+from . import ha, ingredients, journal, stockage
 from . import sources as registre_sources
 from . import web as web_ui
 from .sources import cookeo as source_cookeo
@@ -112,6 +112,7 @@ async def executer() -> None:
         "base": base,
         "session": session,
         "transport": transport,
+        "core": ha.Core(session),
         "sources": sources,
         "campagne": None,
         "bus": None,

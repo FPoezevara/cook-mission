@@ -1,5 +1,28 @@
 # Journal des versions
 
+## 0.4.0
+
+Liste de courses, de la série validée à la liste cochable dans Home Assistant.
+
+- Agrégation par ingrédient canonique et par unité, avec conversion `pint` à l'intérieur d'une
+  famille dimensionnelle. Masses et volumes ne se mélangent pas, faute de densité par ingrédient,
+  et un dénombrement ne se convertit jamais : une gousse d'ail n'est ni un gramme ni un millilitre.
+- Mise à l'échelle dans l'ordre : division par le rendement de la recette, multiplication par les
+  convives et la marge de restes, puis arrondi au pas d'achat. L'arrondi vient après l'agrégation,
+  sinon deux apports de 300 g de riz feraient acheter un kilo au lieu de 750 g.
+- Le poids normalisé fourni par le catalogue Cookeo prime sur quantité et unité.
+- `POST /api/series/{id}/valider` : fige la série, écrit l'historique qui alimente la fenêtre de
+  non-répétition, produit les lignes de courses et les publie. Une série validée est immuable.
+- Publication dans l'entité `todo` sans effacer ni redoubler : la liste est lue avant d'être
+  écrite, un élément déjà présent et non coché est laissé tel quel, un élément coché est republié.
+  Une ligne en échec n'arrête pas les autres, et `POST /api/series/{id}/courses/publier` rejoue ce
+  qui manque.
+- `GET /api/series/{id}/courses`, trié par rayon de magasin puis libellé.
+- Écran Génération : validation, liste de courses par rayon, état de publication par ligne.
+- Événements `serie_validee` et `courses_publiees`.
+- Vocabulaire : la chapelure n'est plus une formulation du pain, elle a son entrée propre. Une
+  liste qui demandait « Pain 25 g » pour de la panure.
+
 ## 0.3.0
 
 Génération de séries de repas.
