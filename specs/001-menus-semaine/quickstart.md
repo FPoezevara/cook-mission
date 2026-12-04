@@ -112,7 +112,13 @@ Depuis la web UI, lancer une campagne d'amorçage de 250 recettes, puis suivre
 requêtes d'une même source. La charge CPU de l'hôte reste compatible avec la domotique : aucun
 retard perceptible sur une commande Zigbee pendant la campagne.
 
-**Couvre**: US1, FR-001, FR-007, FR-010, SC-002, et la contrainte CPU du plan.
+Vérifier aussi le routage : aucune recette taguée `cookeo` et provenant d'un catalogue généraliste
+ne doit compter dans l'objectif de la campagne, et toutes doivent porter `appareil_secondaire = 1`
+(`GET /api/recettes?appareil=cookeo`). Désactiver ensuite la source Cookeo et relancer une petite
+campagne : l'objectif de l'appareil doit être reporté sur les sources généralistes, et l'état de la
+campagne doit le signaler.
+
+**Couvre**: US1, FR-001, FR-007, FR-010, FR-010b, FR-010c, SC-002, et la contrainte CPU du plan.
 
 ## V6. Génération
 

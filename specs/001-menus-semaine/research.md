@@ -54,8 +54,14 @@ défavorable établi en première analyse.
   Le `Content-Type: application/json` est obligatoire même sur un GET, sous peine de 415.
 
 **Décision**: le catalogue Cookeo devient la source principale d'amorçage, et non une source
-d'import ponctuel. Les sources généralistes passent au second rang, où elles comblent ce que le
-Cookeo ne couvre pas, à savoir la friteuse à air, le four et la poêle.
+d'import ponctuel. Le routage est exclusif par appareil : une recette destinée au multicuiseur vient
+du catalogue Cookeo, et des catalogues généralistes seulement si celui-ci est bloqué ; la friteuse à
+air, le four et la poêle sont servis par les catalogues généralistes (principe IV, v1.1.0).
+
+Une recette rapportée par un catalogue généraliste alors qu'elle relève du multicuiseur n'est pas
+jetée, mais marquée `appareil_secondaire` : elle ne compte pas dans l'objectif de la campagne et
+n'est retenue en génération que si le catalogue Cookeo est bloqué ou son stock insuffisant. Jeter
+une recette déjà récupérée coûterait une requête pour rien, ce que le principe IV n'encourage pas.
 
 **Rationale**: trois conséquences, par ordre d'importance.
 

@@ -1,17 +1,3 @@
-<!--
-SYNC IMPACT REPORT (scratch, à retirer avant commit de l'amendement)
-Version: aucune → 1.0.0 (ratification initiale, MINOR/MAJOR sans objet)
-Principes ajoutés:
-  I. Non-intervention sur Home Assistant
-  II. Coût d'exploitation nul
-  III. Runtime déterministe et hors ligne
-  IV. Respect des sources
-  V. Intégration Home Assistant native
-Sections ajoutées: Contraintes techniques, Workflow de développement, Governance
-Sections retirées: aucune
-Placeholders différés: aucun
--->
-
 # Cook Mission Constitution
 
 ## Core Principles
@@ -55,8 +41,19 @@ chaque source sont respectés, et la cadence des requêtes est limitée. Le cont
 strictement local : il NE DOIT PAS être commité ni redistribué, le dépôt étant public. Seules des
 recettes écrites par Francis servent de fixtures de test.
 
+La lecture d'une API privée non documentée est admise pour un usage personnel, à cadence limitée et
+sans authentification de compte détournée. Elle n'autorise ni le contournement d'une protection
+anti-bot, ni la redistribution du contenu obtenu, ni la publication de la clé utilisée.
+
+Lorsqu'un appareil de cuisson dispose d'une source dédiée, les recettes destinées à cet appareil en
+proviennent prioritairement. Une source généraliste n'est mobilisée pour cet appareil qu'en cas de
+blocage de la source dédiée. Les appareils sans source dédiée sont servis par les sources
+généralistes.
+
 Rationale: le projet copie du contenu protégé pour un usage privé ; le publier en changerait la
-nature juridique.
+nature juridique. La règle de routage évite de solliciter plusieurs sources pour un même besoin,
+ce qui est à la fois la sollicitation la plus économe et la qualité la meilleure, puisqu'une source
+dédiée livre des étapes calibrées pour l'appareil.
 
 ### V. Intégration Home Assistant native
 
@@ -100,4 +97,4 @@ principe, MINOR pour un ajout ou un élargissement substantiel, PATCH pour une c
 accompagné de son Sync Impact Report. Chaque `plan` DOIT vérifier sa conformité aux cinq principes
 et justifier explicitement tout écart. Un écart non justifié invalide le plan.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-04
+**Version**: 1.1.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-04

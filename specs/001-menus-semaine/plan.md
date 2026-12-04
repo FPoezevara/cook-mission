@@ -62,7 +62,7 @@ l'amorçage, quelques milliers à terme ; 4 convives au plus ;
 | I. Non-intervention sur HA | L'add-on parle au Core par le proxy du Superviseur. Claude ne se connecte pas à l'instance : il produit le code, le YAML et les commandes ; Francis committe et installe. | PASS |
 | II. Coût d'exploitation nul | Aucune source payante retenue. Les appels LLM sortent du runtime (R10). | PASS |
 | III. Runtime déterministe et hors ligne | Le générateur ne lit que le stock résolu (FR-003) et fonctionne sans réseau (FR-005). | PASS |
-| IV. Respect des sources | Cadence par source, `robots.txt` respecté pour les sources web, aucun contournement (R11). Deux réserves : l'API privée Cookeo, que le principe ne couvre pas en v1.0.0 (R2), et les fixtures HTML (R12). | PASS SOUS RÉSERVE |
+| IV. Respect des sources | Cadence par source, `robots.txt` respecté pour les sources web, aucun contournement (R11). L'API privée Cookeo et le routage par appareil sont couverts par la v1.1.0 du principe. Reste les fixtures HTML (R12), au Complexity Tracking. | PASS |
 | V. Intégration HA native | Entités par découverte MQTT, web UI en ingress, courses en entité `todo` native (FR-031). | PASS |
 
 ### Après Phase 1
@@ -72,23 +72,17 @@ l'amorçage, quelques milliers à terme ; 4 convives au plus ;
 | I | Aucun artefact de conception ne suppose un accès direct à l'instance. `quickstart.md` est un mode opératoire que Francis exécute. | PASS |
 | II | Le contrat de consolidation (`contracts/consolidation.md`) passe par un fichier que Francis traite hors de l'add-on. Aucun secret d'API LLM dans les options de `config.yaml`. | PASS |
 | III | `contracts/http-api.md` sépare les routes de génération, qui ne touchent pas au réseau, des routes de campagne, qui sont asynchrones. Le modèle de données porte l'état `resolue`, qui conditionne l'éligibilité. | PASS |
-| IV | La moisson Cookeo est retenue sur un endpoint de recherche documenté par la note de passation, à cadence de 0,35 s, sans authentification détournée ; la clé reste hors du dépôt. Les fixtures sont réduites au bloc JSON-LD. Les deux points sont inscrits au Complexity Tracking. | PASS SOUS RÉSERVE de l'amendement ci-dessous |
+| IV | La moisson Cookeo entre dans le régime des API privées autorisé par la v1.1.0 : cadence de 0,35 s, lecture seule, clé hors du dépôt. Le routage exclusif par appareil est porté par FR-010b, FR-010c et le contrat de campagne. Les fixtures sont réduites au bloc JSON-LD. | PASS |
 | V | Le contrat MQTT et le package HA de référence sont posés. Aucun template Jinja2 sans traitement de `unknown` et `unavailable`. | PASS |
 
-### Amendement de constitution proposé, non ratifié
+### Constitution v1.1.0
 
-Le principe IV en v1.0.0 ne traite que des sites moissonnés : `robots.txt`, conditions
-d'utilisation, protections anti-bot. Le catalogue Cookeo est une API privée non documentée, lue avec
-une clé d'application, ce que le principe ne couvre ni n'autorise. Tant que l'amendement suivant
-n'est pas ratifié, la moisson Cookeo est un écart au principe IV, inscrit comme tel au Complexity
-Tracking :
-
-> La lecture d'une API privée non documentée est admise pour un usage personnel, à cadence limitée
-> et sans authentification de compte détournée. Elle n'autorise ni le contournement d'une protection
-> anti-bot, ni la redistribution du contenu obtenu, ni la publication de la clé utilisée.
-
-Bump proposé : v1.1.0 (ajout de guidance à un principe existant, donc MINOR). La ratification
-appartient à Francis.
+Le principe IV a été amendé le 04/12/2026 pour couvrir deux cas que la v1.0.0 laissait hors champ :
+la lecture d'une API privée non documentée pour un usage personnel, à cadence limitée et sans
+authentification de compte détournée, et le routage par appareil entre source dédiée et catalogues
+généralistes. La moisson du catalogue Cookeo entre désormais dans le régime autorisé, et n'est plus
+un écart. L'entrée correspondante du Complexity Tracking est conservée pour mémoire des
+atténuations, non comme justification d'une violation.
 
 ## Project Structure
 
@@ -180,5 +174,5 @@ hors du dépôt, conformément au principe IV.
 | Violation | Why Needed | Simpler Alternative Rejected Because |
 |-----------|------------|-------------------------------------|
 | Fixtures HTML de sources commitées dans un dépôt public (tension avec le principe IV) | Tester un adaptateur sans solliciter la source, ce que le principe IV impose par ailleurs | Tester en ligne contredirait le principe IV plus franchement ; des fixtures synthétiques ne détecteraient pas les changements de structure réels des pages. Atténuation : les fixtures sont réduites au seul bloc JSON-LD nécessaire, jamais la page entière, et portent la mention de leur source. |
-| Moisson d'une API privée non documentée (Cookeo), avec une clé d'application (tension avec le principe IV en v1.0.0) | C'est la seule source dont les ingrédients arrivent structurés, avec un identifiant stable et un poids en grammes : elle supprime l'analyse de lignes et la consolidation sur sa portion du stock, et amorce le vocabulaire canonique | Les sources web ne fournissent que du texte libre, donc chaque recette y coûte une passe d'analyse et, en cas d'échec, une passe manuelle. Atténuations : cadence de 0,35 s, lecture seule, aucune authentification de compte, clé hors du dépôt, aucune redistribution du contenu. Un amendement de constitution est proposé pour couvrir ce cas explicitement. |
+| Moisson d'une API privée non documentée (Cookeo), avec une clé d'application ; autorisée par le principe IV depuis la v1.1.0, entrée conservée pour mémoire des atténuations | C'est la seule source dont les ingrédients arrivent structurés, avec un identifiant stable et un poids en grammes : elle supprime l'analyse de lignes et la consolidation sur sa portion du stock, et amorce le vocabulaire canonique | Les sources web ne fournissent que du texte libre, donc chaque recette y coûte une passe d'analyse et, en cas d'échec, une passe manuelle. Atténuations : cadence de 0,35 s, lecture seule, aucune authentification de compte, clé hors du dépôt, aucune redistribution du contenu. Un amendement de constitution est proposé pour couvrir ce cas explicitement. |
 | Deux dépôts de persistance (SQLite dans `/data`, JSON versionné dans le dépôt) | Le vocabulaire issu de la consolidation est le seul produit durable de l'effort manuel de Francis, et doit survivre à une réinstallation de l'add-on ; le contenu moissonné ne doit pas être commité | Tout mettre en SQLite perdrait le vocabulaire à chaque réinstallation et à chaque changement de machine. Tout mettre en JSON versionné commiterait le contenu moissonné, ce que le principe IV interdit. |

@@ -28,6 +28,7 @@ Un plat extrait d'une source en ligne.
 | `image_url` | TEXT | NULL |
 | `appareil` | TEXT | FK `Appareil.slug` ; NULL tant que non déduit |
 | `appareil_confiance` | REAL | 0 à 1 ; NULL si `appareil` est NULL |
+| `appareil_secondaire` | INTEGER | 0 ou 1 ; à 1 quand la recette relève d'un appareil à source dédiée mais vient d'un catalogue généraliste |
 | `proteine` | TEXT | `volaille`, `viande_rouge`, `porc`, `poisson`, `fruits_de_mer`, `oeuf`, `vegetal` ; NULL tant que non déduite |
 | `feculent` | TEXT | `pates`, `riz`, `pomme_de_terre`, `legumineuse`, `cereale`, `pain`, `aucun` ; NULL tant que non déduit |
 | `legume` | INTEGER | 0 ou 1 ; NULL tant que non déduit |
@@ -316,8 +317,11 @@ Campagne 1──n Recette (par recuperee_le, relation logique non contrainte)
 ## Invariants transverses
 
 1. Une recette n'est éligible que si `etat = 'resolue'` (principe III).
-2. Aucune table ne stocke de secret. Les options de l'add-on portent la configuration, pas de clé.
-3. `texte_source` et `url_canonique` sont les seules données issues des sources qui soient
+2. Une recette `appareil_secondaire = 1` n'est éligible que si la source dédiée de son appareil est
+   désactivée, ou si le stock issu de cette source ne suffit pas au quota de l'appareil
+   (principe IV, v1.1.0).
+3. Aucune table ne stocke de secret. Les options de l'add-on portent la configuration, pas de clé.
+4. `texte_source` et `url_canonique` sont les seules données issues des sources qui soient
    conservées intégralement ; `etapes` l'est aussi, et la base reste donc hors du dépôt
    (principe IV).
-4. Toute requête du générateur est servie par des index locaux, sans accès réseau.
+5. Toute requête du générateur est servie par des index locaux, sans accès réseau.

@@ -43,6 +43,14 @@ ne peut plus être tenue sur le rythme d'usage observé. `alerte_stock` à `true
 - `POST /api/campagnes` → `202`. Corps : `{ "type": "amorcage" | "prechauffage", "cible": 250, "sources": ["marmiton", "750g"] }`. `sources` optionnel, toutes les sources actives par défaut. `409` si une campagne tourne déjà.
 - `GET /api/campagnes/{id}` → état, compteurs, `echecs_consecutifs` par source.
 - `DELETE /api/campagnes/{id}` → `200`, interrompt proprement ; les recettes déjà récupérées sont conservées.
+**Routage des campagnes**: une campagne d'amorçage ou de préchauffage répartit son objectif par
+appareil, selon les `part_cible` des appareils actifs, puis interroge pour chaque appareil sa source
+dédiée si elle existe, sinon les sources généralistes. Aujourd'hui seul `cookeo` a une source
+dédiée. Une recette rapportée par une source généraliste et taguée pour un appareil à source dédiée
+est enregistrée avec `appareil_secondaire = 1` et ne décompte pas l'objectif. Si la source dédiée
+est désactivée par son coupe-circuit, l'objectif de son appareil est reporté sur les sources
+généralistes pour la campagne en cours, et l'état de la campagne le signale.
+
 - `POST /api/import` → `200` ou `202`. Corps : `{ "url": "https://..." }` ou `{ "cookeo_uuid": "..." }`. Import ponctuel d'une recette, y compris pour la source Cookeo (variante A de research.md R2).
 
 ## Stock

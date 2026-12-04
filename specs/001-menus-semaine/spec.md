@@ -206,6 +206,14 @@ correspondantes passent à l'état exploitable et deviennent éligibles à la g�
   consolidations, de sorte qu'une même formulation ne soit traitée qu'une fois.
 - **FR-010**: Le système MUST respecter les règles d'accès des sources qu'il interroge, limiter sa
   cadence de requêtes et ne tenter aucun contournement de protection.
+- **FR-010b**: Le système MUST se procurer les recettes destinées à un appareil doté d'une source
+  dédiée auprès de cette source en priorité, et ne recourir aux catalogues généralistes pour cet
+  appareil qu'en cas de blocage de la source dédiée. Les appareils sans source dédiée sont servis
+  par les catalogues généralistes.
+- **FR-010c**: Le système MUST conserver, sans la compter dans l'objectif d'une campagne, une
+  recette rapportée par un catalogue généraliste alors qu'elle relève d'un appareil à source
+  dédiée, et MUST ne la retenir en génération que si la source dédiée est bloquée ou son stock
+  insuffisant.
 
 **Préférences et convives**
 
@@ -310,8 +318,11 @@ correspondantes passent à l'état exploitable et deviennent éligibles à la g�
 
 ## Assumptions
 
-- Les catalogues retenus pour la v1 sont le catalogue officiel du multicuiseur, Marmiton, 750g et
-  CuisineAZ. Les blogs anglophones spécialisés friteuse à air sont hors périmètre.
+- Les catalogues retenus pour la v1 sont le catalogue officiel du multicuiseur, qui sert
+  exclusivement les recettes de cet appareil, puis Marmiton, 750g et CuisineAZ pour les autres
+  appareils. Deux catalogues francophones supplémentaires sont disponibles en repli,
+  cuisine.journaldesfemmes.fr et recette.plus. Les blogs anglophones spécialisés friteuse à air
+  sont hors périmètre.
 - Cibles de répartition retenues par défaut, modifiables : 40 % multicuiseur, 30 % friteuse à air,
   30 % four, poêle et plaque. La friteuse à air dispose de deux bacs, ce qui autorise un plat
   complet sur un seul repas.
