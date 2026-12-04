@@ -101,10 +101,10 @@ Entrée du vocabulaire : une chose achetable, et toutes les formulations qui la 
 | Champ | Type | Contrainte |
 |---|---|---|
 | `slug` | TEXT | PK, en minuscules sans accent, ex. `blanc_de_poulet` |
-| `cookeo_food_key` | TEXT | NULL, UNIQUE ; `food.key` du catalogue Cookeo, ex. `M_FOOD_171` |
+| `cookeo_food_keys` | liste de TEXT | Clés `food.key` du catalogue Cookeo, ex. `M_FOOD_171`. Plusieurs clés peuvent désigner le même ingrédient : le catalogue contient de vrais doublons, « Maïs » y figure deux fois. Une clé n'appartient qu'à un seul ingrédient |
 | `libelle` | TEXT | NOT NULL, forme affichée, ex. « blanc de poulet » |
 | `formulations` | liste de TEXT | NOT NULL, non vide ; normalisées sans accent ni casse |
-| `categorie` | TEXT | `viande`, `poisson`, `legume`, `feculent`, `produit_laitier`, `epicerie`, `aromate`, `autre` |
+| `categorie` | TEXT | `viande`, `poisson`, `legume`, `fruit`, `feculent`, `produit_laitier`, `epicerie`, `aromate`, `boisson`, `autre` |
 | `proteine` | TEXT | NULL sauf pour les ingrédients porteurs de protéine ; alimente `Recette.proteine` |
 | `rayon` | TEXT | ordre de parcours en magasin, pour le tri de la liste de courses |
 | `unite_achat` | TEXT | unité dans laquelle on achète cet ingrédient, pour l'arrondi (FR-030) |
@@ -115,10 +115,11 @@ Entrée du vocabulaire : une chose achetable, et toutes les formulations qui la 
 - Une formulation n'appartient qu'à un seul ingrédient canonique. Un doublon est une erreur de
   chargement, signalée au démarrage et bloquante.
 - `pas_achat` exige `unite_achat`.
-- `cookeo_food_key` fait le pont entre les deux espaces de noms d'ingrédients : celui du
+- `cookeo_food_keys` fait le pont entre les deux espaces de noms d'ingrédients : celui du
   catalogue Cookeo, stable et fourni, et celui des formulations libres des sources web. Une
-  ligne Cookeo se rattache par cette clé sans passer par les `formulations`, qui restent la
-  seule voie pour les sources web.
+  ligne Cookeo se rattache par sa clé sans passer par les `formulations`, qui restent la
+  seule voie pour les sources web. Une ligne Cookeo que la source n'a pas taguée retombe sur
+  l'analyseur par règles, qui est fait pour le texte libre.
 
 ---
 
@@ -284,8 +285,13 @@ Une exécution de récupération réseau, d'amorçage ou de préchauffage.
 | `recuperees` | INTEGER | compteur |
 | `resolues` | INTEGER | compteur |
 | `echecs_consecutifs` | INTEGER | remis à zéro à chaque succès ; à 3, la source est désactivée (R11) |
+| `detail` | TEXT | NULL ; JSON du rapport complet : `secondaires`, `doublons`, `par_appareil`, `par_source`, `reports` |
 
 **Règle de validation**: une seule campagne `en_cours` par `source_slug`.
+
+`detail` existe parce que les compteurs colonne par colonne ne survivent pas à la clôture : une
+campagne terminée doit encore pouvoir dire combien de recettes elle a marquées
+`appareil_secondaire`, combien de variantes elle a écartées et quels objectifs ont été reportés.
 
 ## 14. LotConsolidation
 

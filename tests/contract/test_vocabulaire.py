@@ -68,11 +68,32 @@ def test_formulation_dupliquee_bloque(dossier):
 
 def test_food_key_dupliquee_bloque(dossier):
     def mutation(d):
-        d["ingredients"][0]["cookeo_food_key"] = "M_FOOD_171"
-        d["ingredients"][1]["cookeo_food_key"] = "M_FOOD_171"
+        d["ingredients"][0]["cookeo_food_keys"] = ["M_FOOD_DOUBLON"]
+        d["ingredients"][1]["cookeo_food_keys"] = ["M_FOOD_DOUBLON"]
     _modifier(dossier, "ingredients.json", mutation)
     with pytest.raises(VocabulaireInvalide, match="cookeo_food_key"):
         charger(dossier)
+
+
+def test_plusieurs_cles_pour_un_meme_ingredient(dossier):
+    """Le catalogue contient de vrais doublons : « Mais » y figure deux fois."""
+    def mutation(d):
+        d["ingredients"][0]["cookeo_food_keys"] = ["M_FOOD_A", "M_FOOD_B"]
+    _modifier(dossier, "ingredients.json", mutation)
+    voc = charger(dossier)
+    slug = voc.ingredients[list(voc.ingredients)[0]].slug
+    assert voc.ingredient_par_food_key("M_FOOD_A").slug == slug
+    assert voc.ingredient_par_food_key("M_FOOD_B").slug == slug
+
+
+def test_l_ancien_champ_au_singulier_est_encore_lu(dossier):
+    """Compatibilite : un vocabulaire ecrit avant le passage a la liste doit charger."""
+    def mutation(d):
+        d["ingredients"][0].pop("cookeo_food_keys", None)
+        d["ingredients"][0]["cookeo_food_key"] = "M_FOOD_ANCIEN"
+    _modifier(dossier, "ingredients.json", mutation)
+    voc = charger(dossier)
+    assert voc.ingredient_par_food_key("M_FOOD_ANCIEN") is not None
 
 
 def test_expression_pint_manquante_bloque(dossier):
@@ -125,4 +146,64 @@ def test_version_future_bloque(dossier):
 def test_json_invalide_porte_la_ligne(dossier):
     (dossier / "unites.json").write_text('{"version": 1, "unites": [,]}')
     with pytest.raises(VocabulaireInvalide, match="JSON invalide ligne"):
+        charger(dossier)
+
+
+# --- categorie d'une source web vers type de plat (T031, R15) ---
+
+#: Libelles releves le 04/12/2026 par `tools/sitemap_sonde.py` sur CuisineAZ, le Journal des
+#: femmes et Recette Plus, plus quelques cas limites de la table. Les deux premiers sites
+#: categorisent par type de preparation, pas par moment du repas : c'est ce qui rend cette table
+#: necessaire, et c'est elle qui s'allonge hors runtime.
+LIBELLES_MESURES = [
+    ("Plat principal", "plat"),
+    ("Escalope de veau", "plat"),
+    ("Ravioli", "plat"),
+    ("Gateaux Au Yaourt", "dessert"),
+    ("Desserts", "dessert"),
+    ("Autre legume roti au four", "accompagnement"),
+    # Mesure : non traduisible, et c'est assume. Un vol-au-vent est un plat en Belgique, une
+    # bouchee a la reine une entree ailleurs : trancher ici serait deviner.
+    ("Feuilletes", None),
+    ("Plat de legumes", "plat"),
+    ("Riz au lait", "dessert"),
+    ("Terrine de poisson", "entree"),
+    ("Soupe", "entree"),
+    ("Sauce tomate", "accompagnement"),
+    ("Boisson", None),
+    ("Petit dejeuner", None),
+    (["Dessert", "Autre"], "dessert"),
+    ("", None),
+    (None, None),
+]
+
+
+@pytest.mark.parametrize(("categorie", "attendu"), LIBELLES_MESURES)
+def test_categorie_vers_type_de_plat(categorie, attendu):
+    assert charger(VOCABULAIRE).type_plat(categorie) == attendu
+
+
+def test_libelles_essayes_du_plus_long_au_plus_court():
+    longueurs = [len(libelle) for libelle, _ in charger(VOCABULAIRE)._types_plat]
+    assert longueurs == sorted(longueurs, reverse=True)
+
+
+def test_un_libelle_declare_pour_deux_types_bloque(dossier):
+    _modifier(dossier, "regles_tags.json",
+              lambda d: d["types_plat"]["dessert"].append("plat"))
+    with pytest.raises(VocabulaireInvalide, match="declare pour"):
+        charger(dossier)
+
+
+def test_type_de_plat_hors_enumeration_bloque(dossier):
+    _modifier(dossier, "regles_tags.json",
+              lambda d: d["types_plat"].__setitem__("gouter", ["quatre heures"]))
+    with pytest.raises(VocabulaireInvalide, match="hors de"):
+        charger(dossier)
+
+
+def test_type_de_plat_sans_libelle_bloque(dossier):
+    _modifier(dossier, "regles_tags.json",
+              lambda d: d["types_plat"].__setitem__("entree", []))
+    with pytest.raises(VocabulaireInvalide, match="est vide"):
         charger(dossier)

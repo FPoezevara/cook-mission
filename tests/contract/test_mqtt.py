@@ -8,6 +8,9 @@ from app.bus import (
     EVENEMENTS,
     SUJET_COMMANDE,
     SUJET_DISPONIBILITE,
+    attributs_alerte,
+    attributs_campagne,
+    attributs_stock,
     payloads_decouverte,
     sujet_attributs,
     sujet_etat,
@@ -70,3 +73,40 @@ def test_les_sept_types_d_evenements_du_contrat():
         "serie_proposee", "serie_validee", "courses_publiees", "campagne_terminee",
         "source_desactivee", "alerte_stock", "commande_refusee",
     }
+
+
+# --- attributs des capteurs (T040, contracts/mqtt.md) ---
+
+def test_attributs_du_capteur_stock():
+    compteurs = {"resolues": 243, "brutes": 0, "en_consolidation": 31, "ecartees": 7,
+                 "eligibles": 198, "par_appareil": {"cookeo": 88}, "lignes_en_attente": 46}
+    attributs = attributs_stock(compteurs, 180)
+    assert attributs["brutes"] == 0
+    assert attributs["en_consolidation"] == 31
+    assert attributs["ecartees"] == 7
+    assert attributs["par_appareil"] == {"cookeo": 88}
+    assert attributs["seuil_non_repetition"] == 180
+
+
+def test_attributs_du_capteur_campagne_au_repos():
+    attributs = attributs_campagne(None)
+    assert attributs["type"] is None
+    assert attributs["recuperees"] == 0
+    assert attributs["sources"] == []
+
+
+def test_attributs_du_capteur_campagne_en_cours():
+    vue = {"type": "amorcage", "cible": 250, "recuperees": 42, "resolues": 38,
+           "secondaires": 4, "reports": ["cookeo"],
+           "plan": {"dediees": {}, "generalistes": ["marmiton", "750g"], "reports": ["cookeo"]}}
+    attributs = attributs_campagne(vue)
+    assert attributs["type"] == "amorcage"
+    assert attributs["cible"] == 250
+    assert attributs["recuperees"] == 42
+    assert attributs["sources"] == ["750g", "marmiton"]
+    assert attributs["reports"] == ["cookeo"]
+
+
+def test_attributs_de_l_alerte_de_stock():
+    attributs = attributs_alerte({"resolues": 120, "eligibles": 90}, 180)
+    assert attributs == {"resolues": 120, "eligibles": 90, "seuil_non_repetition": 180}

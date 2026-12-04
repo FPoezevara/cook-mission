@@ -95,15 +95,23 @@ def _frit(etapes: Iterable[str], appareil: str | None, voc: Vocabulaire) -> int:
 
 
 def deduire(titre: str, etapes: Iterable[str], ingredients_resolus: Iterable[str],
-            voc: Vocabulaire) -> Tags:
+            voc: Vocabulaire, appareil_connu: str | None = None) -> Tags:
     """Deduit les tags d'une recette a partir de son titre, de ses etapes et de ses ingredients.
 
     `ingredients_resolus` ne contient que des slugs canoniques : une ligne non resolue n'apporte
     rien ici, et c'est deja la file de consolidation qui la prend en charge.
+
+    `appareil_connu` court-circuite la deduction par mot-cle. Une source dediee connait l'appareil
+    par construction : le catalogue Cookeo ne sert que le multicuiseur, et la plupart de ses
+    recettes ne nomment pas l'appareil dans leur titre ni dans leurs etapes. Rededuire par
+    mot-cle y perdrait l'information, ce qui est pire que de ne pas deduire du tout.
     """
     etapes = list(etapes or ())
     slugs = [s for s in (ingredients_resolus or ()) if s]
-    appareil, confiance = _appareil(titre, etapes, voc)
+    if appareil_connu:
+        appareil, confiance = appareil_connu, 1.0
+    else:
+        appareil, confiance = _appareil(titre, etapes, voc)
 
     manque: list[str] = []
     if appareil is None:

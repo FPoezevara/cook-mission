@@ -1,0 +1,144 @@
+{
+ "fid": {
+  "functionalId": "658476",
+  "sourceSystem": "PRO",
+  "version": "1"
+ },
+ "groupingId": {
+  "functionalId": "2595824",
+  "sourceSystem": "PRO"
+ },
+ "title": "Ballotin de foie gras, figues",
+ "yield": {
+  "unit": {
+   "key": "UNIT_1",
+   "name": "personne",
+   "abbreviation": "pers",
+   "pluralName": "personnes"
+  },
+  "quantity": 2.0,
+  "quantityDisplay": "2"
+ },
+ "durations": {
+  "prepTime": 15,
+  "cookingTime": 11,
+  "offApplianceCookingTime": 0,
+  "restingTime": 2880,
+  "totalTime": 2906,
+  "isQuickRecipe": false
+ },
+ "courses": [
+  {
+   "key": "STARTER",
+   "name": "Entrée"
+  }
+ ],
+ "instructions": [
+  "Préparer les ingrédients. Emincer les oignons.",
+  "Assaisonner le foie gras de sel, poivre et sucre. ",
+  "Former un boudin de 5 cm de diamètre en filmant généreusement\net en serrant bien. Placer au congélateur. "
+ ],
+ "resourceMedias": [
+  {
+   "isCover": true,
+   "media": {
+    "original": "https://sebplatform.api.groupe-seb.com/statics/original/b245b413-2813-4814-a779-b0054bee745f.jpg"
+   }
+  }
+ ],
+ "ingredients": [
+  {
+   "applicationDescription": "125 g de foie gras éveiné, mariné 4 h dans le lait puis essuyé",
+   "quantity": 125.0,
+   "unit": {
+    "key": "UNIT_27",
+    "name": "gramme",
+    "abbreviation": "g",
+    "pluralName": "grammes"
+   },
+   "food": {
+    "key": "M_FOOD_207",
+    "name": "Foie gras"
+   },
+   "weight": {
+    "unit": {
+     "key": "UNIT_27",
+     "name": "gramme",
+     "abbreviation": "g",
+     "pluralName": "grammes"
+    },
+    "quantity": 125.0
+   }
+  },
+  {
+   "applicationDescription": "19 cl de lait",
+   "quantity": 19.0,
+   "unit": {
+    "key": "UNIT_14",
+    "name": "centilitre",
+    "abbreviation": "cl",
+    "pluralName": "centilitres"
+   },
+   "food": {
+    "key": "M_FOOD_263",
+    "name": "Lait"
+   },
+   "weight": {
+    "unit": {
+     "key": "UNIT_27",
+     "name": "gramme",
+     "abbreviation": "g",
+     "pluralName": "grammes"
+    },
+    "quantity": 190.0
+   }
+  },
+  {
+   "applicationDescription": "10 g de sucre",
+   "quantity": 10.0,
+   "unit": {
+    "key": "UNIT_27",
+    "name": "gramme",
+    "abbreviation": "g",
+    "pluralName": "grammes"
+   },
+   "food": {
+    "key": "M_FOOD_467",
+    "name": "Sucre"
+   },
+   "weight": {
+    "unit": {
+     "key": "UNIT_27",
+     "name": "gramme",
+     "abbreviation": "g",
+     "pluralName": "grammes"
+    },
+    "quantity": 10.0
+   }
+  },
+  {
+   "applicationDescription": "1 càs d’huile de tournesol",
+   "quantity": 1.0,
+   "unit": {
+    "key": "UNIT_12",
+    "name": "cuillère à soupe",
+    "abbreviation": "càs",
+    "pluralName": "cuillères à soupe"
+   },
+   "food": {
+    "key": "M_FOOD_245",
+    "name": "Huile de tournesol"
+   },
+   "weight": {
+    "unit": {
+     "key": "UNIT_27",
+     "name": "gramme",
+     "abbreviation": "g",
+     "pluralName": "grammes"
+    },
+    "quantity": 13.8
+   }
+  }
+ ],
+ "seoUrl": "/PRO/ballotin-de-foie-gras-figues/2595824"
+}

@@ -30,6 +30,18 @@ de recettes commerciale (exclue par le principe II).
 **À confirmer sur l'instance**: `equipment()` et `cooking_method()` ne sont pas garantis par source.
 Le plan ne doit pas en dépendre : l'appareil de cuisson se déduit des étapes (R5).
 
+**Correction au 04/12/2026**, mesurée sur `recipe-scrapers` 15.12.0 installée :
+
+- 725 scrapers, et non 750. Couverts : `marmiton.org`, `750g.com`, `cuisineaz.com`,
+  `recette.plus`.
+- `cuisine.journaldesfemmes.fr` n'a **pas** de scraper dédié, contrairement à ce qu'annonçait
+  l'entrée d'origine. L'hôte complet est la clé de correspondance, et il n'est pas dans la table.
+  Cette source passe donc par le repli générique `supported_only=False`, qui lit le balisage
+  schema.org et lève `NoSchemaFoundInWildMode` si la page n'en porte pas. C'est le seul des cinq
+  catalogues dans ce cas, et le premier à vérifier à l'usage.
+- La signature est `scrape_html(html, org_url, *, supported_only=...)`. Le paramètre `wild_mode`
+  est déprécié.
+
 ---
 
 ## R2. Catalogue Cookeo (Groupe SEB) : source principale
@@ -162,6 +174,43 @@ ligne gardera une unité vide, et l'agrégation des courses se fera sur le poids
 sur 98,5 % des lignes Cookeo. Le vocabulaire est passé de 25 à 50 unités avec les formes
 légitimes. Une unité a été écartée après coup : « dé » se normalise en « de », identique à l'article
 français, et l'ajouter faisait reconnaître l'article comme une unité.
+
+### Enrichissement du vocabulaire par le catalogue, mesuré le 04/12/2026
+
+La seconde promesse de R2 est tenue et chiffrée. Le vocabulaire est passé de 78 à 461 ingrédients
+et de 239 à 1028 formulations, avec les 499 clés du catalogue attachées. L'outil qui produit cet
+enrichissement est versionné en `tools/vocabulaire_depuis_cookeo.py` : il porte la classification
+par catégorie et par protéine, rejouable et relisible, et c'est lui le produit de la passe de
+consolidation décrite en R10.
+
+**Règle de sûreté retenue**: l'appariement avec le vocabulaire existant exige une correspondance
+exacte de libellé ou de formulation, à la tolérance de nombre près. Le résolveur par sous-chaîne
+n'est pas utilisé, parce qu'il produisait des faux positifs coûteux en courses : « Huile de sésame »
+tombait sur l'huile de tournesol, « Haricot beurre » sur le beurre, « Patate douce » sur la pomme de
+terre. Un aliment non apparié devient sa propre entrée canonique, ce qui est juste pour une liste
+d'achats.
+
+**Résultat sur le catalogue entier**: 818 recettes exploitables sur 877, soit 93,3 %, dont
+458 éligibles à la génération. 0,85 % des lignes d'ingrédients restent non résolues, et les
+blocages résiduels sont de vrais ingrédients de queue de distribution, sumac, charbon activé,
+flocons de céréales, soit exactement la matière de la boucle de consolidation.
+
+**Deux règles tirées des données.** Une ligne que la source n'a pas taguée, et il y en a 243 dans le
+catalogue, retombe sur l'analyseur par règles : une partie désigne de vrais ingrédients comme
+« 80 g de pépites de chocolat » ou « 150 g de pâtes tortiglioni ». Et le matériel de cuisine comme
+le papier sulfurisé, ainsi que les en-têtes de section comme « Sauce : », sont marqués facultatifs,
+sinon une feuille de papier bloquait une recette entière. Ces deux règles ont fait passer le taux
+d'exploitabilité de 89,9 % à 93,3 %.
+
+**Un défaut de conception trouvé par la mesure**: la déduction des tags re-déduisait l'appareil par
+mot-clé même quand la source le connaît avec certitude. La plupart des recettes Cookeo ne nomment
+pas l'appareil dans leur titre ni dans leurs étapes, donc 210 recettes perdaient leur appareil et
+partaient en consolidation pour rien. `deduire` accepte désormais un `appareil_connu`, et une source
+dédiée le fournit avec une confiance de 1,0.
+
+**La ligature `œ` n'était pas normalisée**: NFD ne la décompose pas, donc « Œuf », deuxième aliment
+le plus fréquent du catalogue avec 517 occurrences, et « Bœuf » ne pouvaient jamais correspondre à
+« oeuf » ni « boeuf ». Corrigé dans `normaliser`.
 
 ---
 
@@ -366,6 +415,135 @@ repli décidé pendant le cadrage s'applique si la source refuse : bascule sur 7
 
 ---
 
+## R14. Énumération des recettes sur un catalogue web (04/12/2026)
+
+**Décision**: énumérer par les **sitemaps que le site déclare dans son `robots.txt`**, et ne
+retenir que les URL qui y figurent, filtrées par un motif de page de recette propre à chaque site.
+L'add-on ne fabrique jamais une URL de recette. Un site qui ne déclare aucun sitemap voit
+`/sitemap.xml` essayé une fois, puis n'est pas moissonnable, et la source le dit.
+
+**Rationale**: un sitemap est publié par le site à destination des robots, c'est donc le canal
+prévu pour ce qu'on fait, et `RobotFileParser.site_maps()` le donne déjà puisque le `robots.txt`
+est lu de toute façon (principe IV). Les deux alternatives supposaient d'écrire un parseur de pages
+de listing par site, ce que R1 a écarté pour coût de maintenance, ou d'interroger le moteur de
+recherche interne de chaque site, qui n'est ni documenté ni stable. Construire des URL par motif
+reviendrait à frapper au hasard chez un tiers et à produire du bruit de 404 : exclu par le
+principe IV.
+
+Les fichiers sitemap sont souvent servis en `.xml.gz`, et un `sitemapindex` renvoie vers des
+sitemaps enfants : les deux cas sont traités. Le parcours est borné à 200 fichiers, et la campagne
+ferme le générateur dès son objectif atteint, donc la charge imposée au site reste proportionnelle
+au besoin.
+
+**Non vérifié depuis l'environnement de développement**: les motifs d'URL de recette des cinq
+sites. Ni la VM de développement ni les outils de récupération de pages n'atteignent ces hôtes
+d'ici. Les motifs sont donc déclarés comme **données** dans `cook_mission/app/sources/<site>.py`,
+chaque source journalise le nombre d'URL retenues et rejetées, et un motif qui ne retient rien
+émet un avertissement nommant le fichier à corriger. `tools/sitemap_sonde.py` fait la vérification
+en une commande depuis une machine qui a le réseau.
+
+**Alternatives écartées**: parseurs de pages de listing par site (coût de maintenance, R1) ;
+moteur de recherche interne par appareil (non documenté, instable, et le ciblage par appareil n'est
+pas exigé des catalogues généralistes, qui servent un objectif commun) ; construction d'URL par
+motif (principe IV).
+
+### Mesure du 04/12/2026 sur les cinq sites
+
+Relevé par `tools/sitemap_sonde.py`, agent `CookMission/0.2.0`, cadence 3 s. Les `robots.txt` des
+cinq sites répondent 200 : aucun ne nous refuse.
+
+| Source | Plan des recettes | Volume observé | Verdict |
+|---|---|---|---|
+| CuisineAZ | `/xml/sitemap.xml` → 10 plans `sitemap-cuisineaz-recette-1..10.xml` | 10 000 URL par plan, 10 000 retenues, 0 rejetée | le mieux structuré et le plus volumineux |
+| Recette Plus | `news_pages.xml` | 12 849 URL, 12 513 retenues | catégorise par moment du repas, et porte des recettes airfryer |
+| Marmiton | `wsitemap_recipes_index.xml` → 9 plans | non mesuré, la sonde s'est arrêtée avant | motif et filtre corrigés |
+| Journal des femmes | `?code=cuisine_jdf_recipe` en `type=last`, `page=1`, `page=2` | 6 URL sur `type=last` | fonctionne, pas de scraper dédié |
+| 750g | aucun | — | **écarté**, `actif=False` |
+
+Quatre corrections en découlent, et trois d'entre elles portaient sur des suppositions fausses.
+
+**Le filtre de plans est devenu une liste blanche, et il est obligatoire.** Chez Marmiton, le plan
+des recettes s'appelle `wsitemap_recipes_index.xml`, en anglais : une liste noire écartant
+`news`, `articles`, `images` et `videos` laissait passer les plans de tags, de sections, de pages
+supprimées en 410 et du forum. La sonde a ainsi lu le plan des tags, n'y a trouvé aucune recette,
+et conclu à tort que le motif était faux. Un test vérifie désormais que chaque catalogue actif
+déclare un filtre.
+
+**Marmiton**: `recette[_-]` retenait des articles éditoriaux publiés sous `/recettes/`, de la forme
+`recette-de-courgette-...-s4115723.html`. Les fiches sont servies sous `recette_<titre>_<id>.aspx`.
+
+**Recette Plus**: le plan est publié sur `www.recette.plus` et non sur l'apex, et les 132 URL
+« retenues » étaient des listes de catégories. Le motif exige un segment de fichier sous
+`/recettes/`, et le filtre écarte `static_pages.xml` et `category_pages.xml`.
+
+**750g**: le site n'est pas énumérable par la seule voie que l'add-on s'autorise. Les deux façons
+d'y arriver quand même seraient de parcourir ses pages de listing, écarté par R1 pour coût de
+maintenance, ou de fabriquer des URL par motif, interdit par le principe IV. Le catalogue reste
+déclaré avec `actif=False` et la mesure qui l'écarte ; son scraper dédié existe, donc un import
+ponctuel par `POST /api/import` fonctionne toujours. Il reste quatre catalogues web, et c'est la
+raison pour laquelle il y en avait cinq.
+
+Les URL et les noms de plan mesurés, faux positifs compris, sont figés dans
+`tests/unit/test_source_web.py` : une régression d'un motif ou d'un filtre se voit sans accès au
+réseau.
+
+---
+
+## R15. Type de plat d'une recette web, et son coût (04/12/2026)
+
+**Constat**: une recette web n'a pas de type de plat natif, là où le catalogue Cookeo le donne par
+`courses[].key`. Avec `types_plat_eligibles` à `plat` et `accompagnement` (FR-016b), un
+`type_plat` NULL exclut la recette de la génération. Sans traitement, **aucune recette des cinq
+catalogues web n'aurait été éligible**, et les quotas de l'airfryer, du four et de la poêle
+auraient rempli le stock de recettes inutilisables. Le défaut a été trouvé par le test
+d'intégration de l'amorçage web, pas par relecture.
+
+**Décision**: lire `category()` de `recipe-scrapers`, qui expose `recipeCategory` de schema.org, et
+la projeter sur l'énumération par une table de libellés francophones comparés sans accent ni casse
+(`plat principal`, `entrée`, `apéritif`, `dessert`, `gâteaux`, `accompagnement`, `légumes`...).
+Une catégorie absente ou non reconnue laisse `type_plat` à NULL : la recette entre en stock mais
+n'est pas proposée en repas.
+
+**Rationale**: `recipeCategory` est du balisage que les sites publient pour les moteurs, donc déjà
+là et gratuit. Le repli conservateur sur NULL est cohérent avec FR-016b : une recette de moins vaut
+mieux qu'un dessert servi au dîner. Déduire le type de plat des tags (protéine plus féculent égale
+plat) serait une inférence que la source n'autorise pas, et c'est exactement le genre de devinette
+que la file de consolidation existe pour éviter.
+
+**Mesuré le 04/12/2026** sur trois pages par source, et le résultat a déplacé la conception.
+
+| Source | Pages avec un type de plat exploitable | Libellés rencontrés |
+|---|---|---|
+| Recette Plus | 3/3 | « Plat principal » |
+| CuisineAZ | 2/3 | « Desserts », « Gateaux Au Yaourt », « Feuilletes » |
+| Journal des femmes | 1/3 | « Autre légume rôti au four », « Escalope de veau », « Ravioli » |
+
+Le constat n'est pas que la catégorie manque, c'est que **CuisineAZ et le Journal des femmes
+catégorisent par type de préparation, pas par moment du repas**. Une table d'une quinzaine de
+libellés génériques ne pouvait pas couvrir cela, et elle n'aurait jamais fini de s'allonger dans
+le code.
+
+**Décision révisée**: la table sort du code et entre dans le vocabulaire versionné,
+`vocabulaire/regles_tags.json`, section `types_plat` : une centaine de libellés aujourd'hui,
+comparés sans accent ni casse, du plus long au plus court, l'ordre de déclaration des types
+tranchant à longueur égale. Et surtout, la catégorie brute est désormais **conservée en base**,
+`Recette.categorie_source`, même quand elle n'est pas traduisible, avec un compteur
+`categories_en_attente` dans `/api/etat` et sur l'écran État.
+
+**Rationale**: c'est exactement le dispositif des lignes d'ingrédients, qui a fait passer le
+vocabulaire de 78 à 461 entrées hors runtime. Le texte de la source est immuable et conservé, son
+interprétation est du vocabulaire, et ce qui n'est pas interprété est compté et visible plutôt que
+deviné. Une catégorie comme « Feuilletés » est d'ailleurs un bon exemple de ce qu'il ne faut pas
+trancher à la machine : un vol-au-vent est un plat en Belgique, une bouchée à la reine une entrée
+ailleurs. L'espace des libellés de catégorie est bien plus petit que celui des formulations
+d'ingrédients, donc la convergence sera rapide.
+
+**Alternative écartée**: déduire le type de plat des tags, par exemple protéine plus féculent égale
+plat. C'est une inférence que la source n'autorise pas, et elle produirait silencieusement des
+desserts servis au dîner, ce que FR-016b existe pour empêcher.
+
+---
+
 ## R12. Tests
 
 **Décision**: `pytest` avec `pytest-timeout`, sur le patron de Basket Live. Trois niveaux :
@@ -379,6 +557,13 @@ requête.
 données fixes et sans réseau. Les fixtures HTML figées sont la seule façon de tester un adaptateur
 sans solliciter la source, donc sans entrer en tension avec le principe IV.
 
-**Point de vigilance**: une fixture HTML figée est une copie d'une page de la source. Elle reste
-dans le dépôt public, ce qui touche au principe IV. Les fixtures doivent être réduites au seul bloc
-JSON-LD nécessaire au test, et non à la page entière.
+**Révision au 04/12/2026**: les fixtures web ne sont pas des copies de pages. Elles sont écrites à
+la main sous un hôte `exemple.test` : un `sitemapindex` et un `urlset` conformes à sitemaps.org
+0.9, et une page portant un JSON-LD `schema.org/Recipe` valide, avec et sans `recipeCategory`.
+C'est ce balisage que les cinq catalogues exposent, donc le test porte sur le contrat réel sans
+redistribuer le contenu de personne, et la tension avec le principe IV disparaît. Les fixtures du
+catalogue Cookeo restent des fiches réelles réduites aux champs lus par l'adaptateur.
+
+La contrepartie est assumée : une fixture synthétique ne détecte pas un changement de structure
+chez une source réelle. C'est le rôle de `tools/sitemap_sonde.py`, lancé à la demande depuis une
+machine qui a accès au réseau, et non celui de la suite de tests, qui doit rester hors ligne.

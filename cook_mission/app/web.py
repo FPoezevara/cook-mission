@@ -6,12 +6,18 @@ Format d'erreur et codes : contracts/http-api.md.
 """
 from __future__ import annotations
 
+import asyncio
+import contextlib
+import json
 import os
 from pathlib import Path
 from typing import Any
 
 from aiohttp import web
 
+from . import bus as bus_mod
+from . import campagnes as campagnes_mod
+from . import extraction, stockage
 from .journal import logger
 
 _log = logger("web")
@@ -65,7 +71,6 @@ async def middleware_erreurs(request: web.Request, handler: Any) -> web.StreamRe
 
 async def _sante(request: web.Request) -> web.Response:
     contexte = request.app[CONTEXTE]
-    from . import stockage
     compteurs = await stockage.compteurs_stock(contexte["base"])
     return web.json_response({
         "version": contexte["version"],
@@ -97,10 +102,353 @@ async def _api_introuvable(request: web.Request) -> web.StreamResponse:
                        {"chemin": request.path})
 
 
+# ---------------------------------------------------------------------------
+# Lecture du corps et des parametres
+# ---------------------------------------------------------------------------
+
+async def _corps(request: web.Request) -> dict[str, Any]:
+    if not request.can_read_body:
+        return {}
+    try:
+        charge = await request.json()
+    except ValueError as e:
+        raise ErreurMetier("requete_invalide", f"corps JSON illisible : {e}", 400) from e
+    if not isinstance(charge, dict):
+        raise ErreurMetier("requete_invalide", "le corps attendu est un objet JSON", 400)
+    return charge
+
+
+def _entier(valeur: Any, nom: str, mini: int, maxi: int, defaut: int | None = None) -> int:
+    if valeur is None and defaut is not None:
+        return defaut
+    try:
+        entier = int(valeur)
+    except (TypeError, ValueError) as e:
+        raise ErreurMetier("requete_invalide", f"{nom} doit etre un entier", 400,
+                           {"recu": valeur}) from e
+    if not mini <= entier <= maxi:
+        raise ErreurMetier("requete_invalide", f"{nom} attendu entre {mini} et {maxi}", 400,
+                           {"recu": entier})
+    return entier
+
+
+def _sources(contexte: dict[str, Any], slugs: Any = None) -> list[Any]:
+    """Sources demandees, ou toutes celles declarees. Un slug inconnu est un 400."""
+    declarees = {source.slug: source for source in contexte.get("sources") or []}
+    if not slugs:
+        return list(declarees.values())
+    if not isinstance(slugs, list):
+        raise ErreurMetier("requete_invalide", "sources attendu sous forme de liste", 400)
+    inconnues = [slug for slug in slugs if slug not in declarees]
+    if inconnues:
+        raise ErreurMetier("source_inconnue", "sources inconnues : " + ", ".join(inconnues),
+                           400, {"inconnues": inconnues, "connues": sorted(declarees)})
+    return [declarees[slug] for slug in slugs]
+
+
+# ---------------------------------------------------------------------------
+# Campagnes (T037)
+# ---------------------------------------------------------------------------
+
+def etat_campagne(contexte: dict[str, Any]) -> dict[str, Any] | None:
+    """Vue de la campagne en cours dans ce processus, telle que la rend l'API."""
+    courante = contexte.get("campagne")
+    if not courante:
+        return None
+    return {"id": courante["id"], "type": courante["type"], "etat": "en_cours",
+            "plan": {"par_appareil": courante["plan"].par_appareil,
+                     "dediees": courante["plan"].dediees,
+                     "generalistes": courante["plan"].generalistes,
+                     "reports": courante["plan"].reports},
+            **courante["avancement"].en_dict()}
+
+
+async def _derouler_campagne(contexte: dict[str, Any], sources: list[Any]) -> None:
+    """Corps de la tache de campagne. Clot la campagne quoi qu'il arrive."""
+    courante = contexte["campagne"]
+    base, bus = contexte["base"], contexte.get("bus")
+    avancement = courante["avancement"]
+    dernier_report = 0
+
+    async def progres(av: campagnes_mod.Avancement) -> None:
+        nonlocal dernier_report
+        # Un report par tranche de dix recettes : la base est deja ecrite a chaque recette,
+        # inutile d'y ajouter un commit de compteurs par fiche.
+        if av.recuperees - dernier_report < 10:
+            return
+        dernier_report = av.recuperees
+        await campagnes_mod.avancer(base, courante["id"], av)
+        if bus is not None:
+            await bus.publier_etat("campagne", "en_cours",
+                                   bus_mod.attributs_campagne(etat_campagne(contexte)))
+
+    collecteur = campagnes_mod.Collecteur(
+        base, contexte["vocabulaire"], contexte["transport"], sources,
+        arret=courante["arret"], progres=progres)
+    collecteur_avancement = avancement
+    etat_final = "terminee"
+    try:
+        collecteur_avancement = await collecteur.executer(courante["plan"])
+        etat_final = "interrompue" if collecteur_avancement.interrompue else "terminee"
+    except asyncio.CancelledError:
+        etat_final = "interrompue"
+        raise
+    except Exception:
+        etat_final = "echouee"
+        _log.exception("Campagne %s en echec", courante["id"])
+    finally:
+        courante["avancement"] = collecteur_avancement
+        with contextlib.suppress(Exception):
+            await campagnes_mod.cloturer(base, courante["id"], etat_final,
+                                         collecteur_avancement)
+        if bus is not None:
+            with contextlib.suppress(Exception):
+                await bus.publier_etat(
+                    "campagne", etat_final,
+                    bus_mod.attributs_campagne({"type": courante["type"],
+                                                **collecteur_avancement.en_dict()}))
+                await bus.publier_evenement(
+                    "campagne_terminee", id=courante["id"], etat=etat_final,
+                    **{cle: collecteur_avancement.en_dict()[cle]
+                       for cle in ("recuperees", "resolues", "secondaires", "echecs")})
+                compteurs = await stockage.compteurs_stock(base)
+                await bus.publier_etat("stock", compteurs["resolues"], compteurs)
+        contexte["campagne"] = None
+        _log.info("Campagne %s %s : %d recuperees, %d resolues, %d secondaires",
+                  courante["id"], etat_final, collecteur_avancement.recuperees,
+                  collecteur_avancement.resolues, collecteur_avancement.secondaires)
+
+
+async def lancer_campagne(contexte: dict[str, Any], type_campagne: str, cible: int,
+                          slugs: Any = None) -> dict[str, Any]:
+    """Prepare et lance une campagne en tache de fond. Partage avec les commandes MQTT."""
+    if type_campagne not in ("amorcage", "prechauffage"):
+        raise ErreurMetier("requete_invalide",
+                           "type attendu : amorcage ou prechauffage", 400,
+                           {"recu": type_campagne})
+    if contexte.get("campagne") or await campagnes_mod.en_cours(contexte["base"]):
+        courante = etat_campagne(contexte) or await campagnes_mod.en_cours(contexte["base"])
+        raise ErreurMetier("campagne_en_cours", "une campagne est deja en cours", 409,
+                           {"id": courante.get("id")})
+    sources = _sources(contexte, slugs)
+    if not sources:
+        raise ErreurMetier("aucune_source", "aucune source declaree", 503)
+
+    parts = await stockage.parts_cibles(contexte["base"])
+    plan = campagnes_mod.planifier(parts, cible, sources, contexte["transport"])
+    campagne_id = await campagnes_mod.ouvrir(contexte["base"], type_campagne, cible)
+    contexte["campagne"] = {
+        "id": campagne_id, "type": type_campagne, "plan": plan,
+        "arret": asyncio.Event(),
+        "avancement": campagnes_mod.Avancement(cible=cible, reports=list(plan.reports)),
+    }
+    contexte["campagne"]["tache"] = asyncio.create_task(
+        _derouler_campagne(contexte, sources), name=f"campagne-{campagne_id}")
+    _log.info("Campagne %s lancee : %s, cible %d, plan %s",
+              campagne_id, type_campagne, cible, plan.par_appareil)
+    return etat_campagne(contexte) or {}
+
+
+async def _poster_campagne(request: web.Request) -> web.Response:
+    contexte = request.app[CONTEXTE]
+    corps = await _corps(request)
+    cible = _entier(corps.get("cible"), "cible", 1, 5000, defaut=250)
+    vue = await lancer_campagne(contexte, corps.get("type") or "amorcage", cible,
+                               corps.get("sources"))
+    return web.json_response(vue, status=202)
+
+
+async def _lire_campagne(request: web.Request) -> web.Response:
+    contexte = request.app[CONTEXTE]
+    identifiant = request.match_info["id"]
+    vue = etat_campagne(contexte)
+    if vue and vue["id"] == identifiant:
+        vue["sources"] = _etat_sources(contexte)
+        return web.json_response(vue)
+    async with contexte["base"].execute(
+        "SELECT * FROM campagne WHERE id = ?", (identifiant,)) as cur:
+        ligne = await cur.fetchone()
+    if ligne is None:
+        raise ErreurMetier("introuvable", f"campagne {identifiant} inconnue", 404)
+    return web.json_response(_vue_campagne_persistee(ligne))
+
+
+def _vue_campagne_persistee(ligne: Any) -> dict[str, Any]:
+    """Ligne de la table `campagne` vers la vue de l'API, rapport complet deplie."""
+    vue = dict(ligne)
+    detail = vue.pop("detail", None)
+    if detail:
+        with contextlib.suppress(ValueError):
+            vue.update(json.loads(detail))
+    return vue
+
+
+async def _interrompre_campagne(request: web.Request) -> web.Response:
+    contexte = request.app[CONTEXTE]
+    identifiant = request.match_info["id"]
+    courante = contexte.get("campagne")
+    if not courante or courante["id"] != identifiant:
+        raise ErreurMetier("introuvable", f"aucune campagne {identifiant} en cours", 404)
+    courante["arret"].set()
+    tache = courante.get("tache")
+    if tache is not None:
+        with contextlib.suppress(asyncio.TimeoutError, asyncio.CancelledError):
+            await asyncio.wait_for(asyncio.shield(tache), timeout=30)
+    async with contexte["base"].execute(
+        "SELECT * FROM campagne WHERE id = ?", (identifiant,)) as cur:
+        ligne = await cur.fetchone()
+    return web.json_response(_vue_campagne_persistee(ligne) if ligne
+                             else {"id": identifiant, "etat": "interrompue"})
+
+
+async def _importer(request: web.Request) -> web.Response:
+    """Import ponctuel d'une recette, par URL ou par identifiant Cookeo."""
+    contexte = request.app[CONTEXTE]
+    corps = await _corps(request)
+    url, cookeo = (corps.get("url") or "").strip(), (corps.get("cookeo_uuid") or "").strip()
+    if bool(url) == bool(cookeo):
+        raise ErreurMetier("requete_invalide", "fournir url ou cookeo_uuid, pas les deux", 400)
+
+    if cookeo:
+        source = next((s for s in contexte.get("sources") or []
+                       if getattr(s, "appareil_dedie", None) == "cookeo"), None)
+        if source is None:
+            raise ErreurMetier("source_inconnue", "source Cookeo non declaree", 503)
+        identifiant = cookeo
+    else:
+        source = next((s for s in contexte.get("sources") or []
+                       if not getattr(s, "appareil_dedie", None) and s.slug in url), None)
+        if source is None:
+            raise ErreurMetier("source_inconnue",
+                               "aucune source declaree ne couvre cette URL", 400,
+                               {"url": url})
+        identifiant = url
+
+    try:
+        brute = await source.recette(contexte["transport"], identifiant)
+        extraite = extraction.extraire(brute, contexte["vocabulaire"])
+    except extraction.FicheInexploitable as e:
+        raise ErreurMetier("fiche_inexploitable", str(e), 422) from e
+    except Exception as e:
+        raise ErreurMetier("source_indisponible", str(e), 503) from e
+
+    statut, etat = await stockage.enregistrer(contexte["base"], extraite)
+    return web.json_response({"id": extraite.id, "statut": statut, "etat": etat,
+                              "titre": extraite.titre,
+                              "lignes_non_resolues": extraite.lignes_non_resolues})
+
+
+# ---------------------------------------------------------------------------
+# Stock (T038)
+# ---------------------------------------------------------------------------
+
+def _enum_parametre(request: web.Request, nom: str, admis: tuple[str, ...]) -> str | None:
+    valeur = request.query.get(nom)
+    if valeur in (None, ""):
+        return None
+    if valeur not in admis:
+        raise ErreurMetier("requete_invalide", f"{nom} inconnu", 400,
+                           {"recu": valeur, "admis": list(admis)})
+    return valeur
+
+
+async def _lister_recettes(request: web.Request) -> web.Response:
+    contexte = request.app[CONTEXTE]
+    filtres = {
+        "etat": _enum_parametre(request, "etat", stockage.ETATS_RECETTE),
+        "proteine": _enum_parametre(request, "proteine", stockage.PROTEINES),
+        "type_plat": _enum_parametre(request, "type_plat", stockage.TYPES_PLAT),
+        "appareil": request.query.get("appareil") or None,
+        "q": request.query.get("q") or None,
+        "eligible": request.query.get("eligible") in ("1", "true", "vrai"),
+    }
+    limite = _entier(request.query.get("limit"), "limit", 1, stockage.LIMITE_MAX, defaut=50)
+    decalage = _entier(request.query.get("offset"), "offset", 0, 10 ** 9, defaut=0)
+    return web.json_response(
+        await stockage.lister_recettes(contexte["base"], filtres, limite, decalage))
+
+
+async def _lire_recette(request: web.Request) -> web.Response:
+    contexte = request.app[CONTEXTE]
+    recette = await stockage.recette_complete(contexte["base"], request.match_info["id"])
+    if recette is None:
+        raise ErreurMetier("introuvable", f"recette {request.match_info['id']} inconnue", 404)
+    return web.json_response(recette)
+
+
+async def _ecarter_recette(request: web.Request) -> web.Response:
+    contexte = request.app[CONTEXTE]
+    corps = await _corps(request)
+    motif = (corps.get("motif") or "").strip()
+    if not motif:
+        raise ErreurMetier("requete_invalide", "un ecart exige un motif", 400)
+    if not await stockage.ecarter(contexte["base"], request.match_info["id"], motif):
+        raise ErreurMetier("introuvable", f"recette {request.match_info['id']} inconnue", 404)
+    return web.json_response({"id": request.match_info["id"], "etat": "ecartee",
+                              "motif": motif})
+
+
+# ---------------------------------------------------------------------------
+# Etat general (T039)
+# ---------------------------------------------------------------------------
+
+def _etat_sources(contexte: dict[str, Any]) -> list[dict[str, Any]]:
+    transport = contexte.get("transport")
+    sorties = []
+    for source in contexte.get("sources") or []:
+        etat = transport.etat(source.slug) if transport is not None else None
+        sorties.append({
+            "slug": source.slug,
+            "appareil_dedie": getattr(source, "appareil_dedie", None),
+            "active": bool(etat.active) if etat else True,
+            "echecs_consecutifs": etat.echecs_consecutifs if etat else 0,
+            "dernier_motif": etat.dernier_motif if etat else None,
+        })
+    return sorties
+
+
+async def _etat(request: web.Request) -> web.Response:
+    contexte = request.app[CONTEXTE]
+    base = contexte["base"]
+    reglages = contexte.get("reglages") or {}
+    fenetre = int(reglages.get("fenetre_non_repetition_jours", 28))
+    compteurs = await stockage.compteurs_stock(base)
+    seuil = await stockage.seuil_non_repetition(base, fenetre)
+    async with base.execute(
+        "SELECT id, etat, nb_repas_demande FROM serie_repas WHERE etat = 'en_cours'"
+        " LIMIT 1") as cur:
+        serie = await cur.fetchone()
+    campagne = etat_campagne(contexte) or await campagnes_mod.en_cours(base)
+    return web.json_response({
+        "stock": {cle: compteurs[cle] for cle in
+                  ("resolues", "brutes", "en_consolidation", "ecartees", "eligibles",
+                   "par_type_plat")},
+        "stock_par_appareil": compteurs["par_appareil"],
+        "seuil_non_repetition": seuil,
+        "alerte_stock": compteurs["eligibles"] < seuil,
+        "campagne_en_cours": campagne,
+        "serie_en_cours": dict(serie) if serie else None,
+        "lignes_en_attente": compteurs["lignes_en_attente"],
+        "categories_en_attente": compteurs["categories_en_attente"],
+        "sources": _etat_sources(contexte),
+        "reglages": {"fenetre_non_repetition_jours": fenetre,
+                     "marge_restes": reglages.get("marge_restes", 1.25),
+                     "types_plat_eligibles": list(stockage.TYPES_PLAT_ELIGIBLES)},
+    })
+
+
 def construire(contexte: dict[str, Any]) -> web.Application:
     app = web.Application(middlewares=[middleware_erreurs])
     app[CONTEXTE] = contexte
     app.router.add_get("/api/sante", _sante)
+    app.router.add_get("/api/etat", _etat)
+    app.router.add_post("/api/campagnes", _poster_campagne)
+    app.router.add_get("/api/campagnes/{id}", _lire_campagne)
+    app.router.add_delete("/api/campagnes/{id}", _interrompre_campagne)
+    app.router.add_post("/api/import", _importer)
+    app.router.add_get("/api/recettes", _lister_recettes)
+    app.router.add_get("/api/recettes/{id}", _lire_recette)
+    app.router.add_post("/api/recettes/{id}/ecarter", _ecarter_recette)
     # L'attrape-tout d'API precede le service statique : l'ordre d'enregistrement decide.
     app.router.add_route("*", "/api/{reste:.*}", _api_introuvable)
     app.router.add_get("/", _index)

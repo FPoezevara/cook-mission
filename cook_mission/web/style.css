@@ -35,3 +35,57 @@ main { padding: 1.25rem 1rem 3rem; max-width: 46rem; }
   :root { --fond: #16181c; --encre: #e8e6e3; --discret: #9aa0a6; --trait: #2a2d33;
           --accent: #d9a05b; }
 }
+
+h3 { margin: 1.5rem 0 0.5rem; font-size: 0.95rem; font-weight: 600; color: var(--discret); }
+h4 { margin: 1.25rem 0 0.4rem; font-size: 0.95rem; font-weight: 600; }
+.barre {
+  display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.75rem 0;
+}
+.barre label { color: var(--discret); font-size: 0.9rem; }
+.case { display: flex; gap: 0.35rem; align-items: center; }
+input, select {
+  padding: 0.45rem 0.55rem; border: 1px solid var(--trait); border-radius: 6px;
+  background: transparent; color: inherit; font: inherit; font-size: 0.92rem;
+}
+button {
+  padding: 0.5rem 0.9rem; border: 0; border-radius: 6px; background: var(--accent);
+  color: #fff; font: inherit; font-size: 0.92rem; font-weight: 600; cursor: pointer;
+}
+button:disabled { opacity: 0.45; cursor: default; }
+button.secondaire {
+  background: transparent; color: var(--accent); border: 1px solid var(--trait);
+  font-weight: 500;
+}
+.avis {
+  margin: 0.75rem 0; padding: 0.6rem 0.75rem; border-radius: 6px;
+  border: 1px solid var(--trait); font-size: 0.92rem;
+}
+.avis.attention { border-color: var(--accent); }
+.avis.erreur { border-color: #b3261e; color: #b3261e; }
+.jauge {
+  height: 6px; border-radius: 3px; background: var(--trait); overflow: hidden;
+  margin: 0.5rem 0;
+}
+.jauge div { height: 100%; background: var(--accent); transition: width 0.4s; }
+ul.stock { list-style: none; margin: 0; padding: 0; }
+ul.stock li { border-bottom: 1px solid var(--trait); }
+ul.stock button {
+  display: block; width: 100%; padding: 0.7rem 0; border-radius: 0; background: none;
+  color: inherit; font-weight: 400; text-align: left;
+}
+ul.stock .titre { display: block; font-weight: 600; font-size: 0.95rem; }
+.tags { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.3rem; }
+.tag {
+  padding: 0.1rem 0.4rem; border: 1px solid var(--trait); border-radius: 999px;
+  color: var(--discret); font-size: 0.78rem;
+}
+.tag.manquant, .tag.etat { border-color: var(--accent); color: var(--accent); }
+#fiche {
+  margin-top: 1.5rem; padding-top: 1rem; border-top: 2px solid var(--trait);
+}
+#fiche h3 { color: inherit; font-size: 1.05rem; }
+ul.ingredients { list-style: none; margin: 0; padding: 0; font-size: 0.93rem; }
+ul.ingredients li { padding: 0.35rem 0; border-bottom: 1px solid var(--trait); }
+ul.ingredients li.manquante { color: var(--accent); }
+ol.etapes { margin: 0; padding-left: 1.2rem; font-size: 0.93rem; color: var(--discret); }
+ol.etapes li { padding: 0.2rem 0; }

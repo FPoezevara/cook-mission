@@ -1,0 +1,138 @@
+{
+ "fid": {
+  "functionalId": "1065714",
+  "sourceSystem": "PRO",
+  "version": "1"
+ },
+ "groupingId": {
+  "functionalId": "3158969",
+  "sourceSystem": "PRO"
+ },
+ "title": "Gâteau renversant aux pommes",
+ "yield": {
+  "unit": {
+   "key": "UNIT_1",
+   "name": "personne",
+   "abbreviation": "pers",
+   "pluralName": "personnes"
+  },
+  "quantity": 2.0,
+  "quantityDisplay": "2"
+ },
+ "durations": {
+  "prepTime": 15,
+  "cookingTime": 40,
+  "offApplianceCookingTime": 0,
+  "restingTime": 0,
+  "totalTime": 55,
+  "isQuickRecipe": false
+ },
+ "courses": [
+  {
+   "key": "DESSERT",
+   "name": "Dessert"
+  }
+ ],
+ "instructions": [
+  "Préparer les ingrédients.",
+  "Placer le caramel puis les cubes de pommes dans le moule à gâteau.",
+  "Dans un récipient, mixer œufs et sucre. Ajouter le beurre puis la farine et la levure. Remuer."
+ ],
+ "resourceMedias": [
+  {
+   "isCover": true,
+   "media": {
+    "original": "https://sebplatform.api.groupe-seb.com/statics/original/2fc353a4-ba1d-4dff-ae29-dfab2491d774.jpg"
+   }
+  }
+ ],
+ "ingredients": [
+  {
+   "applicationDescription": "100 g de caramel ",
+   "quantity": 100.0,
+   "unit": {
+    "key": "UNIT_27",
+    "name": "gramme",
+    "abbreviation": "g",
+    "pluralName": "grammes"
+   },
+   "food": {
+    "key": "M_FOOD_77",
+    "name": "Caramel"
+   },
+   "weight": {
+    "unit": {
+     "key": "UNIT_27",
+     "name": "gramme",
+     "abbreviation": "g",
+     "pluralName": "grammes"
+    },
+    "quantity": 100.0
+   }
+  },
+  {
+   "applicationDescription": "250 g de gros cubes de pomme épluchée et épépinée",
+   "quantity": 250.0,
+   "unit": {
+    "key": "UNIT_27",
+    "name": "gramme",
+    "abbreviation": "g",
+    "pluralName": "grammes"
+   },
+   "food": {
+    "key": "M_FOOD_394",
+    "name": "Pomme"
+   },
+   "weight": {
+    "unit": {
+     "key": "UNIT_27",
+     "name": "gramme",
+     "abbreviation": "g",
+     "pluralName": "grammes"
+    },
+    "quantity": 250.0
+   }
+  },
+  {
+   "applicationDescription": "40 g de sucre",
+   "quantity": 40.0,
+   "unit": {
+    "key": "UNIT_27",
+    "name": "gramme",
+    "abbreviation": "g",
+    "pluralName": "grammes"
+   },
+   "food": {
+    "key": "M_FOOD_467",
+    "name": "Sucre"
+   },
+   "weight": {
+    "unit": {
+     "key": "UNIT_27",
+     "name": "gramme",
+     "abbreviation": "g",
+     "pluralName": "grammes"
+    },
+    "quantity": 40.0
+   }
+  },
+  {
+   "applicationDescription": "1 œuf(s)",
+   "quantity": 1.0,
+   "food": {
+    "key": "M_FOOD_340",
+    "name": "Œuf"
+   },
+   "weight": {
+    "unit": {
+     "key": "UNIT_27",
+     "name": "gramme",
+     "abbreviation": "g",
+     "pluralName": "grammes"
+    },
+    "quantity": 60.0
+   }
+  }
+ ],
+ "seoUrl": "/PRO/gateau-renversant-ananas-et-pommes-caramelisees/3158969"
+}

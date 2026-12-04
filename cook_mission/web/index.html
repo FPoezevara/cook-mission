@@ -19,9 +19,76 @@
   <button data-ecran="consolidation">Consolidation</button>
 </nav>
 <main>
-  <section id="ecran-etat" class="ecran"><h2>&Eacute;tat</h2><div id="sante"></div></section>
-  <section id="ecran-stock" class="ecran" hidden><h2>Stock</h2>
-    <p class="discret">Le catalogue arrive avec l'amor&ccedil;age (US1).</p></section>
+  <section id="ecran-etat" class="ecran">
+    <h2>&Eacute;tat</h2>
+    <p id="alerte" class="avis" hidden></p>
+    <div id="compteurs"></div>
+    <h3>Stock par appareil</h3>
+    <div id="appareils"></div>
+    <h3>Sources</h3>
+    <div id="sources"></div>
+    <h3>Amor&ccedil;age</h3>
+    <p class="discret">Remplit la base depuis les sources d&eacute;clar&eacute;es. Le Cookeo est
+      servi par son catalogue d&eacute;di&eacute;, les autres appareils par les catalogues
+      g&eacute;n&eacute;ralistes.</p>
+    <div class="barre">
+      <label for="cible">Recettes vis&eacute;es</label>
+      <input id="cible" type="number" value="250" min="1" max="5000" step="10">
+      <button id="amorcer">Lancer</button>
+    </div>
+    <div id="campagne" hidden>
+      <div id="progres"></div>
+      <button id="interrompre" class="secondaire">Interrompre</button>
+    </div>
+  </section>
+  <section id="ecran-stock" class="ecran" hidden>
+    <h2>Stock</h2>
+    <form id="chercher" class="barre">
+      <input name="q" type="search" placeholder="Chercher un titre">
+      <button type="submit">Chercher</button>
+    </form>
+    <div id="filtres" class="barre">
+      <select name="etat">
+        <option value="">Tous les &eacute;tats</option>
+        <option value="resolue">R&eacute;solues</option>
+        <option value="en_consolidation">En consolidation</option>
+        <option value="ecartee">&Eacute;cart&eacute;es</option>
+      </select>
+      <select name="appareil">
+        <option value="">Tous les appareils</option>
+        <option value="cookeo">Cookeo</option>
+        <option value="airfryer">Airfryer</option>
+        <option value="four">Four</option>
+        <option value="poele">Po&ecirc;le</option>
+      </select>
+      <select name="proteine">
+        <option value="">Toutes les prot&eacute;ines</option>
+        <option value="volaille">Volaille</option>
+        <option value="viande_rouge">Viande rouge</option>
+        <option value="porc">Porc</option>
+        <option value="poisson">Poisson</option>
+        <option value="fruits_de_mer">Fruits de mer</option>
+        <option value="oeuf">&OElig;uf</option>
+        <option value="vegetal">V&eacute;g&eacute;tal</option>
+      </select>
+      <select name="type_plat">
+        <option value="">Tous les types</option>
+        <option value="plat">Plat</option>
+        <option value="entree">Entr&eacute;e</option>
+        <option value="dessert">Dessert</option>
+        <option value="accompagnement">Accompagnement</option>
+      </select>
+      <label class="case"><input name="eligible" type="checkbox">
+        &Eacute;ligibles seulement</label>
+    </div>
+    <p id="compte" class="discret"></p>
+    <ul id="liste" class="stock"></ul>
+    <div class="barre">
+      <button id="precedent" class="secondaire">Pr&eacute;c&eacute;dent</button>
+      <button id="suivant" class="secondaire">Suivant</button>
+    </div>
+    <aside id="fiche" hidden></aside>
+  </section>
   <section id="ecran-generation" class="ecran" hidden><h2>G&eacute;n&eacute;ration</h2>
     <p class="discret">La composition de s&eacute;ries arrive avec US2.</p></section>
   <section id="ecran-preferences" class="ecran" hidden><h2>Pr&eacute;f&eacute;rences</h2>

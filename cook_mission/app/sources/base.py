@@ -23,7 +23,7 @@ _log = logger("sources")
 
 #: Identifie l'add-on et son depot. C'est l'exigence du principe IV, et c'est aussi ce qui passe le
 #: filtrage Cloudflare de la plateforme SEB (research.md R2).
-def agent_utilisateur(version: str = "0.1.0") -> str:
+def agent_utilisateur(version: str = "0.2.0") -> str:
     return f"CookMission/{version} (+https://github.com/FPoezevara/cook-mission)"
 
 
@@ -77,7 +77,7 @@ class EtatSource:
 class Transport:
     """Enveloppe les requetes d'une campagne : cadence par source, robots.txt, coupe-circuit."""
 
-    def __init__(self, executeur: Executeur, version: str = "0.1.0",
+    def __init__(self, executeur: Executeur, version: str = "0.2.0",
                  cadences: dict[str, float] | None = None,
                  cadence_defaut: float = CADENCE_DEFAUT,
                  horloge: Callable[[], float] = time.monotonic,
@@ -162,6 +162,21 @@ class Transport:
         parseur.parse(reponse.corps.decode("utf-8", "replace").splitlines())
         return parseur
 
+    async def sitemaps_declares(self, slug: str, url: str) -> list[str]:
+        """Sitemaps declares par le `robots.txt` de l'hote. Liste vide s'il n'en declare aucun.
+
+        C'est la seule facon honnete d'enumerer un catalogue web : le site publie lui-meme la
+        liste de ses pages a destination des robots. Construire des URL de recette a la main
+        reviendrait a frapper au hasard chez quelqu'un d'autre.
+        """
+        hote = urlparse(url).netloc
+        if hote not in self._robots:
+            self._robots[hote] = await self._charger_robots(slug, url)
+        parseur = self._robots[hote]
+        if parseur is None:
+            return []
+        return list(parseur.site_maps() or [])
+
     # --- requetes ---
 
     async def _requete_brute(self, slug: str, methode: str, url: str,
@@ -230,6 +245,24 @@ def _retry_after(entetes: dict[str, str]) -> float | None:
         return min(max(float(brut), 0.0), RETRY_AFTER_MAX)
     except ValueError:
         return None
+
+
+class ExecuteurAiohttp:
+    """Executeur de production : une session aiohttp partagee par toutes les sources.
+
+    Le transport reste l'unique point de sortie reseau de l'application, ce qui garde la cadence
+    et le coupe-circuit sur le chemin de toutes les requetes.
+    """
+
+    def __init__(self, session: Any, delai: float = 30.0) -> None:
+        self._session = session
+        self._delai = delai
+
+    async def __call__(self, methode: str, url: str, entetes: dict[str, str],
+                       corps: bytes | None) -> Reponse:
+        async with self._session.request(methode, url, headers=entetes, data=corps,
+                                         timeout=self._delai) as reponse:
+            return Reponse(reponse.status, await reponse.read(), dict(reponse.headers))
 
 
 class Source(Protocol):

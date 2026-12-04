@@ -40,6 +40,44 @@ ENTITES: dict[str, tuple[str, str, str, dict[str, Any]]] = {
 }
 
 
+def attributs_stock(compteurs: dict[str, Any], seuil: int) -> dict[str, Any]:
+    """Attributs de `sensor.cook_mission_stock` (contracts/mqtt.md). Fonction pure."""
+    return {
+        "brutes": compteurs.get("brutes", 0),
+        "en_consolidation": compteurs.get("en_consolidation", 0),
+        "ecartees": compteurs.get("ecartees", 0),
+        "eligibles": compteurs.get("eligibles", 0),
+        "par_appareil": compteurs.get("par_appareil", {}),
+        "seuil_non_repetition": seuil,
+    }
+
+
+def attributs_campagne(vue: dict[str, Any] | None) -> dict[str, Any]:
+    """Attributs de `sensor.cook_mission_campagne`. `None` rend l'etat au repos."""
+    if not vue:
+        return {"type": None, "cible": None, "recuperees": 0, "resolues": 0,
+                "sources": [], "demarree_le": None}
+    plan = vue.get("plan") or {}
+    sources = sorted({*plan.get("generalistes", []), *(plan.get("dediees") or {}).values()}) \
+        or sorted(vue.get("par_source") or {})
+    return {
+        "type": vue.get("type"),
+        "cible": vue.get("cible"),
+        "recuperees": vue.get("recuperees", 0),
+        "resolues": vue.get("resolues", 0),
+        "secondaires": vue.get("secondaires", 0),
+        "sources": sources,
+        "reports": vue.get("reports", []),
+        "demarree_le": vue.get("demarree_le"),
+    }
+
+
+def attributs_alerte(compteurs: dict[str, Any], seuil: int) -> dict[str, Any]:
+    """Attributs de `binary_sensor.cook_mission_alerte_stock`."""
+    return {"resolues": compteurs.get("resolues", 0), "eligibles": compteurs.get("eligibles", 0),
+            "seuil_non_repetition": seuil}
+
+
 def appareil(version: str) -> dict[str, Any]:
     return {
         "identifiers": ["cook_mission"],
@@ -58,7 +96,7 @@ def sujet_attributs(objet: str) -> str:
     return f"{PREFIXE_ETAT}/{objet}/attributs"
 
 
-def payloads_decouverte(version: str = "0.1.0") -> dict[str, dict[str, Any]]:
+def payloads_decouverte(version: str = "0.2.0") -> dict[str, dict[str, Any]]:
     """Rend {sujet de configuration: charge utile} pour les sept entites. Fonction pure."""
     dev = appareil(version)
     sorties: dict[str, dict[str, Any]] = {}
@@ -92,7 +130,7 @@ class Bus:
     """Enveloppe aiomqtt. Importe aiomqtt paresseusement, pour que les tests de contrat
     puissent utiliser payloads_decouverte sans la dependance."""
 
-    def __init__(self, version: str = "0.1.0") -> None:
+    def __init__(self, version: str = "0.2.0") -> None:
         self.version = version
         self._client: Any = None
         self._gestionnaire: Callable[[dict[str, Any]], Awaitable[None]] | None = None

@@ -9,7 +9,12 @@ attention particuliere, parce que SQLite ne les donne pas gratuitement :
 """
 from __future__ import annotations
 
+import json
+import math
 import os
+import re
+import secrets
+from datetime import datetime, timezone
 from typing import Any
 
 import aiosqlite
@@ -18,7 +23,7 @@ from .journal import logger
 
 _log = logger("stockage")
 
-VERSION_SCHEMA = 2
+VERSION_SCHEMA = 4
 
 PROTEINES = ("volaille", "viande_rouge", "porc", "poisson", "fruits_de_mer", "oeuf", "vegetal")
 FECULENTS = ("pates", "riz", "pomme_de_terre", "legumineuse", "cereale", "pain", "aucun")
@@ -75,6 +80,7 @@ DDL = [
         etat                TEXT NOT NULL {etat},
         motif_ecart         TEXT CHECK ((etat = 'ecartee') = (motif_ecart IS NOT NULL)),
         type_plat           TEXT {type_plat},
+        categorie_source    TEXT,
         cookeo_uuid         TEXT,
         cookeo_grouping_id  TEXT,
         recuperee_le        TEXT NOT NULL,
@@ -221,7 +227,8 @@ DDL = [
         cible               INTEGER,
         recuperees          INTEGER NOT NULL DEFAULT 0,
         resolues            INTEGER NOT NULL DEFAULT 0,
-        echecs_consecutifs  INTEGER NOT NULL DEFAULT 0 CHECK (echecs_consecutifs >= 0)
+        echecs_consecutifs  INTEGER NOT NULL DEFAULT 0 CHECK (echecs_consecutifs >= 0),
+        detail              TEXT
     )
     """.format(type=_enum("type", TYPES_CAMPAGNE), etat=_enum("etat", ETATS_CAMPAGNE)),
     # Une seule campagne en cours par source. COALESCE pour la campagne multi-sources.
@@ -268,7 +275,43 @@ MIGRATIONS: dict[int, list[str]] = {
         "ALTER TABLE recette ADD COLUMN type_plat TEXT "
         + _enum("type_plat", TYPES_PLAT, True),
     ],
+    # Le rapport complet d'une campagne (secondaires, doublons, repartition par appareil,
+    # reports) survit a sa cloture : sans lui, l'ecran ne peut plus rien montrer de la campagne
+    # qui vient de tourner des que le processus redemarre.
+    3: ["ALTER TABLE campagne ADD COLUMN detail TEXT"],
+    # La categorie telle que la source l'ecrit, conservee meme quand le vocabulaire ne sait pas la
+    # traduire : c'est elle qui part en consolidation, comme `texte_source` d'une ligne.
+    4: ["ALTER TABLE recette ADD COLUMN categorie_source TEXT"],
 }
+
+
+_RE_ALTER = re.compile(r"ALTER\s+TABLE\s+(\w+)", re.IGNORECASE)
+_RE_ADD_COLONNE = re.compile(r"ADD\s+COLUMN\s+(\w+)", re.IGNORECASE)
+
+
+async def _colonnes(cx: aiosqlite.Connection, table: str) -> set[str]:
+    async with cx.execute(f"PRAGMA table_info({table})") as cur:
+        return {ligne[1] async for ligne in cur}
+
+
+async def _migration_applicable(cx: aiosqlite.Connection, instruction: str) -> bool:
+    """Ecarte une migration qui n'a plus rien a faire sur cette base.
+
+    Deux cas. La table cible n'existe pas : les migrations passent avant le DDL, qui la creera
+    dans sa forme a jour, donc l'alterer serait inutile autant qu'echouer. Ou la colonne est deja
+    la : c'est ce qui rend les migrations rejouables, et une base creee par un DDL plus recent que
+    son `user_version` ne doit pas echouer au demarrage.
+    """
+    cible = _RE_ALTER.search(instruction)
+    if cible is None:
+        return True
+    table = cible.group(1)
+    if not await _table_existe(cx, table):
+        return False
+    colonne = _RE_ADD_COLONNE.search(instruction)
+    if colonne is None:
+        return True
+    return colonne.group(1) not in await _colonnes(cx, table)
 
 
 async def _table_existe(cx: aiosqlite.Connection, nom: str) -> bool:
@@ -291,6 +334,8 @@ async def migrer(cx: aiosqlite.Connection) -> int:
     if await _table_existe(cx, "recette"):
         for cible in range(version + 1, VERSION_SCHEMA + 1):
             for instruction in MIGRATIONS.get(cible, []):
+                if not await _migration_applicable(cx, instruction):
+                    continue
                 await cx.execute(instruction)
                 _log.info("Migration vers la version %d appliquee", cible)
     for instruction in DDL:
@@ -349,9 +394,15 @@ async def compteurs_stock(cx: aiosqlite.Connection) -> dict[str, Any]:
         TYPES_PLAT_ELIGIBLES,
     ) as cur:
         eligibles = (await cur.fetchone())[0]
+    async with cx.execute(
+        "SELECT count(DISTINCT categorie_source) FROM recette"
+        " WHERE type_plat IS NULL AND categorie_source IS NOT NULL AND etat <> 'ecartee'"
+    ) as cur:
+        categories_en_attente = (await cur.fetchone())[0]
     return {
         "eligibles": eligibles,
         "par_type_plat": par_type,
+        "categories_en_attente": categories_en_attente,
         "resolues": etats["resolue"],
         "brutes": etats["brute"],
         "en_consolidation": etats["en_consolidation"],
@@ -359,3 +410,354 @@ async def compteurs_stock(cx: aiosqlite.Connection) -> dict[str, Any]:
         "par_appareil": par_appareil,
         "lignes_en_attente": lignes_en_attente,
     }
+
+
+# ---------------------------------------------------------------------------
+# Machine a etats de Recette et ecriture (data-model.md §1, T035)
+# ---------------------------------------------------------------------------
+
+#: Motifs d'ecart poses par le programme. Un ecart decide par Francis porte son propre texte.
+MOTIF_AUCUN_INGREDIENT = "aucun_ingredient"
+MOTIF_DOUBLON = "doublon_variante"
+
+#: Champs de tag exiges par `etat = 'resolue'`.
+TAGS_REQUIS = ("appareil", "proteine", "feculent", "legume", "frit")
+
+_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
+
+
+def maintenant() -> str:
+    """Horodatage ISO 8601 UTC, la seule forme ecrite en base."""
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+_dernier_id = ""
+
+
+def _incrementer(identifiant: str) -> str:
+    """Successeur immediat d'un identifiant dans l'ordre lexicographique."""
+    rangs = [_ALPHABET.index(c) for c in identifiant]
+    for position in range(len(rangs) - 1, -1, -1):
+        if rangs[position] < len(_ALPHABET) - 1:
+            rangs[position] += 1
+            break
+        rangs[position] = 0
+    return "".join(_ALPHABET[r] for r in rangs)
+
+
+def nouvel_id() -> str:
+    """Identifiant trie par date de creation, forme ULID : 10 caracteres de temps, 6 d'alea.
+
+    Le tri lexicographique suit le tri chronologique, ce qui evite un ORDER BY sur l'horodatage
+    pour retrouver la derniere campagne ou la derniere serie. La generation est monotone : deux
+    appels dans la meme milliseconde partagent le prefixe de temps, et l'alea ne suffirait pas a
+    les ordonner, alors le second prend le successeur immediat du premier.
+    """
+    global _dernier_id
+    ms = int(datetime.now(timezone.utc).timestamp() * 1000)
+    temps = ""
+    for _ in range(10):
+        temps = _ALPHABET[ms % 32] + temps
+        ms //= 32
+    candidat = temps + "".join(secrets.choice(_ALPHABET) for _ in range(6))
+    if candidat <= _dernier_id:
+        candidat = _incrementer(_dernier_id)
+    _dernier_id = candidat
+    return candidat
+
+
+def etat_cible(appareil: str | None, proteine: str | None, feculent: str | None,
+               legume: int | None, frit: int | None, parts: int | None,
+               nb_lignes: int, nb_non_resolues: int) -> tuple[str, str | None]:
+    """Etat d'une recette au vu de ses tags et de ses lignes. Rend (etat, motif_ecart).
+
+    C'est l'unique endroit ou l'etat est decide : l'extraction, le reimport d'un lot consolide et
+    une correction du vocabulaire passent tous par ici, sinon les trois divergeraient.
+    """
+    if nb_lignes == 0:
+        return "ecartee", MOTIF_AUCUN_INGREDIENT
+    if nb_non_resolues:
+        return "en_consolidation", None
+    if parts is None or any(v is None for v in (appareil, proteine, feculent, legume, frit)):
+        return "en_consolidation", None
+    return "resolue", None
+
+
+_INSERT_RECETTE = """
+INSERT INTO recette (id, source_slug, url_canonique, titre, etapes, duree_min, parts,
+                     parts_supposees, image_url, appareil, appareil_confiance,
+                     appareil_secondaire, proteine, feculent, legume, frit, etat, motif_ecart,
+                     type_plat, categorie_source, cookeo_uuid, cookeo_grouping_id,
+                     recuperee_le, resolue_le)
+VALUES (:id, :source_slug, :url_canonique, :titre, :etapes, :duree_min, :parts,
+        :parts_supposees, :image_url, :appareil, :appareil_confiance,
+        :appareil_secondaire, :proteine, :feculent, :legume, :frit, :etat, :motif_ecart,
+        :type_plat, :categorie_source, :cookeo_uuid, :cookeo_grouping_id,
+        :recuperee_le, :resolue_le)
+ON CONFLICT(id) DO UPDATE SET
+    titre = excluded.titre, etapes = excluded.etapes, duree_min = excluded.duree_min,
+    parts = excluded.parts, parts_supposees = excluded.parts_supposees,
+    image_url = excluded.image_url, appareil = excluded.appareil,
+    appareil_confiance = excluded.appareil_confiance,
+    appareil_secondaire = excluded.appareil_secondaire, proteine = excluded.proteine,
+    feculent = excluded.feculent, legume = excluded.legume, frit = excluded.frit,
+    etat = excluded.etat, motif_ecart = excluded.motif_ecart, type_plat = excluded.type_plat,
+    categorie_source = excluded.categorie_source,
+    cookeo_uuid = excluded.cookeo_uuid, cookeo_grouping_id = excluded.cookeo_grouping_id,
+    resolue_le = excluded.resolue_le
+"""
+
+
+async def recette_ecartee(cx: aiosqlite.Connection, source_slug: str, url: str) -> bool:
+    """Une recette ecartee n'est jamais re-recuperee : son URL sert de liste de refus."""
+    async with cx.execute(
+        "SELECT 1 FROM recette WHERE source_slug = ? AND url_canonique = ? AND etat = 'ecartee'",
+        (source_slug, url),
+    ) as cur:
+        return await cur.fetchone() is not None
+
+
+async def grouping_connu(cx: aiosqlite.Connection, grouping_id: str,
+                         sauf_id: str | None = None) -> str | None:
+    """Rend l'id de la recette deja enregistree pour ce `cookeo_grouping_id`, s'il y en a une.
+
+    Les variantes 2, 4 et 6 personnes du catalogue Cookeo partagent ce groupe : une seule est
+    conservee (data-model.md §1).
+    """
+    async with cx.execute(
+        "SELECT id FROM recette WHERE cookeo_grouping_id = ? AND id <> coalesce(?, '')"
+        " LIMIT 1", (grouping_id, sauf_id),
+    ) as cur:
+        trouve = await cur.fetchone()
+    return trouve[0] if trouve else None
+
+
+async def enregistrer(cx: aiosqlite.Connection, extraite: Any,
+                      valider: bool = True) -> tuple[str, str]:
+    """Ecrit une recette extraite et ses lignes. Rend (statut, etat).
+
+    Statuts : `creee`, `mise_a_jour`, `ignoree_ecartee`, `ignoree_doublon`. Les deux derniers
+    n'ecrivent rien : une recette ecartee ne revient pas, et une variante d'un groupe deja connu
+    n'apporte que du bruit dans le stock.
+    """
+    if await recette_ecartee(cx, extraite.source_slug, extraite.url_canonique):
+        return "ignoree_ecartee", "ecartee"
+    if extraite.cookeo_grouping_id and await grouping_connu(
+            cx, extraite.cookeo_grouping_id, extraite.id):
+        return "ignoree_doublon", "ecartee"
+
+    etat, motif = etat_cible(
+        extraite.appareil, extraite.proteine, extraite.feculent, extraite.legume,
+        extraite.frit, extraite.parts, len(extraite.lignes), extraite.lignes_non_resolues)
+    horodatage = maintenant()
+
+    async with cx.execute("SELECT etat FROM recette WHERE id = ?", (extraite.id,)) as cur:
+        existante = await cur.fetchone()
+    statut = "mise_a_jour" if existante else "creee"
+
+    await cx.execute(_INSERT_RECETTE, {
+        "id": extraite.id,
+        "source_slug": extraite.source_slug,
+        "url_canonique": extraite.url_canonique,
+        "titre": extraite.titre,
+        "etapes": extraite.etapes_json,
+        "duree_min": extraite.duree_min,
+        "parts": extraite.parts,
+        "parts_supposees": extraite.parts_supposees,
+        "image_url": extraite.image_url,
+        "appareil": extraite.appareil,
+        "appareil_confiance": extraite.appareil_confiance,
+        "appareil_secondaire": extraite.appareil_secondaire,
+        "proteine": extraite.proteine,
+        "feculent": extraite.feculent,
+        "legume": extraite.legume,
+        "frit": extraite.frit,
+        "etat": etat,
+        "motif_ecart": motif,
+        "type_plat": extraite.type_plat,
+        "categorie_source": extraite.categorie_source,
+        "cookeo_uuid": extraite.cookeo_uuid,
+        "cookeo_grouping_id": extraite.cookeo_grouping_id,
+        "recuperee_le": horodatage,
+        "resolue_le": horodatage if etat == "resolue" else None,
+    })
+    # Les lignes sont remplacees en bloc : leur rang vient de la source, et une reimportation
+    # peut en changer le nombre. `texte_source` reste immuable au sens du contrat parce qu'il
+    # vient toujours de la source, jamais d'une correction.
+    await cx.execute("DELETE FROM ligne_ingredient WHERE recette_id = ?", (extraite.id,))
+    await cx.executemany(
+        "INSERT INTO ligne_ingredient (recette_id, rang, texte_source, quantite, quantite_max,"
+        " unite, ingredient_id, grammes, facultatif, analyse_par)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        [(extraite.id, rang, ligne.texte_source, ligne.quantite, ligne.quantite_max,
+          ligne.unite, ligne.ingredient_id, ligne.grammes, int(ligne.facultatif),
+          ligne.analyse_par)
+         for rang, ligne in enumerate(extraite.lignes, start=1)])
+    if valider:
+        await cx.commit()
+    return statut, etat
+
+
+async def ecarter(cx: aiosqlite.Connection, recette_id: str, motif: str,
+                  valider: bool = True) -> bool:
+    """Passe une recette en `ecartee`. Rend False si la recette est inconnue."""
+    if not (motif or "").strip():
+        raise ValueError("un ecart exige un motif")
+    curseur = await cx.execute(
+        "UPDATE recette SET etat = 'ecartee', motif_ecart = ?, resolue_le = NULL WHERE id = ?",
+        (motif.strip(), recette_id))
+    if valider:
+        await cx.commit()
+    return curseur.rowcount > 0
+
+
+async def reevaluer(cx: aiosqlite.Connection, recette_id: str,
+                    valider: bool = True) -> str | None:
+    """Recalcule l'etat d'une recette depuis la base. Rend le nouvel etat, ou None si inconnue.
+
+    Couvre les deux transitions qui ne passent pas par l'extraction : le reimport d'un lot
+    consolide, qui rattache des lignes et fait passer `en_consolidation` a `resolue`, et une
+    correction du vocabulaire qui invalide une ligne et ramene `resolue` a `en_consolidation`.
+    Une recette `ecartee` n'est pas touchee : l'ecart est une decision, pas un etat calcule.
+    """
+    async with cx.execute(
+        "SELECT appareil, proteine, feculent, legume, frit, parts, etat FROM recette"
+        " WHERE id = ?", (recette_id,)) as cur:
+        recette = await cur.fetchone()
+    if recette is None:
+        return None
+    if recette["etat"] == "ecartee":
+        return "ecartee"
+    async with cx.execute(
+        "SELECT count(*), coalesce(sum(ingredient_id IS NULL AND facultatif = 0), 0)"
+        " FROM ligne_ingredient WHERE recette_id = ?", (recette_id,)) as cur:
+        nb_lignes, nb_non_resolues = await cur.fetchone()
+
+    etat, motif = etat_cible(
+        recette["appareil"], recette["proteine"], recette["feculent"], recette["legume"],
+        recette["frit"], recette["parts"], nb_lignes, nb_non_resolues)
+    if etat == recette["etat"] and etat != "resolue":
+        return etat
+    await cx.execute(
+        "UPDATE recette SET etat = ?, motif_ecart = ?,"
+        " resolue_le = CASE WHEN ? = 'resolue' THEN coalesce(resolue_le, ?) ELSE NULL END"
+        " WHERE id = ?",
+        (etat, motif, etat, maintenant(), recette_id))
+    if valider:
+        await cx.commit()
+    return etat
+
+
+# ---------------------------------------------------------------------------
+# Lectures de la web UI (T038, T039)
+# ---------------------------------------------------------------------------
+
+#: Rythme suppose tant qu'aucun historique n'existe : sept repas generes par semaine.
+RYTHME_DEFAUT = 7.0
+
+#: Plafond de pagination du stock (contracts/http-api.md).
+LIMITE_MAX = 200
+
+
+async def parts_cibles(cx: aiosqlite.Connection) -> dict[str, float]:
+    """Parts cibles des appareils actifs, base de la repartition d'une campagne."""
+    async with cx.execute(
+        "SELECT slug, part_cible FROM appareil WHERE actif = 1 ORDER BY slug") as cur:
+        return {slug: float(part) async for slug, part in cur}
+
+
+async def rythme_hebdomadaire(cx: aiosqlite.Connection, jours: int = 90) -> float:
+    """Repas retenus par semaine sur la periode observee. `RYTHME_DEFAUT` sans historique."""
+    async with cx.execute(
+        "SELECT count(*) FROM historique_repas"
+        " WHERE retenu_le >= datetime('now', ?)", (f"-{int(jours)} days",)) as cur:
+        retenus = (await cur.fetchone())[0]
+    if not retenus:
+        return RYTHME_DEFAUT
+    return retenus * 7.0 / max(jours, 7)
+
+
+async def seuil_non_repetition(cx: aiosqlite.Connection, fenetre_jours: int) -> int:
+    """Nombre de recettes eligibles sous lequel la fenetre de non-repetition cede.
+
+    C'est le rythme observe projete sur la fenetre : en dessous, il devient impossible de servir
+    la fenetre sans relacher la contrainte. La publication de l'alerte reste a faire (T084) ;
+    seul le calcul est ici, parce que `/api/etat` en a besoin des maintenant.
+    """
+    rythme = await rythme_hebdomadaire(cx)
+    return max(1, math.ceil(rythme * max(fenetre_jours, 0) / 7))
+
+
+def _filtres_recettes(filtres: dict[str, Any]) -> tuple[str, list[Any]]:
+    clauses: list[str] = []
+    valeurs: list[Any] = []
+    for colonne in ("etat", "appareil", "proteine", "type_plat"):
+        valeur = filtres.get(colonne)
+        if valeur:
+            clauses.append(f"{colonne} = ?")
+            valeurs.append(valeur)
+    if filtres.get("q"):
+        clauses.append("titre LIKE ?")
+        valeurs.append(f"%{filtres['q']}%")
+    if filtres.get("eligible"):
+        trous = ", ".join("?" * len(TYPES_PLAT_ELIGIBLES))
+        clauses.append(
+            f"etat = 'resolue' AND appareil_secondaire = 0 AND type_plat IN ({trous})")
+        valeurs.extend(TYPES_PLAT_ELIGIBLES)
+    where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
+    return where, valeurs
+
+
+COLONNES_LISTE = ("id, titre, appareil, appareil_secondaire, proteine, feculent, legume, frit,"
+                  " type_plat, duree_min, parts, parts_supposees, etat, source_slug, image_url")
+
+
+async def lister_recettes(cx: aiosqlite.Connection, filtres: dict[str, Any] | None = None,
+                          limite: int = 50, decalage: int = 0) -> dict[str, Any]:
+    """Liste paginee du stock. Rend `{total, recettes}` (contracts/http-api.md)."""
+    where, valeurs = _filtres_recettes(filtres or {})
+    async with cx.execute(f"SELECT count(*) FROM recette{where}", valeurs) as cur:
+        total = (await cur.fetchone())[0]
+    limite = max(1, min(int(limite), LIMITE_MAX))
+    async with cx.execute(
+        f"SELECT {COLONNES_LISTE} FROM recette{where} ORDER BY titre LIMIT ? OFFSET ?",
+        [*valeurs, limite, max(int(decalage), 0)]) as cur:
+        recettes = [dict(ligne) async for ligne in cur]
+    return {"total": total, "recettes": recettes, "limit": limite, "offset": max(decalage, 0)}
+
+
+async def recette_complete(cx: aiosqlite.Connection, recette_id: str) -> dict[str, Any] | None:
+    """Recette entiere avec ses lignes et leur interpretation. None si inconnue."""
+    async with cx.execute("SELECT * FROM recette WHERE id = ?", (recette_id,)) as cur:
+        ligne = await cur.fetchone()
+    if ligne is None:
+        return None
+    recette = dict(ligne)
+    try:
+        recette["etapes"] = json.loads(recette["etapes"])
+    except ValueError:
+        recette["etapes"] = []
+    async with cx.execute(
+        "SELECT rang, texte_source, quantite, quantite_max, unite, ingredient_id, grammes,"
+        " facultatif, analyse_par FROM ligne_ingredient WHERE recette_id = ? ORDER BY rang",
+        (recette_id,)) as cur:
+        recette["lignes"] = [dict(li) async for li in cur]
+    recette["lignes_non_rattachees"] = [li["texte_source"] for li in recette["lignes"]
+                                        if li["ingredient_id"] is None and not li["facultatif"]]
+    return recette
+
+
+async def categories_en_attente(cx: aiosqlite.Connection,
+                                limite: int = 50) -> list[dict[str, Any]]:
+    """Categories de source que le vocabulaire ne sait pas traduire, les plus frequentes d'abord.
+
+    C'est la file d'attente de `types_plat` du vocabulaire, exactement comme les lignes non
+    rattachees sont celle des ingredients : une recette dont la categorie n'est pas traduite entre
+    en stock mais reste hors generation (FR-016b, R15).
+    """
+    async with cx.execute(
+        "SELECT categorie_source, source_slug, count(*) AS n FROM recette"
+        " WHERE type_plat IS NULL AND categorie_source IS NOT NULL AND etat <> 'ecartee'"
+        " GROUP BY categorie_source, source_slug ORDER BY n DESC, categorie_source LIMIT ?",
+        (max(1, min(int(limite), 500)),)) as cur:
+        return [dict(ligne) async for ligne in cur]

@@ -1,0 +1,123 @@
+{
+ "fid": {
+  "functionalId": "1065729",
+  "sourceSystem": "PRO",
+  "version": "1"
+ },
+ "groupingId": {
+  "functionalId": "3158982",
+  "sourceSystem": "PRO"
+ },
+ "title": "Mijoté de poulet aux pommes de terre",
+ "yield": {
+  "unit": {
+   "key": "UNIT_1",
+   "name": "personne",
+   "abbreviation": "pers",
+   "pluralName": "personnes"
+  },
+  "quantity": 2.0,
+  "quantityDisplay": "2"
+ },
+ "durations": {
+  "prepTime": 25,
+  "cookingTime": 19,
+  "offApplianceCookingTime": 0,
+  "restingTime": 0,
+  "totalTime": 44,
+  "isQuickRecipe": false
+ },
+ "courses": [
+  {
+   "key": "MAIN_COURSE",
+   "name": "Plat"
+  }
+ ],
+ "instructions": [
+  "Préparer les ingrédients.",
+  "Verser l’huile d’olive dans la cuve.",
+  "Faire dorer les cuisses sur toutes les faces. Ajouter l'oignon et l'ail. Dorer pendant 4 min."
+ ],
+ "resourceMedias": [
+  {
+   "isCover": true,
+   "media": {
+    "original": "https://sebplatform.api.groupe-seb.com/statics/original/2c1832ba-87c7-48f5-903c-8cc099e907f3.jpg"
+   }
+  }
+ ],
+ "ingredients": [
+  {
+   "applicationDescription": "2 càs d’huile d’olive",
+   "quantity": 2.0,
+   "unit": {
+    "key": "UNIT_12",
+    "name": "cuillère à soupe",
+    "abbreviation": "càs",
+    "pluralName": "cuillères à soupe"
+   },
+   "food": {
+    "key": "M_FOOD_246",
+    "name": "Huile d'olive"
+   },
+   "weight": {
+    "unit": {
+     "key": "UNIT_27",
+     "name": "gramme",
+     "abbreviation": "g",
+     "pluralName": "grammes"
+    },
+    "quantity": 27.6
+   }
+  },
+  {
+   "applicationDescription": "2 cuisses de poulet coupées en 2 ",
+   "quantity": 2.0,
+   "food": {
+    "key": "M_FOOD_158",
+    "name": "Cuisse de poulet"
+   },
+   "weight": {
+    "unit": {
+     "key": "UNIT_27",
+     "name": "gramme",
+     "abbreviation": "g",
+     "pluralName": "grammes"
+    },
+    "quantity": 500.0
+   }
+  },
+  {
+   "applicationDescription": "0,5 oignon haché",
+   "quantity": 0.5,
+   "food": {
+    "key": "M_FOOD_341",
+    "name": "Oignon"
+   }
+  },
+  {
+   "applicationDescription": "2 gousses d’ail pelées et hachées",
+   "quantity": 2.0,
+   "unit": {
+    "key": "UNIT_28",
+    "name": "gousse",
+    "abbreviation": "gousse",
+    "pluralName": "gousses"
+   },
+   "food": {
+    "key": "M_FOOD_6",
+    "name": "Ail"
+   },
+   "weight": {
+    "unit": {
+     "key": "UNIT_27",
+     "name": "gramme",
+     "abbreviation": "g",
+     "pluralName": "grammes"
+    },
+    "quantity": 14.0
+   }
+  }
+ ],
+ "seoUrl": "/PRO/mijote-de-poulet-aux-pommes-de-terre/3158982"
+}

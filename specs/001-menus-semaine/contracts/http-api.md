@@ -33,7 +33,10 @@ série déjà en cours), `422` contrainte métier bloquante, `503` source indisp
   "campagne_en_cours": null,
   "serie_en_cours": null,
   "lignes_en_attente": 46,
-  "sources": [ { "slug": "marmiton", "active": true, "echecs_consecutifs": 0 } ]
+  "sources": [ { "slug": "marmiton", "appareil_dedie": null, "active": true,
+                 "echecs_consecutifs": 0, "dernier_motif": null } ],
+  "reglages": { "fenetre_non_repetition_jours": 28, "marge_restes": 1.25,
+                "types_plat_eligibles": ["plat", "accompagnement"] }
 }
 ```
 
@@ -43,7 +46,14 @@ ne peut plus être tenue sur le rythme d'usage observé. `alerte_stock` à `true
 ## Campagnes réseau
 
 - `POST /api/campagnes` → `202`. Corps : `{ "type": "amorcage" | "prechauffage", "cible": 250, "sources": ["marmiton", "750g"] }`. `sources` optionnel, toutes les sources actives par défaut. `409` si une campagne tourne déjà.
-- `GET /api/campagnes/{id}` → état, compteurs, `echecs_consecutifs` par source.
+- `GET /api/campagnes/{id}` → état, compteurs, `echecs_consecutifs` par source. Les compteurs
+  portent le rapport complet, conservé après la clôture : `recuperees`, `resolues`,
+  `en_consolidation`, `ecartees`, `secondaires` (FR-010c), `doublons`, `mises_a_jour`, `echecs`,
+  `par_appareil`, `par_source` et `reports`. Tant que la campagne tourne, la réponse porte en
+  plus son `plan` : `par_appareil`, `dediees`, `generalistes`, `reports`.
+  Une campagne ne décompte son objectif que sur une recette qui fait croître le stock : une
+  recette déjà connue, une variante d'un groupe déjà enregistré et une recette secondaire sont
+  conservées sans compter.
 - `DELETE /api/campagnes/{id}` → `200`, interrompt proprement ; les recettes déjà récupérées sont conservées.
 **Routage des campagnes**: une campagne d'amorçage ou de préchauffage répartit son objectif par
 appareil, selon les `part_cible` des appareils actifs, puis interroge pour chaque appareil sa source

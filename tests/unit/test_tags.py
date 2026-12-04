@@ -130,3 +130,28 @@ def test_sans_ingredient_resolu_les_tags_sont_incomplets(voc):
     t = deduire("Plat mystere", ["Cuire au four."], [], voc)
     assert t.complet is False
     assert "ingredients" in t.manque
+
+
+# --- appareil connu par la source -------------------------------------------------------------
+
+def test_un_appareil_connu_court_circuite_la_deduction(voc):
+    """Le catalogue Cookeo connait l'appareil : la plupart de ses recettes ne le nomment pas."""
+    t = deduire("Mijote de poulet aux pommes de terre", ["Melanger et cuire."],
+                ["blanc_de_poulet", "pomme_de_terre"], voc, appareil_connu="cookeo")
+    assert t.appareil == "cookeo"
+    assert t.appareil_confiance == 1.0
+    assert t.complet is True
+
+
+def test_sans_appareil_connu_la_meme_recette_resterait_incomplete(voc):
+    t = deduire("Mijote de poulet aux pommes de terre", ["Melanger et cuire."],
+                ["blanc_de_poulet", "pomme_de_terre"], voc)
+    assert t.appareil is None
+    assert t.manque == ["appareil"]
+
+
+def test_l_appareil_connu_ne_dicte_pas_les_autres_tags(voc):
+    t = deduire("Gateau renversant aux pommes", ["Cuire."], ["pomme", "sucre", "oeuf"], voc,
+                appareil_connu="cookeo")
+    assert t.proteine == "oeuf"
+    assert t.frit == 0

@@ -295,7 +295,7 @@ async def test_migration_d_une_base_en_service(tmp_path):
 
     assert await stockage.migrer(cx) == stockage.VERSION_SCHEMA
     async with cx.execute("PRAGMA user_version") as cur:
-        assert (await cur.fetchone())[0] == 2
+        assert (await cur.fetchone())[0] == stockage.VERSION_SCHEMA
 
     async with cx.execute("SELECT type_plat, titre FROM recette WHERE id = 'vieille'") as cur:
         ligne = await cur.fetchone()

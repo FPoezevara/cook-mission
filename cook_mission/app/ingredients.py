@@ -18,9 +18,10 @@ from .journal import logger
 _log = logger("ingredients")
 
 DIMENSIONS = ("masse", "volume", "denombrement")
-CATEGORIES = ("viande", "poisson", "legume", "feculent", "produit_laitier", "epicerie",
-              "aromate", "autre")
+CATEGORIES = ("viande", "poisson", "legume", "fruit", "feculent", "produit_laitier",
+              "epicerie", "aromate", "boisson", "autre")
 PROTEINES = ("volaille", "viande_rouge", "porc", "poisson", "fruits_de_mer", "oeuf", "vegetal")
+TYPES_PLAT = ("plat", "entree", "accompagnement", "dessert")
 
 VERSION_CONNUE = 1
 
@@ -37,6 +38,9 @@ def normaliser(texte: str) -> str:
         if unicodedata.category(c) != "Mn"
     )
     sans_accent = sans_accent.replace("’", "'").replace("ʼ", "'")
+    # Les ligatures ne sont pas decomposees par NFD : sans cela « Œuf » et « Bœuf », soit le
+    # deuxieme aliment le plus frequent du catalogue, ne correspondraient jamais a « oeuf ».
+    sans_accent = sans_accent.replace("œ", "oe").replace("æ", "ae")
     return " ".join(sans_accent.split())
 
 
@@ -59,7 +63,9 @@ class Ingredient:
     rayon: str | None
     unite_achat: str | None
     pas_achat: float | None
-    cookeo_food_key: str | None
+    #: Plusieurs cles peuvent designer le meme ingredient : le catalogue contient de vrais
+    #: doublons, « Mais » y figure deux fois avec deux cles distinctes.
+    cookeo_food_keys: tuple[str, ...]
 
 
 @dataclass
@@ -71,6 +77,8 @@ class Vocabulaire:
     _unites_par_forme: dict[str, str] = field(default_factory=dict)
     _ingredients_par_forme: dict[str, str] = field(default_factory=dict)
     _par_food_key: dict[str, str] = field(default_factory=dict)
+    #: (libelle de categorie, type_plat), du libelle le plus long au plus court.
+    _types_plat: tuple[tuple[str, str], ...] = ()
     # longueurs de formulation presentes, du plus long au plus court
     _longueurs: tuple[int, ...] = ()
 
@@ -81,6 +89,30 @@ class Vocabulaire:
     def ingredient_par_food_key(self, cle: str) -> Ingredient | None:
         slug = self._par_food_key.get(cle)
         return self.ingredients.get(slug) if slug else None
+
+    def type_plat(self, categorie: Any) -> str | None:
+        """Libelle de categorie d'une source web vers `Recette.type_plat`.
+
+        Les libelles sont essayes du plus long au plus court, l'ordre de declaration des types
+        tranchant a longueur egale : « plat principal » passe avant « plat », et « plat de
+        legumes » avant « legume ». Un libelle inconnu rend None, ce qui laisse la recette hors
+        generation et sa categorie brute en consolidation (FR-016b).
+        """
+        if not categorie:
+            return None
+        if isinstance(categorie, (list, tuple)):
+            for element in categorie:
+                trouve = self.type_plat(element)
+                if trouve:
+                    return trouve
+            return None
+        forme = normaliser(str(categorie))
+        if not forme:
+            return None
+        for libelle, type_plat in self._types_plat:
+            if libelle in forme:
+                return type_plat
+        return None
 
     def resoudre(self, libelle: str) -> Ingredient | None:
         """Rend l'ingredient dont une formulation correspond, la plus longue d'abord.
@@ -198,8 +230,14 @@ def charger(dossier: str | os.PathLike[str] | None = None) -> Vocabulaire:
                     f"{ou} : la formulation '{forme}' est deja attribuee"
                     f" a l'ingredient '{formes_ing[n]}'")
             formes_ing[n] = slug
-        cle = ing.get("cookeo_food_key")
-        if cle:
+        cles = ing.get("cookeo_food_keys")
+        if cles is None:
+            cle_unique = ing.get("cookeo_food_key")
+            cles = [cle_unique] if cle_unique else []
+        if isinstance(cles, str):
+            cles = [cles]
+        cles = tuple(c for c in cles if c)
+        for cle in cles:
             if cle in par_food_key and par_food_key[cle] != slug:
                 raise VocabulaireInvalide(
                     f"{ou} : cookeo_food_key '{cle}' deja attribuee"
@@ -208,7 +246,7 @@ def charger(dossier: str | os.PathLike[str] | None = None) -> Vocabulaire:
         voc.ingredients[slug] = Ingredient(
             slug, ing.get("libelle") or slug, formulations, categorie, proteine,
             ing.get("rayon"), unite_achat,
-            float(pas_achat) if pas_achat is not None else None, cle)
+            float(pas_achat) if pas_achat is not None else None, cles)
     voc._ingredients_par_forme = formes_ing
     voc._par_food_key = par_food_key
     voc._longueurs = tuple(sorted({len(f.split()) for f in formes_ing}, reverse=True))
@@ -258,12 +296,47 @@ def charger(dossier: str | os.PathLike[str] | None = None) -> Vocabulaire:
                 raise VocabulaireInvalide(
                     f"{chemin} : feculent '{regle.get('slug')}' reference"
                     f" l'ingredient inconnu '{slug_ing}'")
+    voc._types_plat = _charger_types_plat(data.get("types_plat") or {}, chemin)
     voc.regles = data
 
     _log.info(
-        "Vocabulaire charge : %d unites, %d ingredients, %d formulations, %d regles d'appareil",
-        len(voc.unites), len(voc.ingredients), len(formes_ing), len(appareils))
+        "Vocabulaire charge : %d unites, %d ingredients, %d formulations, %d regles d'appareil,"
+        " %d libelles de categorie",
+        len(voc.unites), len(voc.ingredients), len(formes_ing), len(appareils),
+        len(voc._types_plat))
     return voc
+
+
+def _charger_types_plat(brut: dict[str, Any], chemin: Path) -> tuple[tuple[str, str], ...]:
+    """Valide la table des categories et la rend triee, du libelle le plus long au plus court.
+
+    Deux defauts sont bloquants parce qu'ils rendraient le classement imprevisible : un type hors
+    enumeration, et un libelle declare pour deux types. Le tri par longueur decroissante, a
+    priorite de declaration egale, est ce qui rend la resolution deterministe : la regle se lit
+    dans le fichier, elle ne depend pas de l'ordre d'iteration d'un dictionnaire.
+    """
+    paires: list[tuple[int, str, str]] = []
+    vus: dict[str, str] = {}
+    for rang, (type_plat, libelles) in enumerate(brut.items()):
+        if type_plat.startswith("_"):
+            continue
+        if type_plat not in TYPES_PLAT:
+            raise VocabulaireInvalide(
+                f"{chemin} : types_plat['{type_plat}'] hors de {list(TYPES_PLAT)}")
+        if not libelles:
+            raise VocabulaireInvalide(f"{chemin} : types_plat['{type_plat}'] est vide")
+        for libelle in libelles:
+            forme = normaliser(str(libelle))
+            if not forme:
+                raise VocabulaireInvalide(
+                    f"{chemin} : types_plat['{type_plat}'] a un libelle vide")
+            if forme in vus:
+                raise VocabulaireInvalide(
+                    f"{chemin} : libelle '{forme}' declare pour '{vus[forme]}' et '{type_plat}'")
+            vus[forme] = type_plat
+            paires.append((rang, forme, type_plat))
+    paires.sort(key=lambda p: (-len(p[1]), p[0], p[1]))
+    return tuple((forme, type_plat) for _, forme, type_plat in paires)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -293,6 +366,22 @@ MARQUEURS_FACULTATIF = (
 )
 
 ARTICLES = ("de la ", "de l'", "d'", "du ", "des ", "de ", "a la ", "au ", "aux ")
+
+#: Lignes qui ne designent rien a acheter : materiel de cuisine, ou en-tete de section. Les
+#: traiter comme facultatives evite qu'une feuille de papier sulfurise bloque une recette entiere.
+NON_ALIMENTS = (
+    "papier sulfurise", "papier cuisson", "papier aluminium", "papier film", "film alimentaire",
+    "ficelle", "pic en bois", "pics en bois", "cure-dent", "cure dent", "moule a", "ramequin",
+    "feuille de papier", "sachet de cuisson", "brochette",
+)
+
+
+def est_non_aliment(texte: str) -> bool:
+    """Vrai pour le materiel de cuisine et les en-tetes de section, par exemple « Sauce : »."""
+    nom = normaliser(texte)
+    if nom.endswith(":"):
+        return True
+    return any(marqueur in nom for marqueur in NON_ALIMENTS)
 
 _FRACTIONS_CLASSE = "".join(FRACTIONS)
 _NOMBRE = r"\d+(?:[.,]\d+)?"
@@ -388,7 +477,8 @@ def _retirer_article(t: str) -> str:
 def analyser(texte: str, voc: Vocabulaire) -> LigneAnalysee:
     """Analyse une ligne d'ingredient par regles. Ne leve jamais : un echec rend des champs nuls."""
     t = normaliser(texte)
-    facultatif = any(marqueur in t for marqueur in MARQUEURS_FACULTATIF)
+    facultatif = (any(marqueur in t for marqueur in MARQUEURS_FACULTATIF)
+                  or est_non_aliment(texte))
 
     # Les parentheses sont mises de cote : « 1 boite (400 g) de tomates » vaut 400 g a l'achat.
     parentheses = _RE_PARENTHESE.findall(t)
@@ -442,3 +532,44 @@ def _diagnostiquer(nettoye: str, libelle: str, quantite: float | None,
     if quantite is None and unite is None and len(mots) == 1:
         return "ingredient_inconnu"
     return "ingredient_inconnu"
+
+
+def depuis_source(texte_source: str, voc: Vocabulaire, quantite: float | None = None,
+                  unite_brute: str | None = None, grammes: float | None = None,
+                  cookeo_food_key: str | None = None,
+                  food_nom: str | None = None) -> LigneAnalysee:
+    """Construit une ligne a partir de donnees deja structurees par la source.
+
+    Aucune analyse de texte : la quantite et le poids viennent de la source. La resolution de
+    l'ingredient essaie d'abord la cle stable du catalogue, puis le libelle canonique, et ne
+    retombe jamais sur le texte libre, qui porte des qualificatifs de preparation.
+    """
+    if not cookeo_food_key and not food_nom:
+        # La source n'a pas tague cette ligne : 243 lignes du catalogue Cookeo sont dans ce cas,
+        # et une partie designe de vrais ingredients (« 80 g de pepites de chocolat »). On
+        # retombe alors sur l'analyseur par regles, qui est fait pour le texte libre.
+        return analyser(texte_source, voc)
+
+    ingredient = None
+    if cookeo_food_key:
+        ingredient = voc.ingredient_par_food_key(cookeo_food_key)
+    if ingredient is None and food_nom:
+        ingredient = voc.resoudre(food_nom)
+
+    unite = voc.unite(unite_brute) if unite_brute else None
+    echec = None
+    if ingredient is None:
+        echec = "ingredient_inconnu"
+
+    return LigneAnalysee(
+        texte_source=texte_source,
+        quantite=quantite,
+        quantite_max=None,
+        unite=unite.slug if unite else None,
+        ingredient_id=ingredient.slug if ingredient else None,
+        facultatif=(any(m in normaliser(texte_source) for m in MARQUEURS_FACULTATIF)
+                    or est_non_aliment(texte_source)),
+        grammes=grammes,
+        analyse_par="source",
+        echec=echec,
+    )

@@ -1,0 +1,53 @@
+{
+ "fid": {
+  "functionalId": "256130",
+  "sourceSystem": "PRO",
+  "version": "1"
+ },
+ "groupingId": {
+  "functionalId": "3284726",
+  "sourceSystem": "PRO"
+ },
+ "title": "Riz",
+ "yield": {
+  "unit": {
+   "key": "UNIT_27",
+   "name": "gramme",
+   "abbreviation": "g",
+   "pluralName": "grammes"
+  },
+  "quantity": 600.0,
+  "quantityDisplay": "600"
+ },
+ "durations": {
+  "prepTime": 0,
+  "cookingTime": 9,
+  "restingTime": 0,
+  "totalTime": 9,
+  "isQuickRecipe": false
+ },
+ "resourceMedias": [
+  {
+   "isCover": true,
+   "media": {
+    "original": "https://sebplatform.api.groupe-seb.com/statics/original/119bddc2-061e-4667-894d-a9ce0e5d0ea3.jpg"
+   }
+  }
+ ],
+ "ingredients": [
+  {
+   "applicationDescription": "600 grammes Riz",
+   "quantity": 600.0,
+   "unit": {
+    "key": "UNIT_27",
+    "name": "gramme",
+    "abbreviation": "g",
+    "pluralName": "grammes"
+   },
+   "food": {
+    "key": "M_FOOD_421",
+    "name": "Riz"
+   }
+  }
+ ]
+}

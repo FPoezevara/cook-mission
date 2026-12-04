@@ -16,27 +16,38 @@ import aiohttp
 
 from . import bus as bus_mqtt
 from . import ingredients, journal, stockage
+from . import sources as registre_sources
 from . import web as web_ui
+from .sources import cookeo as source_cookeo
+from .sources.base import ExecuteurAiohttp, Transport
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 
 
 ATTENTES_RECONNEXION = (5, 15, 30, 60)
 
+#: Cible d'une campagne de prechauffage lancee depuis le bouton MQTT, sans parametre.
+PRECHAUFFAGE_DEFAUT = 50
 
-async def publier_etats(bus: bus_mqtt.Bus, base: Any) -> dict[str, Any]:
+
+async def publier_etats(bus: bus_mqtt.Bus, base: Any, fenetre_jours: int = 28) -> dict[str, Any]:
     """Publie l'etat courant de toutes les entites. Rend les compteurs publies."""
     compteurs = await stockage.compteurs_stock(base)
-    await bus.publier_etat("stock", compteurs["resolues"], compteurs)
+    seuil = await stockage.seuil_non_repetition(base, fenetre_jours)
+    sous_le_seuil = compteurs["eligibles"] < seuil
+    await bus.publier_etat("stock", compteurs["resolues"],
+                           bus_mqtt.attributs_stock(compteurs, seuil))
     await bus.publier_etat("serie", "aucune", {})
-    await bus.publier_etat("campagne", "aucune", {})
+    await bus.publier_etat("campagne", "aucune", bus_mqtt.attributs_campagne(None))
     await bus.publier_etat("consolidation", compteurs["lignes_en_attente"], {})
-    await bus.publier_etat("alerte_stock", "OFF", {"resolues": compteurs["resolues"]})
+    await bus.publier_etat("alerte_stock", "ON" if sous_le_seuil else "OFF",
+                           bus_mqtt.attributs_alerte(compteurs, seuil))
     return compteurs
 
 
 async def boucle_mqtt(bus: bus_mqtt.Bus, base: Any, arret: asyncio.Event,
-                      attentes: tuple[int, ...] = ATTENTES_RECONNEXION) -> None:
+                      attentes: tuple[int, ...] = ATTENTES_RECONNEXION,
+                      fenetre_jours: int = 28) -> None:
     """Tient la connexion MQTT, avec reconnexion a delai croissant.
 
     Le broker n'est pas une dependance dure : la web UI et la base continuent de servir sans lui.
@@ -48,7 +59,7 @@ async def boucle_mqtt(bus: bus_mqtt.Bus, base: Any, arret: asyncio.Event,
         try:
             async with bus:
                 tentative = 0
-                compteurs = await publier_etats(bus, base)
+                compteurs = await publier_etats(bus, base, fenetre_jours)
                 ecoute = asyncio.create_task(bus.ecouter())
                 log.info("Pret. Stock : %d recettes resolues.", compteurs["resolues"])
                 attente_arret = asyncio.create_task(arret.wait())
@@ -88,11 +99,28 @@ async def executer() -> None:
         log.warning("Somme des parts cibles des appareils actifs : %.2f, attendu 1,00", somme)
 
     session = aiohttp.ClientSession()
+    cadence = float(os.environ.get("COOK_MISSION_CADENCE") or 3.0)
+    transport = Transport(ExecuteurAiohttp(session), VERSION,
+                          cadences={source_cookeo.SLUG: source_cookeo.CADENCE},
+                          cadence_defaut=cadence)
+    sources = registre_sources.toutes()
+    log.info("Sources : %s", ", ".join(s.slug for s in sources))
     contexte: dict[str, Any] = {
         "version": VERSION,
         "vocabulaire": vocabulaire,
         "base": base,
         "session": session,
+        "transport": transport,
+        "sources": sources,
+        "campagne": None,
+        "bus": None,
+        "reglages": {
+            "marge_restes": float(os.environ.get("COOK_MISSION_MARGE_RESTES") or 1.25),
+            "fenetre_non_repetition_jours": int(
+                os.environ.get("COOK_MISSION_FENETRE_JOURS") or 28),
+            "cadence_par_source": cadence,
+            "todo_entity_id": os.environ.get("COOK_MISSION_TODO_ENTITY") or "todo.liste_dachats",
+        },
         "web": os.environ.get(
             "COOK_MISSION_WEB", str(pathlib.Path(__file__).resolve().parent.parent / "web")),
     }
@@ -106,19 +134,37 @@ async def executer() -> None:
     coureur = await web_ui.demarrer(contexte)
 
     bus = bus_mqtt.Bus(VERSION)
+    contexte["bus"] = bus
 
     async def traiter(commande: dict[str, Any]) -> None:
-        # Les actions sont implementees avec leurs user stories ; ici on trace la reception.
-        log.info("Commande recue : %s", commande.get("action"))
-        await bus.publier_evenement("commande_refusee", action=commande.get("action"),
+        action = commande.get("action")
+        log.info("Commande recue : %s", action)
+        if action == "prechauffer":
+            try:
+                vue = await web_ui.lancer_campagne(
+                    contexte, "prechauffage",
+                    int(commande.get("cible") or PRECHAUFFAGE_DEFAUT))
+            except web_ui.ErreurMetier as e:
+                await bus.publier_evenement("commande_refusee", action=action, motif=e.erreur)
+                return
+            await bus.publier_etat("campagne", "en_cours", vue)
+            return
+        # Les autres actions arrivent avec leurs user stories.
+        await bus.publier_evenement("commande_refusee", action=action,
                                     motif="non_implemente_en_0_1_0")
 
     bus.sur_commande(traiter)
 
     try:
-        await boucle_mqtt(bus, base, arret)
+        await boucle_mqtt(bus, base, arret,
+                          fenetre_jours=contexte["reglages"]["fenetre_non_repetition_jours"])
     finally:
         log.info("Arret en cours")
+        courante = contexte.get("campagne")
+        if courante:
+            courante["arret"].set()
+            with contextlib.suppress(Exception):
+                await asyncio.wait_for(courante["tache"], timeout=20)
         await coureur.cleanup()
         await session.close()
         await base.close()

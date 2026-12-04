@@ -148,9 +148,9 @@ def test_formulation_la_plus_longue_gagne_sur_une_ligne_complete(voc):
 # --- echecs qui partent en consolidation ----------------------------------------------------
 
 @pytest.mark.parametrize("texte", [
-    "1 beau bouquet de cerfeuil tubereux",
-    "Quelques feuilles de shiso",
-    "150 g de burrata",
+    "1 beau bouquet de zorglub frais",
+    "Quelques feuilles de brouzouf",
+    "150 g de schmilblick",
 ])
 def test_ingredient_inconnu_ne_resout_pas(voc, texte):
     r = a(voc, texte)
@@ -196,8 +196,8 @@ def test_ligne_resolue_ne_porte_aucun_echec(voc):
 
 
 @pytest.mark.parametrize("texte,code", [
-    ("150 g de burrata", "ingredient_inconnu"),
-    ("Shiso", "ingredient_inconnu"),
+    ("150 g de schmilblick", "ingredient_inconnu"),
+    ("Brouzouf", "ingredient_inconnu"),
     ("2 verrines de mousse", "unite_inconnue"),
     ("3 bols de dashi", "unite_inconnue"),
     ("   ", "structure_non_reconnue"),
@@ -209,8 +209,23 @@ def test_codes_d_echec(voc, texte, code):
 
 
 def test_tout_echec_appartient_au_contrat(voc):
-    lignes = ["150 g de burrata", "2 verrines de mousse", "   ", "Shiso",
-              "1 beau bouquet de cerfeuil tubereux", "Quelques feuilles de shiso"]
+    lignes = ["150 g de schmilblick", "2 verrines de zorglub", "   ", "Brouzouf",
+              "1 beau bouquet de zorglub frais", "Quelques feuilles de brouzouf"]
     for ligne in lignes:
         r = a(voc, ligne)
         assert r.echec in ECHECS, (ligne, r.echec)
+
+
+# --- lignes qui ne designent rien a acheter ---------------------------------------------------
+
+@pytest.mark.parametrize("texte", [
+    "Papier sulfurisé",
+    "Papier cuisson pour papillote",
+    "1 feuille de papier aluminium",
+    "Ficelle de cuisine",
+    "Sauce :",
+    "Pour la garniture :",
+])
+def test_le_non_alimentaire_est_facultatif(voc, texte):
+    """Une feuille de papier sulfurisé ne doit pas bloquer une recette entiere."""
+    assert a(voc, texte).facultatif is True

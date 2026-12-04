@@ -37,7 +37,7 @@ suppression des accents et passage en minuscules ; `expression_pint` obligatoire
   "ingredients": [
     {
       "slug": "blanc_de_poulet",
-      "cookeo_food_key": "M_FOOD_171",
+      "cookeo_food_keys": ["M_FOOD_171"],
       "libelle": "blanc de poulet",
       "formulations": ["blanc de poulet", "blancs de poulet", "escalope de poulet", "filet de poulet"],
       "categorie": "viande",
@@ -50,8 +50,12 @@ suppression des accents et passage en minuscules ; `expression_pint` obligatoire
 }
 ```
 
-Règles : `slug` unique ; `cookeo_food_key` unique quand elle est présente, et nulle pour un
-ingrédient que le catalogue Cookeo ne connaît pas ; une formulation n'appartient qu'à un seul ingrédient, comparée après
+Règles : `slug` unique ; `categorie` parmi `viande`, `poisson`, `legume`, `fruit`, `feculent`,
+`produit_laitier`, `epicerie`, `aromate`, `boisson` et `autre` ; chaque entrée de
+`cookeo_food_keys` n'appartient qu'à un seul ingrédient, la liste étant vide pour un ingrédient
+que le catalogue Cookeo ne connaît pas, et portant plusieurs clés quand le catalogue contient
+des doublons ; le champ `cookeo_food_key` au singulier reste lu pour compatibilité ; une
+formulation n'appartient qu'à un seul ingrédient, comparée après
 normalisation (minuscules, accents supprimés, pluriels non normalisés, donc les deux formes
 figurent) ; `pas_achat` exige `unite_achat` ; `proteine` n'est renseignée que pour les ingrédients
 porteurs de protéine, et c'est elle qui détermine `Recette.proteine`.
