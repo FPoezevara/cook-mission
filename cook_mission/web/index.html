@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cook Mission</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Cook Mission</h1>
+  <p id="bandeau" class="discret">Connexion&hellip;</p>
+</header>
+<nav id="onglets">
+  <button data-ecran="etat" class="actif">&Eacute;tat</button>
+  <button data-ecran="stock">Stock</button>
+  <button data-ecran="generation">G&eacute;n&eacute;ration</button>
+  <button data-ecran="preferences">Pr&eacute;f&eacute;rences</button>
+  <button data-ecran="consolidation">Consolidation</button>
+</nav>
+<main>
+  <section id="ecran-etat" class="ecran"><h2>&Eacute;tat</h2><div id="sante"></div></section>
+  <section id="ecran-stock" class="ecran" hidden><h2>Stock</h2>
+    <p class="discret">Le catalogue arrive avec l'amor&ccedil;age (US1).</p></section>
+  <section id="ecran-generation" class="ecran" hidden><h2>G&eacute;n&eacute;ration</h2>
+    <p class="discret">La composition de s&eacute;ries arrive avec US2.</p></section>
+  <section id="ecran-preferences" class="ecran" hidden><h2>Pr&eacute;f&eacute;rences</h2>
+    <p class="discret">Les go&ucirc;ts par convive arrivent avec US4.</p></section>
+  <section id="ecran-consolidation" class="ecran" hidden><h2>Consolidation</h2>
+    <p class="discret">Les lots de consolidation arrivent avec US5.</p></section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

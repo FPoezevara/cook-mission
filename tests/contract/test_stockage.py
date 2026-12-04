@@ -1,0 +1,244 @@
+"""Contrat du schema SQLite (data-model.md).
+
+Les contraintes verifiees ici sont celles qu'une base relationnelle ne donne pas gratuitement :
+enums, unicites partielles, et l'unicite de ligne_courses malgre une unite nulle.
+"""
+from __future__ import annotations
+
+import sqlite3
+
+import pytest
+from app import stockage
+
+
+@pytest.fixture
+async def base(tmp_path):
+    cx = await stockage.ouvrir(str(tmp_path / "test.db"))
+    yield cx
+    await cx.close()
+
+
+async def _recette(cx, rid="r1", etat="brute", **champs):
+    valeurs = {
+        "id": rid, "source_slug": "marmiton", "url_canonique": f"https://ex/{rid}",
+        "titre": "Plat", "etapes": "[]", "etat": etat,
+        "recuperee_le": "2026-12-04T10:00:00Z",
+    }
+    valeurs.update(champs)
+    colonnes = ", ".join(valeurs)
+    trous = ", ".join("?" * len(valeurs))
+    await cx.execute(f"INSERT INTO recette ({colonnes}) VALUES ({trous})",
+                     tuple(valeurs.values()))
+    await cx.commit()
+    return rid
+
+
+async def _serie(cx, sid="s1", etat="en_cours", **champs):
+    valeurs = {"id": sid, "demandee_le": "2026-12-04T10:00:00Z", "nb_repas_demande": 7,
+               "convives": '["francis"]', "graine": 1, "etat": etat, "marge_restes": 1.25}
+    valeurs.update(champs)
+    if etat == "validee":
+        valeurs.setdefault("validee_le", "2026-12-04T11:00:00Z")
+    colonnes = ", ".join(valeurs)
+    trous = ", ".join("?" * len(valeurs))
+    await cx.execute(f"INSERT INTO serie_repas ({colonnes}) VALUES ({trous})",
+                     tuple(valeurs.values()))
+    await cx.commit()
+    return sid
+
+
+async def test_appareils_par_defaut_somment_a_un(base):
+    assert abs(await stockage.somme_parts_cibles(base) - 1.0) < 0.01
+
+
+async def test_version_du_schema_posee(base):
+    async with base.execute("PRAGMA user_version") as cur:
+        assert (await cur.fetchone())[0] == stockage.VERSION_SCHEMA
+
+
+async def test_migration_idempotente(base):
+    assert await stockage.migrer(base) == stockage.VERSION_SCHEMA
+    assert await stockage.migrer(base) == stockage.VERSION_SCHEMA
+
+
+async def test_etat_de_recette_hors_enum_refuse(base):
+    with pytest.raises(sqlite3.IntegrityError):
+        await _recette(base, etat="bizarre")
+
+
+async def test_parts_nulles_ou_negatives_refusees(base):
+    with pytest.raises(sqlite3.IntegrityError):
+        await _recette(base, parts=0)
+
+
+async def test_confiance_hors_intervalle_refusee(base):
+    with pytest.raises(sqlite3.IntegrityError):
+        await _recette(base, appareil="four", appareil_confiance=1.5)
+
+
+async def test_resolue_exige_une_date_de_resolution(base):
+    with pytest.raises(sqlite3.IntegrityError):
+        await _recette(base, etat="resolue")
+    await _recette(base, rid="r2", etat="resolue", resolue_le="2026-12-04T10:30:00Z")
+
+
+async def test_ecartee_exige_un_motif_et_reciproquement(base):
+    with pytest.raises(sqlite3.IntegrityError):
+        await _recette(base, etat="ecartee")
+    with pytest.raises(sqlite3.IntegrityError):
+        await _recette(base, rid="r3", etat="brute", motif_ecart="sans objet")
+
+
+async def test_url_unique_par_source(base):
+    await _recette(base, rid="r1")
+    with pytest.raises(sqlite3.IntegrityError):
+        await base.execute(
+            "INSERT INTO recette (id, source_slug, url_canonique, titre, etapes, etat,"
+            " recuperee_le) VALUES ('autre', 'marmiton', 'https://ex/r1', 'T', '[]', 'brute', 'x')")
+
+
+async def test_intervalle_de_quantite_coherent(base):
+    await _recette(base)
+    with pytest.raises(sqlite3.IntegrityError):
+        await base.execute(
+            "INSERT INTO ligne_ingredient (recette_id, rang, texte_source, quantite,"
+            " quantite_max, analyse_par) VALUES ('r1', 1, '2 a 1 oignons', 2, 1, 'regles')")
+
+
+async def test_quantite_max_sans_quantite_refusee(base):
+    await _recette(base)
+    with pytest.raises(sqlite3.IntegrityError):
+        await base.execute(
+            "INSERT INTO ligne_ingredient (recette_id, rang, texte_source, quantite_max,"
+            " analyse_par) VALUES ('r1', 1, 'quelques oignons', 3, 'regles')")
+
+
+async def test_analyse_par_source_est_admise(base):
+    """Les lignes du catalogue Cookeo arrivent deja structurees (research.md R2)."""
+    await _recette(base)
+    await base.execute(
+        "INSERT INTO ligne_ingredient (recette_id, rang, texte_source, quantite, unite,"
+        " ingredient_id, grammes, analyse_par)"
+        " VALUES ('r1', 1, '1 kg Endives', 1, 'kilogramme', 'endive', 1000, 'source')")
+    await base.commit()
+
+
+async def test_une_seule_serie_en_cours(base):
+    await _serie(base, "s1")
+    with pytest.raises(sqlite3.IntegrityError):
+        await _serie(base, "s2")
+    await base.execute("UPDATE serie_repas SET etat = 'proposee' WHERE id = 's1'")
+    await base.commit()
+    await _serie(base, "s2")
+
+
+async def test_nb_repas_borne_de_un_a_quatorze(base):
+    with pytest.raises(sqlite3.IntegrityError):
+        await _serie(base, "s9", nb_repas_demande=15)
+    with pytest.raises(sqlite3.IntegrityError):
+        await _serie(base, "s8", nb_repas_demande=0)
+
+
+async def test_marge_restes_bornee(base):
+    with pytest.raises(sqlite3.IntegrityError):
+        await _serie(base, "s7", marge_restes=2.5)
+
+
+async def test_validee_exige_une_date(base):
+    with pytest.raises(sqlite3.IntegrityError):
+        await base.execute(
+            "INSERT INTO serie_repas (id, demandee_le, nb_repas_demande, convives, graine,"
+            " etat, marge_restes) VALUES ('sv', 'x', 7, '[]', 1, 'validee', 1.25)")
+
+
+async def test_une_seule_recette_retenue_par_rang_et_par_serie(base):
+    await _recette(base, "r1")
+    await _recette(base, "r2")
+    await _serie(base, "s1", etat="proposee")
+    await base.execute("INSERT INTO repas_propose (serie_id, rang, recette_id, etat)"
+                       " VALUES ('s1', 1, 'r1', 'retenu')")
+    await base.commit()
+    with pytest.raises(sqlite3.IntegrityError):
+        await base.execute("INSERT INTO repas_propose (serie_id, rang, recette_id, etat)"
+                           " VALUES ('s1', 1, 'r2', 'retenu')")
+    with pytest.raises(sqlite3.IntegrityError):
+        await base.execute("INSERT INTO repas_propose (serie_id, rang, recette_id, etat)"
+                           " VALUES ('s1', 2, 'r1', 'retenu')")
+    # un refuse au meme rang reste possible : c'est la trace du remplacement
+    await base.execute("INSERT INTO repas_propose (serie_id, rang, recette_id, etat)"
+                       " VALUES ('s1', 1, 'r2', 'refuse')")
+    await base.commit()
+
+
+async def test_refus_pour_ingredient_exige_l_ingredient(base):
+    await _recette(base, "r1")
+    await _serie(base, "s1", etat="proposee")
+    cur = await base.execute("INSERT INTO repas_propose (serie_id, rang, recette_id, etat)"
+                             " VALUES ('s1', 1, 'r1', 'refuse')")
+    repas_id = cur.lastrowid
+    await base.commit()
+    with pytest.raises(sqlite3.IntegrityError):
+        await base.execute("INSERT INTO refus (repas_id, motif, refuse_le)"
+                           " VALUES (?, 'ingredient', 'x')", (repas_id,))
+    with pytest.raises(sqlite3.IntegrityError):
+        await base.execute("INSERT INTO refus (repas_id, motif, ingredient_id, refuse_le)"
+                           " VALUES (?, 'duree', 'ail', 'x')", (repas_id,))
+    await base.execute("INSERT INTO refus (repas_id, motif, ingredient_id, refuse_le)"
+                       " VALUES (?, 'ingredient', 'coriandre', 'x')", (repas_id,))
+    await base.commit()
+
+
+async def test_une_ligne_de_courses_par_ingredient_et_unite_meme_si_unite_nulle(base):
+    """SC-005. Sans COALESCE dans l'index, deux NULL passeraient pour distincts."""
+    await _serie(base, "s1", etat="validee")
+    await base.execute("INSERT INTO ligne_courses (serie_id, ingredient_id, unite, quantite,"
+                       " quantite_brute) VALUES ('s1', 'ail', NULL, 3, 3)")
+    await base.commit()
+    with pytest.raises(sqlite3.IntegrityError):
+        await base.execute("INSERT INTO ligne_courses (serie_id, ingredient_id, unite, quantite,"
+                           " quantite_brute) VALUES ('s1', 'ail', NULL, 2, 2)")
+    # une unite differente pour le meme ingredient reste permise (FR-029)
+    await base.execute("INSERT INTO ligne_courses (serie_id, ingredient_id, unite, quantite,"
+                       " quantite_brute) VALUES ('s1', 'ail', 'gousse', 2, 2)")
+    await base.commit()
+
+
+async def test_une_seule_campagne_en_cours_par_source(base):
+    await base.execute("INSERT INTO campagne (id, type, source_slug, demarree_le, etat)"
+                       " VALUES ('c1', 'amorcage', 'marmiton', 'x', 'en_cours')")
+    await base.commit()
+    with pytest.raises(sqlite3.IntegrityError):
+        await base.execute("INSERT INTO campagne (id, type, source_slug, demarree_le, etat)"
+                           " VALUES ('c2', 'prechauffage', 'marmiton', 'x', 'en_cours')")
+    await base.execute("INSERT INTO campagne (id, type, source_slug, demarree_le, etat)"
+                       " VALUES ('c3', 'prechauffage', '750g', 'x', 'en_cours')")
+    await base.commit()
+
+
+async def test_campagne_terminee_exige_une_date_de_fin(base):
+    with pytest.raises(sqlite3.IntegrityError):
+        await base.execute("INSERT INTO campagne (id, type, demarree_le, etat)"
+                           " VALUES ('c9', 'amorcage', 'x', 'terminee')")
+
+
+async def test_preference_une_seule_par_couple(base):
+    await base.execute("INSERT INTO convive (slug, libelle) VALUES ('francis', 'Francis')")
+    await base.execute(
+        "INSERT INTO preference_convive (convive_slug, ingredient_id, sens, origine, pose_le)"
+        " VALUES ('francis', 'coriandre', 'exclut', 'saisie', 'x')")
+    await base.commit()
+    with pytest.raises(sqlite3.IntegrityError):
+        await base.execute(
+            "INSERT INTO preference_convive (convive_slug, ingredient_id, sens, origine, pose_le)"
+            " VALUES ('francis', 'coriandre', 'aime', 'saisie', 'x')")
+
+
+async def test_compteurs_de_stock(base):
+    await _recette(base, "r1", etat="resolue", resolue_le="x")
+    await _recette(base, "r2", etat="en_consolidation")
+    await base.execute("INSERT INTO ligne_ingredient (recette_id, rang, texte_source, analyse_par)"
+                       " VALUES ('r2', 1, '1 beau bouquet de coriandre', 'regles')")
+    await base.commit()
+    c = await stockage.compteurs_stock(base)
+    assert c["resolues"] == 1 and c["en_consolidation"] == 1
+    assert c["lignes_en_attente"] == 1

@@ -1,0 +1,1180 @@
+{
+  "version": 1,
+  "ingredients": [
+    {
+      "slug": "blanc_de_poulet",
+      "cookeo_food_key": null,
+      "libelle": "blanc de poulet",
+      "formulations": [
+        "blanc de poulet",
+        "blancs de poulet",
+        "escalope de poulet",
+        "escalopes de poulet",
+        "filet de poulet",
+        "filets de poulet"
+      ],
+      "categorie": "viande",
+      "proteine": "volaille",
+      "rayon": "boucherie",
+      "unite_achat": "gramme",
+      "pas_achat": 100
+    },
+    {
+      "slug": "cuisse_de_poulet",
+      "cookeo_food_key": null,
+      "libelle": "cuisse de poulet",
+      "formulations": [
+        "cuisse de poulet",
+        "cuisses de poulet",
+        "pilon de poulet",
+        "pilons de poulet"
+      ],
+      "categorie": "viande",
+      "proteine": "volaille",
+      "rayon": "boucherie",
+      "unite_achat": "gramme",
+      "pas_achat": 100
+    },
+    {
+      "slug": "poulet",
+      "cookeo_food_key": null,
+      "libelle": "poulet",
+      "formulations": [
+        "poulet",
+        "poulet entier"
+      ],
+      "categorie": "viande",
+      "proteine": "volaille",
+      "rayon": "boucherie",
+      "unite_achat": "gramme",
+      "pas_achat": 100
+    },
+    {
+      "slug": "dinde",
+      "cookeo_food_key": null,
+      "libelle": "dinde",
+      "formulations": [
+        "dinde",
+        "escalope de dinde",
+        "escalopes de dinde",
+        "blanc de dinde"
+      ],
+      "categorie": "viande",
+      "proteine": "volaille",
+      "rayon": "boucherie",
+      "unite_achat": "gramme",
+      "pas_achat": 100
+    },
+    {
+      "slug": "boeuf_hache",
+      "cookeo_food_key": null,
+      "libelle": "boeuf hache",
+      "formulations": [
+        "boeuf hache",
+        "viande hachee",
+        "steak hache",
+        "steaks haches"
+      ],
+      "categorie": "viande",
+      "proteine": "viande_rouge",
+      "rayon": "boucherie",
+      "unite_achat": "gramme",
+      "pas_achat": 100
+    },
+    {
+      "slug": "boeuf",
+      "cookeo_food_key": null,
+      "libelle": "boeuf",
+      "formulations": [
+        "boeuf",
+        "bourguignon",
+        "paleron",
+        "jarret de boeuf"
+      ],
+      "categorie": "viande",
+      "proteine": "viande_rouge",
+      "rayon": "boucherie",
+      "unite_achat": "gramme",
+      "pas_achat": 100
+    },
+    {
+      "slug": "agneau",
+      "cookeo_food_key": null,
+      "libelle": "agneau",
+      "formulations": [
+        "agneau",
+        "epaule d'agneau",
+        "gigot d'agneau",
+        "souris d'agneau"
+      ],
+      "categorie": "viande",
+      "proteine": "viande_rouge",
+      "rayon": "boucherie",
+      "unite_achat": "gramme",
+      "pas_achat": 100
+    },
+    {
+      "slug": "porc",
+      "cookeo_food_key": null,
+      "libelle": "porc",
+      "formulations": [
+        "porc",
+        "echine de porc",
+        "filet mignon de porc",
+        "roti de porc"
+      ],
+      "categorie": "viande",
+      "proteine": "porc",
+      "rayon": "boucherie",
+      "unite_achat": "gramme",
+      "pas_achat": 100
+    },
+    {
+      "slug": "lardons",
+      "cookeo_food_key": null,
+      "libelle": "lardons",
+      "formulations": [
+        "lardons",
+        "lardon",
+        "poitrine fumee"
+      ],
+      "categorie": "viande",
+      "proteine": "porc",
+      "rayon": "charcuterie",
+      "unite_achat": "gramme",
+      "pas_achat": 50
+    },
+    {
+      "slug": "jambon",
+      "cookeo_food_key": null,
+      "libelle": "jambon",
+      "formulations": [
+        "jambon",
+        "jambon blanc",
+        "tranche de jambon",
+        "tranches de jambon"
+      ],
+      "categorie": "viande",
+      "proteine": "porc",
+      "rayon": "charcuterie",
+      "unite_achat": "tranche",
+      "pas_achat": 1
+    },
+    {
+      "slug": "saucisse",
+      "cookeo_food_key": null,
+      "libelle": "saucisse",
+      "formulations": [
+        "saucisse",
+        "saucisses",
+        "chipolata",
+        "chipolatas",
+        "saucisse de toulouse"
+      ],
+      "categorie": "viande",
+      "proteine": "porc",
+      "rayon": "boucherie",
+      "unite_achat": "piece",
+      "pas_achat": 1
+    },
+    {
+      "slug": "saumon",
+      "cookeo_food_key": null,
+      "libelle": "saumon",
+      "formulations": [
+        "saumon",
+        "pave de saumon",
+        "paves de saumon",
+        "filet de saumon",
+        "filets de saumon",
+        "saumon fume"
+      ],
+      "categorie": "poisson",
+      "proteine": "poisson",
+      "rayon": "poissonnerie",
+      "unite_achat": "gramme",
+      "pas_achat": 100
+    },
+    {
+      "slug": "cabillaud",
+      "cookeo_food_key": null,
+      "libelle": "cabillaud",
+      "formulations": [
+        "cabillaud",
+        "dos de cabillaud",
+        "filet de cabillaud",
+        "morue"
+      ],
+      "categorie": "poisson",
+      "proteine": "poisson",
+      "rayon": "poissonnerie",
+      "unite_achat": "gramme",
+      "pas_achat": 100
+    },
+    {
+      "slug": "colin",
+      "cookeo_food_key": null,
+      "libelle": "colin",
+      "formulations": [
+        "colin",
+        "lieu noir",
+        "filet de colin"
+      ],
+      "categorie": "poisson",
+      "proteine": "poisson",
+      "rayon": "poissonnerie",
+      "unite_achat": "gramme",
+      "pas_achat": 100
+    },
+    {
+      "slug": "thon",
+      "cookeo_food_key": null,
+      "libelle": "thon",
+      "formulations": [
+        "thon",
+        "thon en boite",
+        "miettes de thon"
+      ],
+      "categorie": "poisson",
+      "proteine": "poisson",
+      "rayon": "epicerie",
+      "unite_achat": "boite",
+      "pas_achat": 1
+    },
+    {
+      "slug": "crevette",
+      "cookeo_food_key": null,
+      "libelle": "crevette",
+      "formulations": [
+        "crevette",
+        "crevettes",
+        "gambas"
+      ],
+      "categorie": "poisson",
+      "proteine": "fruits_de_mer",
+      "rayon": "poissonnerie",
+      "unite_achat": "gramme",
+      "pas_achat": 100
+    },
+    {
+      "slug": "moule",
+      "cookeo_food_key": null,
+      "libelle": "moule",
+      "formulations": [
+        "moule",
+        "moules"
+      ],
+      "categorie": "poisson",
+      "proteine": "fruits_de_mer",
+      "rayon": "poissonnerie",
+      "unite_achat": "kilogramme",
+      "pas_achat": 1
+    },
+    {
+      "slug": "oeuf",
+      "cookeo_food_key": null,
+      "libelle": "oeuf",
+      "formulations": [
+        "oeuf",
+        "oeufs",
+        "jaune d'oeuf",
+        "jaunes d'oeufs",
+        "blanc d'oeuf",
+        "blancs d'oeufs"
+      ],
+      "categorie": "produit_laitier",
+      "proteine": "oeuf",
+      "rayon": "cremerie",
+      "unite_achat": "piece",
+      "pas_achat": 6
+    },
+    {
+      "slug": "lentille",
+      "cookeo_food_key": null,
+      "libelle": "lentille",
+      "formulations": [
+        "lentille",
+        "lentilles",
+        "lentilles vertes",
+        "lentilles corail"
+      ],
+      "categorie": "feculent",
+      "proteine": "vegetal",
+      "rayon": "epicerie",
+      "unite_achat": "gramme",
+      "pas_achat": 250
+    },
+    {
+      "slug": "pois_chiche",
+      "cookeo_food_key": null,
+      "libelle": "pois chiche",
+      "formulations": [
+        "pois chiche",
+        "pois chiches"
+      ],
+      "categorie": "feculent",
+      "proteine": "vegetal",
+      "rayon": "epicerie",
+      "unite_achat": "gramme",
+      "pas_achat": 250
+    },
+    {
+      "slug": "haricot_rouge",
+      "cookeo_food_key": null,
+      "libelle": "haricot rouge",
+      "formulations": [
+        "haricot rouge",
+        "haricots rouges"
+      ],
+      "categorie": "feculent",
+      "proteine": "vegetal",
+      "rayon": "epicerie",
+      "unite_achat": "boite",
+      "pas_achat": 1
+    },
+    {
+      "slug": "tofu",
+      "cookeo_food_key": null,
+      "libelle": "tofu",
+      "formulations": [
+        "tofu",
+        "tofu ferme",
+        "tofu fume"
+      ],
+      "categorie": "epicerie",
+      "proteine": "vegetal",
+      "rayon": "epicerie",
+      "unite_achat": "gramme",
+      "pas_achat": 200
+    },
+    {
+      "slug": "pates",
+      "cookeo_food_key": null,
+      "libelle": "pates",
+      "formulations": [
+        "pates",
+        "spaghetti",
+        "spaghettis",
+        "tagliatelles",
+        "penne",
+        "fusilli",
+        "coquillettes",
+        "macaroni",
+        "farfalle"
+      ],
+      "categorie": "feculent",
+      "proteine": null,
+      "rayon": "epicerie",
+      "unite_achat": "gramme",
+      "pas_achat": 250
+    },
+    {
+      "slug": "riz",
+      "cookeo_food_key": null,
+      "libelle": "riz",
+      "formulations": [
+        "riz",
+        "riz basmati",
+        "riz long",
+        "riz rond",
+        "riz thai"
+      ],
+      "categorie": "feculent",
+      "proteine": null,
+      "rayon": "epicerie",
+      "unite_achat": "gramme",
+      "pas_achat": 250
+    },
+    {
+      "slug": "pomme_de_terre",
+      "cookeo_food_key": null,
+      "libelle": "pomme de terre",
+      "formulations": [
+        "pomme de terre",
+        "pommes de terre",
+        "patate",
+        "patates"
+      ],
+      "categorie": "legume",
+      "proteine": null,
+      "rayon": "fruits_legumes",
+      "unite_achat": "kilogramme",
+      "pas_achat": 1
+    },
+    {
+      "slug": "semoule",
+      "cookeo_food_key": null,
+      "libelle": "semoule",
+      "formulations": [
+        "semoule",
+        "semoule de couscous",
+        "couscous"
+      ],
+      "categorie": "feculent",
+      "proteine": null,
+      "rayon": "epicerie",
+      "unite_achat": "gramme",
+      "pas_achat": 250
+    },
+    {
+      "slug": "quinoa",
+      "cookeo_food_key": null,
+      "libelle": "quinoa",
+      "formulations": [
+        "quinoa"
+      ],
+      "categorie": "feculent",
+      "proteine": null,
+      "rayon": "epicerie",
+      "unite_achat": "gramme",
+      "pas_achat": 250
+    },
+    {
+      "slug": "boulgour",
+      "cookeo_food_key": null,
+      "libelle": "boulgour",
+      "formulations": [
+        "boulgour",
+        "boulghour"
+      ],
+      "categorie": "feculent",
+      "proteine": null,
+      "rayon": "epicerie",
+      "unite_achat": "gramme",
+      "pas_achat": 250
+    },
+    {
+      "slug": "pain",
+      "cookeo_food_key": null,
+      "libelle": "pain",
+      "formulations": [
+        "pain",
+        "baguette",
+        "pain de mie",
+        "chapelure"
+      ],
+      "categorie": "feculent",
+      "proteine": null,
+      "rayon": "boulangerie",
+      "unite_achat": "piece",
+      "pas_achat": 1
+    },
+    {
+      "slug": "farine",
+      "cookeo_food_key": null,
+      "libelle": "farine",
+      "formulations": [
+        "farine",
+        "farine de ble"
+      ],
+      "categorie": "epicerie",
+      "proteine": null,
+      "rayon": "epicerie",
+      "unite_achat": "gramme",
+      "pas_achat": 250
+    },
+    {
+      "slug": "oignon",
+      "cookeo_food_key": null,
+      "libelle": "oignon",
+      "formulations": [
+        "oignon",
+        "oignons",
+        "oignon jaune",
+        "oignon rouge"
+      ],
+      "categorie": "legume",
+      "proteine": null,
+      "rayon": "fruits_legumes",
+      "unite_achat": "piece",
+      "pas_achat": 1
+    },
+    {
+      "slug": "echalote",
+      "cookeo_food_key": null,
+      "libelle": "echalote",
+      "formulations": [
+        "echalote",
+        "echalotes"
+      ],
+      "categorie": "legume",
+      "proteine": null,
+      "rayon": "fruits_legumes",
+      "unite_achat": "piece",
+      "pas_achat": 1
+    },
+    {
+      "slug": "ail",
+      "cookeo_food_key": null,
+      "libelle": "ail",
+      "formulations": [
+        "ail",
+        "gousse d'ail",
+        "gousses d'ail"
+      ],
+      "categorie": "aromate",
+      "proteine": null,
+      "rayon": "fruits_legumes",
+      "unite_achat": "gousse",
+      "pas_achat": 1
+    },
+    {
+      "slug": "carotte",
+      "cookeo_food_key": null,
+      "libelle": "carotte",
+      "formulations": [
+        "carotte",
+        "carottes"
+      ],
+      "categorie": "legume",
+      "proteine": null,
+      "rayon": "fruits_legumes",
+      "unite_achat": "piece",
+      "pas_achat": 1
+    },
+    {
+      "slug": "courgette",
+      "cookeo_food_key": null,
+      "libelle": "courgette",
+      "formulations": [
+        "courgette",
+        "courgettes"
+      ],
+      "categorie": "legume",
+      "proteine": null,
+      "rayon": "fruits_legumes",
+      "unite_achat": "piece",
+      "pas_achat": 1
+    },
+    {
+      "slug": "tomate",
+      "cookeo_food_key": null,
+      "libelle": "tomate",
+      "formulations": [
+        "tomate",
+        "tomates",
+        "tomates cerises"
+      ],
+      "categorie": "legume",
+      "proteine": null,
+      "rayon": "fruits_legumes",
+      "unite_achat": "piece",
+      "pas_achat": 1
+    },
+    {
+      "slug": "tomate_concassee",
+      "cookeo_food_key": null,
+      "libelle": "tomate concassee",
+      "formulations": [
+        "tomate concassee",
+        "tomates concassees",
+        "pulpe de tomate",
+        "coulis de tomate",
+        "passata"
+      ],
+      "categorie": "epicerie",
+      "proteine": null,
+      "rayon": "epicerie",
+      "unite_achat": "boite",
+      "pas_achat": 1
+    },
+    {
+      "slug": "concentre_de_tomate",
+      "cookeo_food_key": null,
+      "libelle": "concentre de tomate",
+      "formulations": [
+        "concentre de tomate",
+        "double concentre de tomate"
+      ],
+      "categorie": "epicerie",
+      "proteine": null,
+      "rayon": "epicerie",
+      "unite_achat": "boite",
+      "pas_achat": 1
+    },
+    {
+      "slug": "poivron",
+      "cookeo_food_key": null,
+      "libelle": "poivron",
+      "formulations": [
+        "poivron",
+        "poivrons",
+        "poivron rouge",
+        "poivron vert"
+      ],
+      "categorie": "legume",
+      "proteine": null,
+      "rayon": "fruits_legumes",
+      "unite_achat": "piece",
+      "pas_achat": 1
+    },
+    {
+      "slug": "aubergine",
+      "cookeo_food_key": null,
+      "libelle": "aubergine",
+      "formulations": [
+        "aubergine",
+        "aubergines"
+      ],
+      "categorie": "legume",
+      "proteine": null,
+      "rayon": "fruits_legumes",
+      "unite_achat": "piece",
+      "pas_achat": 1
+    },
+    {
+      "slug": "champignon",
+      "cookeo_food_key": null,
+      "libelle": "champignon",
+      "formulations": [
+        "champignon",
+        "champignons",
+        "champignons de paris"
+      ],
+      "categorie": "legume",
+      "proteine": null,
+      "rayon": "fruits_legumes",
+      "unite_achat": "gramme",
+      "pas_achat": 250
+    },
+    {
+      "slug": "brocoli",
+      "cookeo_food_key": null,
+      "libelle": "brocoli",
+      "formulations": [
+        "brocoli",
+        "brocolis"
+      ],
+      "categorie": "legume",
+      "proteine": null,
+      "rayon": "fruits_legumes",
+      "unite_achat": "piece",
+      "pas_achat": 1
+    },
+    {
+      "slug": "haricot_vert",
+      "cookeo_food_key": null,
+      "libelle": "haricot vert",
+      "formulations": [
+        "haricot vert",
+        "haricots verts"
+      ],
+      "categorie": "legume",
+      "proteine": null,
+      "rayon": "fruits_legumes",
+      "unite_achat": "gramme",
+      "pas_achat": 500
+    },
+    {
+      "slug": "epinard",
+      "cookeo_food_key": null,
+      "libelle": "epinard",
+      "formulations": [
+        "epinard",
+        "epinards",
+        "pousses d'epinard"
+      ],
+      "categorie": "legume",
+      "proteine": null,
+      "rayon": "fruits_legumes",
+      "unite_achat": "gramme",
+      "pas_achat": 500
+    },
+    {
+      "slug": "chou_fleur",
+      "cookeo_food_key": null,
+      "libelle": "chou-fleur",
+      "formulations": [
+        "chou-fleur",
+        "chou fleur"
+      ],
+      "categorie": "legume",
+      "proteine": null,
+      "rayon": "fruits_legumes",
+      "unite_achat": "piece",
+      "pas_achat": 1
+    },
+    {
+      "slug": "poireau",
+      "cookeo_food_key": null,
+      "libelle": "poireau",
+      "formulations": [
+        "poireau",
+        "poireaux"
+      ],
+      "categorie": "legume",
+      "proteine": null,
+      "rayon": "fruits_legumes",
+      "unite_achat": "piece",
+      "pas_achat": 1
+    },
+    {
+      "slug": "petit_pois",
+      "cookeo_food_key": null,
+      "libelle": "petit pois",
+      "formulations": [
+        "petit pois",
+        "petits pois"
+      ],
+      "categorie": "legume",
+      "proteine": null,
+      "rayon": "surgeles",
+      "unite_achat": "gramme",
+      "pas_achat": 500
+    },
+    {
+      "slug": "endive",
+      "cookeo_food_key": null,
+      "libelle": "endive",
+      "formulations": [
+        "endive",
+        "endives"
+      ],
+      "categorie": "legume",
+      "proteine": null,
+      "rayon": "fruits_legumes",
+      "unite_achat": "gramme",
+      "pas_achat": 500
+    },
+    {
+      "slug": "citron",
+      "cookeo_food_key": null,
+      "libelle": "citron",
+      "formulations": [
+        "citron",
+        "citrons",
+        "jus de citron",
+        "zeste de citron",
+        "citron confit"
+      ],
+      "categorie": "legume",
+      "proteine": null,
+      "rayon": "fruits_legumes",
+      "unite_achat": "piece",
+      "pas_achat": 1
+    },
+    {
+      "slug": "creme_fraiche",
+      "cookeo_food_key": null,
+      "libelle": "creme fraiche",
+      "formulations": [
+        "creme fraiche",
+        "creme liquide",
+        "creme entiere",
+        "creme"
+      ],
+      "categorie": "produit_laitier",
+      "proteine": null,
+      "rayon": "cremerie",
+      "unite_achat": "millilitre",
+      "pas_achat": 200
+    },
+    {
+      "slug": "lait",
+      "cookeo_food_key": null,
+      "libelle": "lait",
+      "formulations": [
+        "lait",
+        "lait entier",
+        "lait demi-ecreme"
+      ],
+      "categorie": "produit_laitier",
+      "proteine": null,
+      "rayon": "cremerie",
+      "unite_achat": "litre",
+      "pas_achat": 1
+    },
+    {
+      "slug": "beurre",
+      "cookeo_food_key": null,
+      "libelle": "beurre",
+      "formulations": [
+        "beurre",
+        "beurre doux",
+        "beurre demi-sel"
+      ],
+      "categorie": "produit_laitier",
+      "proteine": null,
+      "rayon": "cremerie",
+      "unite_achat": "gramme",
+      "pas_achat": 250
+    },
+    {
+      "slug": "fromage_rape",
+      "cookeo_food_key": null,
+      "libelle": "fromage rape",
+      "formulations": [
+        "fromage rape",
+        "gruyere rape",
+        "emmental rape"
+      ],
+      "categorie": "produit_laitier",
+      "proteine": null,
+      "rayon": "cremerie",
+      "unite_achat": "gramme",
+      "pas_achat": 200
+    },
+    {
+      "slug": "parmesan",
+      "cookeo_food_key": null,
+      "libelle": "parmesan",
+      "formulations": [
+        "parmesan",
+        "parmigiano"
+      ],
+      "categorie": "produit_laitier",
+      "proteine": null,
+      "rayon": "cremerie",
+      "unite_achat": "gramme",
+      "pas_achat": 100
+    },
+    {
+      "slug": "mozzarella",
+      "cookeo_food_key": null,
+      "libelle": "mozzarella",
+      "formulations": [
+        "mozzarella",
+        "mozzarella di bufala"
+      ],
+      "categorie": "produit_laitier",
+      "proteine": null,
+      "rayon": "cremerie",
+      "unite_achat": "piece",
+      "pas_achat": 1
+    },
+    {
+      "slug": "yaourt",
+      "cookeo_food_key": null,
+      "libelle": "yaourt",
+      "formulations": [
+        "yaourt",
+        "yaourts",
+        "yaourt nature",
+        "fromage blanc"
+      ],
+      "categorie": "produit_laitier",
+      "proteine": null,
+      "rayon": "cremerie",
+      "unite_achat": "pot",
+      "pas_achat": 1
+    },
+    {
+      "slug": "huile_olive",
+      "cookeo_food_key": null,
+      "libelle": "huile d'olive",
+      "formulations": [
+        "huile d'olive",
+        "huile olive"
+      ],
+      "categorie": "epicerie",
+      "proteine": null,
+      "rayon": "epicerie",
+      "unite_achat": "millilitre",
+      "pas_achat": 500
+    },
+    {
+      "slug": "huile_tournesol",
+      "cookeo_food_key": null,
+      "libelle": "huile de tournesol",
+      "formulations": [
+        "huile de tournesol",
+        "huile neutre",
+        "huile"
+      ],
+      "categorie": "epicerie",
+      "proteine": null,
+      "rayon": "epicerie",
+      "unite_achat": "millilitre",
+      "pas_achat": 500
+    },
+    {
+      "slug": "vinaigre",
+      "cookeo_food_key": null,
+      "libelle": "vinaigre",
+      "formulations": [
+        "vinaigre",
+        "vinaigre balsamique",
+        "vinaigre de vin",
+        "vinaigre de cidre"
+      ],
+      "categorie": "epicerie",
+      "proteine": null,
+      "rayon": "epicerie",
+      "unite_achat": "millilitre",
+      "pas_achat": 500
+    },
+    {
+      "slug": "sel",
+      "cookeo_food_key": null,
+      "libelle": "sel",
+      "formulations": [
+        "sel",
+        "sel fin",
+        "gros sel",
+        "fleur de sel"
+      ],
+      "categorie": "aromate",
+      "proteine": null,
+      "rayon": "epicerie",
+      "unite_achat": "gramme",
+      "pas_achat": 500
+    },
+    {
+      "slug": "poivre",
+      "cookeo_food_key": null,
+      "libelle": "poivre",
+      "formulations": [
+        "poivre",
+        "poivre noir",
+        "poivre du moulin"
+      ],
+      "categorie": "aromate",
+      "proteine": null,
+      "rayon": "epicerie",
+      "unite_achat": "gramme",
+      "pas_achat": 50
+    },
+    {
+      "slug": "persil",
+      "cookeo_food_key": null,
+      "libelle": "persil",
+      "formulations": [
+        "persil",
+        "persil plat"
+      ],
+      "categorie": "aromate",
+      "proteine": null,
+      "rayon": "fruits_legumes",
+      "unite_achat": "bouquet",
+      "pas_achat": 1
+    },
+    {
+      "slug": "coriandre",
+      "cookeo_food_key": null,
+      "libelle": "coriandre",
+      "formulations": [
+        "coriandre",
+        "coriandre fraiche"
+      ],
+      "categorie": "aromate",
+      "proteine": null,
+      "rayon": "fruits_legumes",
+      "unite_achat": "bouquet",
+      "pas_achat": 1
+    },
+    {
+      "slug": "basilic",
+      "cookeo_food_key": null,
+      "libelle": "basilic",
+      "formulations": [
+        "basilic",
+        "basilic frais"
+      ],
+      "categorie": "aromate",
+      "proteine": null,
+      "rayon": "fruits_legumes",
+      "unite_achat": "bouquet",
+      "pas_achat": 1
+    },
+    {
+      "slug": "thym",
+      "cookeo_food_key": null,
+      "libelle": "thym",
+      "formulations": [
+        "thym",
+        "branche de thym",
+        "branches de thym"
+      ],
+      "categorie": "aromate",
+      "proteine": null,
+      "rayon": "fruits_legumes",
+      "unite_achat": "brin",
+      "pas_achat": 1
+    },
+    {
+      "slug": "laurier",
+      "cookeo_food_key": null,
+      "libelle": "laurier",
+      "formulations": [
+        "laurier",
+        "feuille de laurier",
+        "feuilles de laurier"
+      ],
+      "categorie": "aromate",
+      "proteine": null,
+      "rayon": "epicerie",
+      "unite_achat": "feuille",
+      "pas_achat": 1
+    },
+    {
+      "slug": "paprika",
+      "cookeo_food_key": null,
+      "libelle": "paprika",
+      "formulations": [
+        "paprika",
+        "paprika fume"
+      ],
+      "categorie": "aromate",
+      "proteine": null,
+      "rayon": "epicerie",
+      "unite_achat": "gramme",
+      "pas_achat": 50
+    },
+    {
+      "slug": "curry",
+      "cookeo_food_key": null,
+      "libelle": "curry",
+      "formulations": [
+        "curry",
+        "poudre de curry"
+      ],
+      "categorie": "aromate",
+      "proteine": null,
+      "rayon": "epicerie",
+      "unite_achat": "gramme",
+      "pas_achat": 50
+    },
+    {
+      "slug": "cumin",
+      "cookeo_food_key": null,
+      "libelle": "cumin",
+      "formulations": [
+        "cumin",
+        "cumin moulu"
+      ],
+      "categorie": "aromate",
+      "proteine": null,
+      "rayon": "epicerie",
+      "unite_achat": "gramme",
+      "pas_achat": 50
+    },
+    {
+      "slug": "curcuma",
+      "cookeo_food_key": null,
+      "libelle": "curcuma",
+      "formulations": [
+        "curcuma"
+      ],
+      "categorie": "aromate",
+      "proteine": null,
+      "rayon": "epicerie",
+      "unite_achat": "gramme",
+      "pas_achat": 50
+    },
+    {
+      "slug": "herbes_de_provence",
+      "cookeo_food_key": null,
+      "libelle": "herbes de provence",
+      "formulations": [
+        "herbes de provence"
+      ],
+      "categorie": "aromate",
+      "proteine": null,
+      "rayon": "epicerie",
+      "unite_achat": "gramme",
+      "pas_achat": 50
+    },
+    {
+      "slug": "bouillon_cube",
+      "cookeo_food_key": null,
+      "libelle": "bouillon cube",
+      "formulations": [
+        "bouillon cube",
+        "cube de bouillon",
+        "bouillon de volaille",
+        "bouillon de legumes"
+      ],
+      "categorie": "epicerie",
+      "proteine": null,
+      "rayon": "epicerie",
+      "unite_achat": "cube",
+      "pas_achat": 1
+    },
+    {
+      "slug": "moutarde",
+      "cookeo_food_key": null,
+      "libelle": "moutarde",
+      "formulations": [
+        "moutarde",
+        "moutarde de dijon",
+        "moutarde a l'ancienne"
+      ],
+      "categorie": "epicerie",
+      "proteine": null,
+      "rayon": "epicerie",
+      "unite_achat": "pot",
+      "pas_achat": 1
+    },
+    {
+      "slug": "miel",
+      "cookeo_food_key": null,
+      "libelle": "miel",
+      "formulations": [
+        "miel"
+      ],
+      "categorie": "epicerie",
+      "proteine": null,
+      "rayon": "epicerie",
+      "unite_achat": "pot",
+      "pas_achat": 1
+    },
+    {
+      "slug": "sucre",
+      "cookeo_food_key": null,
+      "libelle": "sucre",
+      "formulations": [
+        "sucre",
+        "sucre en poudre",
+        "cassonade"
+      ],
+      "categorie": "epicerie",
+      "proteine": null,
+      "rayon": "epicerie",
+      "unite_achat": "gramme",
+      "pas_achat": 500
+    },
+    {
+      "slug": "vin_blanc",
+      "cookeo_food_key": null,
+      "libelle": "vin blanc",
+      "formulations": [
+        "vin blanc",
+        "vin blanc sec"
+      ],
+      "categorie": "epicerie",
+      "proteine": null,
+      "rayon": "epicerie",
+      "unite_achat": "millilitre",
+      "pas_achat": 750
+    },
+    {
+      "slug": "lait_de_coco",
+      "cookeo_food_key": null,
+      "libelle": "lait de coco",
+      "formulations": [
+        "lait de coco",
+        "creme de coco"
+      ],
+      "categorie": "epicerie",
+      "proteine": null,
+      "rayon": "epicerie",
+      "unite_achat": "boite",
+      "pas_achat": 1
+    },
+    {
+      "slug": "sauce_soja",
+      "cookeo_food_key": null,
+      "libelle": "sauce soja",
+      "formulations": [
+        "sauce soja",
+        "sauce de soja",
+        "soja sale"
+      ],
+      "categorie": "epicerie",
+      "proteine": null,
+      "rayon": "epicerie",
+      "unite_achat": "millilitre",
+      "pas_achat": 250
+    }
+  ]
+}

@@ -20,8 +20,9 @@ dans le dépôt, si bien que la charge manuelle décroît à mesure que le vocab
 
 ## Technical Context
 
-**Language/Version**: Python 3.12 (image de base Home Assistant), JavaScript sans framework pour la
-web UI
+**Language/Version**: Python 3.12 dans l'image de base Home Assistant, mais le code reste
+compatible 3.10, plancher de la VM Linux de developpement ou tourne la suite de tests ; ruff est
+cale sur py310 pour cette raison. JavaScript sans framework pour la web UI.
 
 **Primary Dependencies**: `aiohttp` (client HTTP et serveur ingress), `aiomqtt` 2.x (découverte
 MQTT), `aiosqlite` (stockage), `recipe-scrapers` (extraction, MIT), `pint` (conversion d'unités)

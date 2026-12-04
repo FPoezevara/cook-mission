@@ -1,0 +1,257 @@
+{
+  "version": 1,
+  "unites": [
+    {
+      "slug": "gramme",
+      "libelle": "gramme",
+      "abreviations": [
+        "g",
+        "gr",
+        "grammes",
+        "gramme"
+      ],
+      "dimension": "masse",
+      "expression_pint": "1 * gram"
+    },
+    {
+      "slug": "kilogramme",
+      "libelle": "kilogramme",
+      "abreviations": [
+        "kg",
+        "kilo",
+        "kilos",
+        "kilogrammes"
+      ],
+      "dimension": "masse",
+      "expression_pint": "1 * kilogram"
+    },
+    {
+      "slug": "millilitre",
+      "libelle": "millilitre",
+      "abreviations": [
+        "ml",
+        "millilitres"
+      ],
+      "dimension": "volume",
+      "expression_pint": "1 * milliliter"
+    },
+    {
+      "slug": "centilitre",
+      "libelle": "centilitre",
+      "abreviations": [
+        "cl",
+        "centilitres"
+      ],
+      "dimension": "volume",
+      "expression_pint": "10 * milliliter"
+    },
+    {
+      "slug": "decilitre",
+      "libelle": "decilitre",
+      "abreviations": [
+        "dl",
+        "decilitres"
+      ],
+      "dimension": "volume",
+      "expression_pint": "100 * milliliter"
+    },
+    {
+      "slug": "litre",
+      "libelle": "litre",
+      "abreviations": [
+        "l",
+        "litres"
+      ],
+      "dimension": "volume",
+      "expression_pint": "1 * liter"
+    },
+    {
+      "slug": "cuillere_a_soupe",
+      "libelle": "cuillere a soupe",
+      "abreviations": [
+        "c. a s.",
+        "c.a.s",
+        "cas",
+        "cuil. a soupe",
+        "cuilleres a soupe",
+        "cuillere a soupe",
+        "cas.",
+        "c a s"
+      ],
+      "dimension": "volume",
+      "expression_pint": "15 * milliliter"
+    },
+    {
+      "slug": "cuillere_a_cafe",
+      "libelle": "cuillere a cafe",
+      "abreviations": [
+        "c. a c.",
+        "c.a.c",
+        "cac",
+        "cuil. a cafe",
+        "cuilleres a cafe",
+        "cuillere a cafe",
+        "c a c"
+      ],
+      "dimension": "volume",
+      "expression_pint": "5 * milliliter"
+    },
+    {
+      "slug": "pincee",
+      "libelle": "pincee",
+      "abreviations": [
+        "pincees",
+        "pincee"
+      ],
+      "dimension": "denombrement",
+      "expression_pint": null
+    },
+    {
+      "slug": "gousse",
+      "libelle": "gousse",
+      "abreviations": [
+        "gousses"
+      ],
+      "dimension": "denombrement",
+      "expression_pint": null
+    },
+    {
+      "slug": "botte",
+      "libelle": "botte",
+      "abreviations": [
+        "bottes"
+      ],
+      "dimension": "denombrement",
+      "expression_pint": null
+    },
+    {
+      "slug": "bouquet",
+      "libelle": "bouquet",
+      "abreviations": [
+        "bouquets"
+      ],
+      "dimension": "denombrement",
+      "expression_pint": null
+    },
+    {
+      "slug": "sachet",
+      "libelle": "sachet",
+      "abreviations": [
+        "sachets"
+      ],
+      "dimension": "denombrement",
+      "expression_pint": null
+    },
+    {
+      "slug": "tranche",
+      "libelle": "tranche",
+      "abreviations": [
+        "tranches"
+      ],
+      "dimension": "denombrement",
+      "expression_pint": null
+    },
+    {
+      "slug": "feuille",
+      "libelle": "feuille",
+      "abreviations": [
+        "feuilles"
+      ],
+      "dimension": "denombrement",
+      "expression_pint": null
+    },
+    {
+      "slug": "brin",
+      "libelle": "brin",
+      "abreviations": [
+        "brins"
+      ],
+      "dimension": "denombrement",
+      "expression_pint": null
+    },
+    {
+      "slug": "piece",
+      "libelle": "piece",
+      "abreviations": [
+        "pieces",
+        "unite",
+        "unites"
+      ],
+      "dimension": "denombrement",
+      "expression_pint": null
+    },
+    {
+      "slug": "boite",
+      "libelle": "boite",
+      "abreviations": [
+        "boites",
+        "bte"
+      ],
+      "dimension": "denombrement",
+      "expression_pint": null
+    },
+    {
+      "slug": "pot",
+      "libelle": "pot",
+      "abreviations": [
+        "pots"
+      ],
+      "dimension": "denombrement",
+      "expression_pint": null
+    },
+    {
+      "slug": "verre",
+      "libelle": "verre",
+      "abreviations": [
+        "verres"
+      ],
+      "dimension": "denombrement",
+      "expression_pint": null
+    },
+    {
+      "slug": "paquet",
+      "libelle": "paquet",
+      "abreviations": [
+        "paquets"
+      ],
+      "dimension": "denombrement",
+      "expression_pint": null
+    },
+    {
+      "slug": "filet",
+      "libelle": "filet",
+      "abreviations": [
+        "filets"
+      ],
+      "dimension": "denombrement",
+      "expression_pint": null
+    },
+    {
+      "slug": "trait",
+      "libelle": "trait",
+      "abreviations": [
+        "traits"
+      ],
+      "dimension": "denombrement",
+      "expression_pint": null
+    },
+    {
+      "slug": "cube",
+      "libelle": "cube",
+      "abreviations": [
+        "cubes"
+      ],
+      "dimension": "denombrement",
+      "expression_pint": null
+    },
+    {
+      "slug": "rouleau",
+      "libelle": "rouleau",
+      "abreviations": [
+        "rouleaux"
+      ],
+      "dimension": "denombrement",
+      "expression_pint": null
+    }
+  ]
+}

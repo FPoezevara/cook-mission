@@ -1,0 +1,15 @@
+.git/
+.github/
+.specify/
+specs/
+docs/
+tests/
+tools/
+cookeo_data/
+data/
+*.db
+*.sqlite3
+.env
+__pycache__/
+*.pyc
+.DS_Store

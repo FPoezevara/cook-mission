@@ -1,0 +1,30 @@
+name: Cook Mission
+version: "0.1.0"
+slug: cook_mission
+description: Compose les menus de la semaine et produit la liste de courses
+url: https://github.com/FPoezevara/cook-mission
+arch:
+  - amd64
+  - aarch64
+init: false
+ingress: true
+ingress_port: 8099
+panel_icon: mdi:silverware-fork-knife
+panel_title: Cook Mission
+homeassistant_api: true
+services:
+  - mqtt:need
+options:
+  cookeo_apikey: ""
+  todo_entity_id: todo.courses
+  marge_restes: 1.25
+  fenetre_non_repetition_jours: 28
+  cadence_par_source: 3.0
+  log_level: info
+schema:
+  cookeo_apikey: password?
+  todo_entity_id: str
+  marge_restes: float(1.0,2.0)
+  fenetre_non_repetition_jours: int(0,180)
+  cadence_par_source: float(0.3,60.0)
+  log_level: list(debug|info|warning|error)

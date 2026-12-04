@@ -1,0 +1,133 @@
+{
+  "version": 1,
+  "appareil": [
+    {
+      "slug": "cookeo",
+      "priorite": 1,
+      "mots_cles": [
+        "cookeo",
+        "multicuiseur",
+        "autocuiseur",
+        "cocotte-minute",
+        "cocotte minute",
+        "sous pression",
+        "mode dorer",
+        "cuisson rapide sous pression"
+      ],
+      "champs": [
+        "titre",
+        "etapes"
+      ]
+    },
+    {
+      "slug": "airfryer",
+      "priorite": 2,
+      "mots_cles": [
+        "airfryer",
+        "air fryer",
+        "friteuse a air",
+        "friteuse sans huile",
+        "a air chaud",
+        "ninja dual zone",
+        "ninja foodi"
+      ],
+      "champs": [
+        "titre",
+        "etapes"
+      ]
+    },
+    {
+      "slug": "four",
+      "priorite": 3,
+      "mots_cles": [
+        "prechauffer le four",
+        "au four",
+        "enfourner",
+        "thermostat",
+        "th. ",
+        "lechefrite",
+        "plat a gratin"
+      ],
+      "champs": [
+        "titre",
+        "etapes"
+      ]
+    },
+    {
+      "slug": "poele",
+      "priorite": 4,
+      "mots_cles": [
+        "poele",
+        "sauteuse",
+        "casserole",
+        "faire revenir",
+        "faire suer",
+        "a feu doux",
+        "a feu vif",
+        "faire chauffer l'huile"
+      ],
+      "champs": [
+        "etapes"
+      ]
+    }
+  ],
+  "feculent": [
+    {
+      "slug": "pates",
+      "ingredients": [
+        "pates"
+      ]
+    },
+    {
+      "slug": "riz",
+      "ingredients": [
+        "riz"
+      ]
+    },
+    {
+      "slug": "pomme_de_terre",
+      "ingredients": [
+        "pomme_de_terre"
+      ]
+    },
+    {
+      "slug": "legumineuse",
+      "ingredients": [
+        "lentille",
+        "pois_chiche",
+        "haricot_rouge"
+      ]
+    },
+    {
+      "slug": "cereale",
+      "ingredients": [
+        "semoule",
+        "quinoa",
+        "boulgour"
+      ]
+    },
+    {
+      "slug": "pain",
+      "ingredients": [
+        "pain"
+      ]
+    }
+  ],
+  "frit": {
+    "mots_cles": [
+      "frire",
+      "friture",
+      "bain d'huile",
+      "pane",
+      "panure"
+    ],
+    "appareils": [
+      "airfryer"
+    ]
+  },
+  "confiance": {
+    "titre": 0.9,
+    "etapes": 0.7,
+    "plancher": 0.5
+  }
+}

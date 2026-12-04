@@ -1,0 +1,20 @@
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+timeout = 60
+addopts = "-q"
+pythonpath = ["cook_mission"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 100
+# Plancher reel : la VM Linux de developpement est en Python 3.10, alors que l'image de
+# l'add-on est en 3.12. On cale sur le plancher, sinon ruff propose des constructions que la
+# suite de tests ne peut pas executer (par exemple datetime.UTC).
+target-version = "py310"
+# tools/ contient du code repris tel quel (voir docs/api-cookeo-seb.md). On ne le reformate pas :
+# le garder proche de l'original rend ses mises a jour amont lisibles.
+exclude = ["tools"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

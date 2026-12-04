@@ -28,14 +28,14 @@ tests sous `tests/`, outillage sous `tools/`.
 
 **Purpose**: squelette du dépôt d'add-ons et outillage de développement
 
-- [ ] T001 Créer `repository.yaml` à la racine (nom, url, maintainer) pour que le dépôt soit ajoutable comme dépôt d'add-ons HA
-- [ ] T002 Créer l'arborescence `cook_mission/app/`, `cook_mission/app/sources/`, `cook_mission/vocabulaire/`, `cook_mission/web/`, `homeassistant/packages/`, `tests/unit/`, `tests/contract/`, `tests/integration/`, `tests/fixtures/sources/`, `tests/fixtures/recettes/`
-- [ ] T003 Créer `cook_mission/requirements.txt` avec aiohttp, aiomqtt 2.x, aiosqlite, recipe-scrapers, pint
-- [ ] T004 [P] Créer `cook_mission/Dockerfile` sur l'image de base Home Assistant, installation des requirements, `USER` non root
-- [ ] T005 [P] Créer `cook_mission/CHANGELOG.md` avec l'entrée 0.1.0, affiché à l'installation de la mise à jour (exigence de la constitution, section Contraintes techniques)
-- [ ] T006 [P] Créer `pyproject.toml` à la racine avec la configuration pytest (`timeout`, `testpaths`) et ruff
-- [ ] T007 [P] Compléter `.gitignore` pour `cookeo_data/`, `data/`, `*.db`, `.env` (déjà posé, à vérifier)
-- [ ] T008 [P] Créer `README.md` à la racine : objet de l'add-on, installation, options, renvoi vers `specs/001-menus-semaine/`
+- [X] T001 Créer `repository.yaml` à la racine (nom, url, maintainer) pour que le dépôt soit ajoutable comme dépôt d'add-ons HA
+- [X] T002 Créer l'arborescence `cook_mission/app/`, `cook_mission/app/sources/`, `cook_mission/vocabulaire/`, `cook_mission/web/`, `homeassistant/packages/`, `tests/unit/`, `tests/contract/`, `tests/integration/`, `tests/fixtures/sources/`, `tests/fixtures/recettes/`
+- [X] T003 Créer `cook_mission/requirements.txt` avec aiohttp, aiomqtt 2.x, aiosqlite, recipe-scrapers, pint
+- [X] T004 [P] Créer `cook_mission/Dockerfile` sur l'image de base Home Assistant, installation des requirements, `USER` non root
+- [X] T005 [P] Créer `cook_mission/CHANGELOG.md` avec l'entrée 0.1.0, affiché à l'installation de la mise à jour (exigence de la constitution, section Contraintes techniques)
+- [X] T006 [P] Créer `pyproject.toml` à la racine avec la configuration pytest (`timeout`, `testpaths`) et ruff
+- [X] T007 [P] Compléter `.gitignore` pour `cookeo_data/`, `data/`, `*.db`, `.env` (déjà posé, à vérifier)
+- [X] T008 [P] Créer `README.md` à la racine : objet de l'add-on, installation, options, renvoi vers `specs/001-menus-semaine/`
 
 ---
 
@@ -45,22 +45,22 @@ tests sous `tests/`, outillage sous `tools/`.
 
 **⚠️ CRITICAL**: aucune user story ne démarre avant la fin de cette phase
 
-- [ ] T009 Créer `cook_mission/config.yaml` : slug `cook_mission`, `ingress: true`, `homeassistant_api: true`, `services: ["mqtt:need"]`, `map: ["addon_config:rw"]`, et les options `cookeo_apikey` (secret, jamais de valeur par défaut), `todo_entity_id`, `marge_restes`, `fenetre_non_repetition_jours`, `cadence_par_source`, `log_level`
-- [ ] T010 Créer `cook_mission/run.sh` : lecture des options par bashio, export en variables d'environnement, lancement de `app/main.py`
-- [ ] T011 Implémenter le schéma SQLite et les migrations dans `cook_mission/app/stockage.py` : les 14 tables de `data-model.md`, avec les contraintes de `Recette.etat`, `Recette.parts`, `Recette.appareil_confiance`, `Recette.appareil_secondaire`, `LigneIngredient.analyse_par`, `SerieRepas.etat`, `SerieRepas.nb_repas_demande`, `RepasPropose.etat`, `Refus.motif` et `Campagne.etat` telles que `data-model.md` les définit
-- [ ] T012 [P] Implémenter l'index unique partiel garantissant une seule `SerieRepas.etat = 'en_cours'` et une seule `Campagne.etat = 'en_cours'` par `Campagne.source_slug`, dans `cook_mission/app/stockage.py` (FR-023, data-model.md §8 et §13)
-- [ ] T013 [P] Implémenter la clé fonctionnelle unique de `LigneCourses` sur (`serie_id`, `ingredient_id`, `unite`) dans `cook_mission/app/stockage.py`, qui porte l'unicité exigée par SC-005 (data-model.md §11)
-- [ ] T014 Écrire les trois fichiers de vocabulaire initiaux `cook_mission/vocabulaire/unites.json`, `ingredients.json` et `regles_tags.json` au format de `contracts/vocabulaire.md`, avec les unités françaises courantes et les mots-clés d'appareil
-- [ ] T015 Implémenter le chargement et la validation bloquante du vocabulaire dans `cook_mission/app/ingredients.py` : unicité de `Unite.slug` et des abréviations, unicité de `IngredientCanonique.slug` et de `IngredientCanonique.cookeo_food_key`, `Unite.expression_pint` obligatoire si `Unite.dimension` vaut masse ou volume et interdite sinon, `IngredientCanonique.pas_achat` exigeant `unite_achat` (data-model.md §3 et §4)
-- [ ] T016 [P] Implémenter la résolution d'une formulation vers un ingrédient canonique dans `cook_mission/app/ingredients.py`, par normalisation sans accent ni casse et correspondance la plus longue d'abord (contracts/vocabulaire.md)
-- [ ] T017 [P] Implémenter le bus MQTT dans `cook_mission/app/bus.py` : connexion aiomqtt, sujet de disponibilité avec testament, publication de découverte retenue, `device` commun et `unique_id` préfixés (contracts/mqtt.md)
-- [ ] T018 [P] Implémenter le client du Core HA dans `cook_mission/app/ha.py` : appel d'action par `http://supervisor/core/api/services/<domaine>/<action>` avec le bearer `SUPERVISOR_TOKEN`, et lecture par le proxy WebSocket `ws://supervisor/core/websocket` avec `return_response` (research.md R6)
-- [ ] T019 [P] Implémenter le serveur web ingress dans `cook_mission/app/web.py` : application aiohttp, service des statiques de `cook_mission/web/`, prise en compte de `X-Ingress-Path`, format d'erreur unique `{erreur, message, details}` et codes 400, 404, 409, 422, 503 (contracts/http-api.md)
-- [ ] T020 [P] Implémenter la journalisation structurée et le niveau configurable dans `cook_mission/app/journal.py`
-- [ ] T021 Implémenter l'orchestration dans `cook_mission/app/main.py` : démarrage, chargement du vocabulaire avant tout le reste, ouverture de la base, connexion MQTT, démarrage du serveur web, boucle de fond, arrêt propre avec publication de `offline`
-- [ ] T022 [P] Créer le squelette de la web UI `cook_mission/web/index.html`, `app.js` et `style.css` : navigation entre les cinq écrans (état, stock, génération, préférences, consolidation), sans logique métier
-- [ ] T023 [P] Écrire le test de contrat du format de vocabulaire dans `tests/contract/test_vocabulaire.py` : un doublon d'abréviation, un doublon de `cookeo_food_key` et une `expression_pint` manquante doivent faire échouer le chargement
-- [ ] T024 [P] Écrire le test de contrat de la découverte MQTT dans `tests/contract/test_mqtt.py` : présence des sept entités de `contracts/mqtt.md`, du sujet de disponibilité et du `device` commun
+- [X] T009 Créer `cook_mission/config.yaml` : slug `cook_mission`, `ingress: true`, `homeassistant_api: true`, `services: ["mqtt:need"]`, `map: ["addon_config:rw"]`, et les options `cookeo_apikey` (secret, jamais de valeur par défaut), `todo_entity_id`, `marge_restes`, `fenetre_non_repetition_jours`, `cadence_par_source`, `log_level`
+- [X] T010 Créer `cook_mission/run.sh` : lecture des options par bashio, export en variables d'environnement, lancement de `app/main.py`
+- [X] T011 Implémenter le schéma SQLite et les migrations dans `cook_mission/app/stockage.py` : les 14 tables de `data-model.md`, avec les contraintes de `Recette.etat`, `Recette.parts`, `Recette.appareil_confiance`, `Recette.appareil_secondaire`, `LigneIngredient.analyse_par`, `SerieRepas.etat`, `SerieRepas.nb_repas_demande`, `RepasPropose.etat`, `Refus.motif` et `Campagne.etat` telles que `data-model.md` les définit
+- [X] T012 [P] Implémenter l'index unique partiel garantissant une seule `SerieRepas.etat = 'en_cours'` et une seule `Campagne.etat = 'en_cours'` par `Campagne.source_slug`, dans `cook_mission/app/stockage.py` (FR-023, data-model.md §8 et §13)
+- [X] T013 [P] Implémenter la clé fonctionnelle unique de `LigneCourses` sur (`serie_id`, `ingredient_id`, `unite`) dans `cook_mission/app/stockage.py`, qui porte l'unicité exigée par SC-005 (data-model.md §11)
+- [X] T014 Écrire les trois fichiers de vocabulaire initiaux `cook_mission/vocabulaire/unites.json`, `ingredients.json` et `regles_tags.json` au format de `contracts/vocabulaire.md`, avec les unités françaises courantes et les mots-clés d'appareil
+- [X] T015 Implémenter le chargement et la validation bloquante du vocabulaire dans `cook_mission/app/ingredients.py` : unicité de `Unite.slug` et des abréviations, unicité de `IngredientCanonique.slug` et de `IngredientCanonique.cookeo_food_key`, `Unite.expression_pint` obligatoire si `Unite.dimension` vaut masse ou volume et interdite sinon, `IngredientCanonique.pas_achat` exigeant `unite_achat` (data-model.md §3 et §4)
+- [X] T016 [P] Implémenter la résolution d'une formulation vers un ingrédient canonique dans `cook_mission/app/ingredients.py`, par normalisation sans accent ni casse et correspondance la plus longue d'abord (contracts/vocabulaire.md)
+- [X] T017 [P] Implémenter le bus MQTT dans `cook_mission/app/bus.py` : connexion aiomqtt, sujet de disponibilité avec testament, publication de découverte retenue, `device` commun et `unique_id` préfixés (contracts/mqtt.md)
+- [X] T018 [P] Implémenter le client du Core HA dans `cook_mission/app/ha.py` : appel d'action par `http://supervisor/core/api/services/<domaine>/<action>` avec le bearer `SUPERVISOR_TOKEN`, et lecture par le proxy WebSocket `ws://supervisor/core/websocket` avec `return_response` (research.md R6)
+- [X] T019 [P] Implémenter le serveur web ingress dans `cook_mission/app/web.py` : application aiohttp, service des statiques de `cook_mission/web/`, prise en compte de `X-Ingress-Path`, format d'erreur unique `{erreur, message, details}` et codes 400, 404, 409, 422, 503 (contracts/http-api.md)
+- [X] T020 [P] Implémenter la journalisation structurée et le niveau configurable dans `cook_mission/app/journal.py`
+- [X] T021 Implémenter l'orchestration dans `cook_mission/app/main.py` : démarrage, chargement du vocabulaire avant tout le reste, ouverture de la base, connexion MQTT, démarrage du serveur web, boucle de fond, arrêt propre avec publication de `offline`
+- [X] T022 [P] Créer le squelette de la web UI `cook_mission/web/index.html`, `app.js` et `style.css` : navigation entre les cinq écrans (état, stock, génération, préférences, consolidation), sans logique métier
+- [X] T023 [P] Écrire le test de contrat du format de vocabulaire dans `tests/contract/test_vocabulaire.py` : un doublon d'abréviation, un doublon de `cookeo_food_key` et une `expression_pint` manquante doivent faire échouer le chargement
+- [X] T024 [P] Écrire le test de contrat de la découverte MQTT dans `tests/contract/test_mqtt.py` : présence des sept entités de `contracts/mqtt.md`, du sujet de disponibilité et du `device` commun
 
 **Checkpoint**: socle prêt, les user stories peuvent démarrer
 

@@ -1,0 +1,5 @@
+aiohttp==3.11.*
+aiomqtt==2.*
+aiosqlite==0.21.*
+recipe-scrapers==15.*
+Pint==0.24.*
