@@ -20,12 +20,14 @@ dans le dépôt, si bien que la charge manuelle décroît à mesure que le vocab
 
 ## Technical Context
 
-**Language/Version**: Python 3.12 dans l'image de base Home Assistant, mais le code reste
+**Language/Version**: Python 3.14 dans l'image de base `ghcr.io/home-assistant/base-python`, mais le code reste
 compatible 3.10, plancher de la VM Linux de developpement ou tourne la suite de tests ; ruff est
 cale sur py310 pour cette raison. JavaScript sans framework pour la web UI.
 
 **Primary Dependencies**: `aiohttp` (client HTTP et serveur ingress), `aiomqtt` 2.x (découverte
-MQTT), `aiosqlite` (stockage), `recipe-scrapers` (extraction, MIT), `pint` (conversion d'unités)
+MQTT), `aiosqlite` (stockage), `recipe-scrapers` (extraction, MIT), `pint` (conversion
+d'unités). Versions déclarées en planchers et non en épingles : l'image de base suit une
+version récente de Python, et une épingle sans roue binaire pour elle casse la construction.
 
 **Storage**: SQLite dans `/data/cook-mission.db` pour les recettes, l'historique et les séries.
 Vocabulaire d'ingrédients, table d'unités et règles de tags versionnés en JSON dans le dépôt,

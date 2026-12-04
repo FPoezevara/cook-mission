@@ -20,6 +20,11 @@ implementee.
 - `cookeo_apikey` : voir `docs/api-cookeo-seb.md`. Jamais stockee dans le depot.
 - `todo_entity_id` : la liste de courses cible, par exemple `todo.courses`.
 
+### Construction
+
+Image de base `ghcr.io/home-assistant/base-python:3.14-alpine3.24`, avec un `FROM` fixe : depuis
+Supervisor 2026.04.0 la variable `BUILD_FROM` n'est plus fournie par le Superviseur.
+
 ### Prerequis
 
 Mosquitto en service et integration MQTT configuree. Une liste de courses existante.
