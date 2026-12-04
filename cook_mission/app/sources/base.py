@@ -18,12 +18,13 @@ from typing import Any, Protocol
 from urllib.parse import urljoin, urlparse
 
 from ..journal import logger
+from ..version import VERSION
 
 _log = logger("sources")
 
 #: Identifie l'add-on et son depot. C'est l'exigence du principe IV, et c'est aussi ce qui passe le
 #: filtrage Cloudflare de la plateforme SEB (research.md R2).
-def agent_utilisateur(version: str = "0.2.0") -> str:
+def agent_utilisateur(version: str = VERSION) -> str:
     return f"CookMission/{version} (+https://github.com/FPoezevara/cook-mission)"
 
 
@@ -77,7 +78,7 @@ class EtatSource:
 class Transport:
     """Enveloppe les requetes d'une campagne : cadence par source, robots.txt, coupe-circuit."""
 
-    def __init__(self, executeur: Executeur, version: str = "0.2.0",
+    def __init__(self, executeur: Executeur, version: str = VERSION,
                  cadences: dict[str, float] | None = None,
                  cadence_defaut: float = CADENCE_DEFAUT,
                  horloge: Callable[[], float] = time.monotonic,

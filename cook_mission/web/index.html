@@ -89,8 +89,23 @@
     </div>
     <aside id="fiche" hidden></aside>
   </section>
-  <section id="ecran-generation" class="ecran" hidden><h2>G&eacute;n&eacute;ration</h2>
-    <p class="discret">La composition de s&eacute;ries arrive avec US2.</p></section>
+  <section id="ecran-generation" class="ecran" hidden>
+    <h2>G&eacute;n&eacute;ration</h2>
+    <p id="avis-serie" class="avis" hidden></p>
+    <div class="barre">
+      <label for="nb-repas">Repas &agrave; g&eacute;n&eacute;rer</label>
+      <input id="nb-repas" type="number" value="7" min="1" max="14">
+      <button id="generer">G&eacute;n&eacute;rer</button>
+    </div>
+    <h3>Convives</h3>
+    <div id="convives" class="barre"></div>
+    <div id="serie" hidden>
+      <h3>Proposition</h3>
+      <p id="resume-serie" class="discret"></p>
+      <ul id="repas" class="stock"></ul>
+      <p id="relachements" class="discret"></p>
+    </div>
+  </section>
   <section id="ecran-preferences" class="ecran" hidden><h2>Pr&eacute;f&eacute;rences</h2>
     <p class="discret">Les go&ucirc;ts par convive arrivent avec US4.</p></section>
   <section id="ecran-consolidation" class="ecran" hidden><h2>Consolidation</h2>

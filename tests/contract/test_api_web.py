@@ -123,3 +123,19 @@ async def test_exception_inattendue_rend_500_au_format():
     finally:
         await coureur.cleanup()
     assert corps["erreur"] == "erreur_interne" and corps["message"] == "boum"
+
+
+# --- accord de version (T052, la mise a jour du Superviseur en depend) ---
+
+def test_la_version_du_code_et_celle_de_config_yaml_concordent():
+    """Un `config.yaml` en retard et le Superviseur ne propose aucune mise a jour."""
+    from app.version import VERSION
+    config = (RACINE / "cook_mission" / "config.yaml").read_text(encoding="utf-8")
+    assert f'version: "{VERSION}"' in config, (
+        f"config.yaml ne declare pas la version {VERSION}")
+
+
+def test_le_changelog_documente_la_version_en_cours():
+    from app.version import VERSION
+    journal = (RACINE / "CHANGELOG.md").read_text(encoding="utf-8")
+    assert f"## {VERSION}" in journal

@@ -10,6 +10,7 @@ import asyncio
 import contextlib
 import json
 import os
+import secrets
 from pathlib import Path
 from typing import Any
 
@@ -17,7 +18,8 @@ from aiohttp import web
 
 from . import bus as bus_mod
 from . import campagnes as campagnes_mod
-from . import extraction, stockage
+from . import extraction, generateur, stockage
+from . import series as series_mod
 from .journal import logger
 
 _log = logger("web")
@@ -339,6 +341,209 @@ async def _importer(request: web.Request) -> web.Response:
 
 
 # ---------------------------------------------------------------------------
+# Generation d'une serie (T051, T052, T054)
+# ---------------------------------------------------------------------------
+
+#: Bornes du contrat. Elles sont aussi en CHECK dans le schema : la route refuse avant d'ecrire,
+#: la base refuserait de toute facon.
+NB_REPAS_MIN, NB_REPAS_MAX = 1, 14
+MARGE_MIN, MARGE_MAX = 1.0, 2.0
+
+
+def etat_serie(contexte: dict[str, Any]) -> dict[str, Any] | None:
+    courante = contexte.get("serie")
+    if not courante:
+        return None
+    return {"id": courante["id"], "etat": "en_cours",
+            "nb_repas_demande": courante["nb_repas"], "convives": courante["convives"]}
+
+
+def _reel(valeur: Any, nom: str, mini: float, maxi: float, defaut: float) -> float:
+    if valeur is None:
+        return defaut
+    if isinstance(valeur, bool) or not isinstance(valeur, (int, float)):
+        raise ErreurMetier("requete_invalide", f"{nom} doit etre un nombre", 400,
+                           {"recu": valeur})
+    if not mini <= float(valeur) <= maxi:
+        raise ErreurMetier("requete_invalide", f"{nom} attendu entre {mini} et {maxi}", 400,
+                           {"recu": valeur})
+    return float(valeur)
+
+
+async def _derouler_serie(contexte: dict[str, Any]) -> None:
+    """Corps de la tache de generation. La serie finit toujours `proposee`, meme partielle."""
+    courante = contexte["serie"]
+    base, bus = contexte["base"], contexte.get("bus")
+    try:
+        reglages = await generateur.reglages_depuis_base(
+            base, courante["nb_repas"], courante["convives"],
+            int((contexte.get("reglages") or {}).get("fenetre_non_repetition_jours", 28)))
+        candidats = await generateur.candidats_depuis_base(base, reglages)
+        resultat = generateur.composer(candidats, reglages, courante["graine"])
+        await series_mod.enregistrer_proposition(base, courante["id"], resultat)
+        courante["resultat"] = resultat
+        if bus is not None:
+            vue = await series_mod.lire(base, courante["id"], resultat.motif)
+            await bus.publier_etat("serie", "proposee", bus_mod.attributs_serie(vue))
+            await bus.publier_evenement("serie_proposee", id=courante["id"],
+                                        repas=len(resultat.repas),
+                                        complete=resultat.complete,
+                                        relachements=[r["contrainte"]
+                                                      for r in resultat.relachements])
+    except Exception:
+        _log.exception("Generation de la serie %s en echec", courante["id"])
+        with contextlib.suppress(Exception):
+            await series_mod.abandonner_en_cours(base)
+    finally:
+        contexte["motifs_series"][courante["id"]] = (
+            courante.get("resultat").motif if courante.get("resultat") else "echec")
+        contexte["serie"] = None
+
+
+async def lancer_serie(contexte: dict[str, Any], nb_repas: Any, convives: Any = None,
+                       graine: Any = None, marge_restes: Any = None) -> dict[str, Any]:
+    """Valide, cree et lance une generation en tache de fond. Partage avec les commandes MQTT."""
+    if contexte.get("serie") or await series_mod.en_cours(contexte["base"]):
+        courante = etat_serie(contexte) or await series_mod.en_cours(contexte["base"])
+        raise ErreurMetier("serie_en_cours", "une generation est deja en cours", 409,
+                           {"id": courante.get("id")})
+    if contexte.get("campagne"):
+        raise ErreurMetier("campagne_en_cours",
+                           "une campagne de collecte tourne, le stock bouge encore", 409,
+                           {"id": contexte["campagne"]["id"]})
+
+    nb_repas = _entier(nb_repas, "nb_repas", NB_REPAS_MIN, NB_REPAS_MAX)
+    marge = _reel(marge_restes, "marge_restes", MARGE_MIN, MARGE_MAX,
+                  float((contexte.get("reglages") or {}).get("marge_restes", 1.25)))
+    if convives is None:
+        convives = await series_mod.convives_actifs(contexte["base"])
+    if not isinstance(convives, list) or not convives:
+        raise ErreurMetier("requete_invalide", "au moins un convive est requis", 400)
+    inconnus = await series_mod.convives_inconnus(contexte["base"], convives)
+    if inconnus:
+        raise ErreurMetier("convive_inconnu",
+                           "convives inconnus ou inactifs : " + ", ".join(inconnus), 400,
+                           {"inconnus": inconnus})
+    if graine is None:
+        graine = secrets.randbelow(1_000_000)
+    graine = _entier(graine, "graine", 0, 2 ** 31 - 1)
+
+    serie_id = await series_mod.ouvrir(contexte["base"], nb_repas, convives, graine, marge)
+    contexte["serie"] = {"id": serie_id, "nb_repas": nb_repas, "convives": list(convives),
+                         "graine": graine, "marge_restes": marge, "resultat": None}
+    contexte["serie"]["tache"] = asyncio.create_task(
+        _derouler_serie(contexte), name=f"serie-{serie_id}")
+    _log.info("Serie %s lancee : %d repas, convives %s, graine %d",
+              serie_id, nb_repas, ", ".join(convives), graine)
+    return {"id": serie_id, "etat": "en_cours", "graine": graine,
+            "nb_repas_demande": nb_repas, "convives": list(convives)}
+
+
+async def _poster_serie(request: web.Request) -> web.Response:
+    corps = await _corps(request)
+    vue = await lancer_serie(request.app[CONTEXTE], corps.get("nb_repas"),
+                             corps.get("convives"), corps.get("graine"),
+                             corps.get("marge_restes"))
+    return web.json_response(vue, status=202)
+
+
+async def _lire_serie(request: web.Request) -> web.Response:
+    contexte = request.app[CONTEXTE]
+    identifiant = request.match_info["id"]
+    vue = await series_mod.lire(contexte["base"], identifiant,
+                                contexte["motifs_series"].get(identifiant))
+    if vue is None:
+        raise ErreurMetier("introuvable", f"serie {identifiant} inconnue", 404)
+    return web.json_response(vue)
+
+
+async def _refuser_repas(request: web.Request) -> web.Response:
+    contexte = request.app[CONTEXTE]
+    corps = await _corps(request)
+    identifiant = request.match_info["id"]
+    # Un rang hors serie est une ressource absente, pas une requete malformee : le client ne
+    # poste que des rangs qu'on lui a donnes. Seul un rang non numerique ou nul est un 400.
+    rang = _entier(request.match_info["rang"], "rang", 1, 10 ** 6)
+
+    motif = corps.get("motif")
+    if motif not in series_mod.MOTIFS_REFUS:
+        raise ErreurMetier("requete_invalide", f"motif de refus inconnu : {motif!r}", 400,
+                           {"admis": list(series_mod.MOTIFS_REFUS)})
+    ingredient_id = (corps.get("ingredient_id") or "").strip() or None
+    if motif == "ingredient" and not ingredient_id:
+        raise ErreurMetier("requete_invalide",
+                           "le motif 'ingredient' exige un ingredient_id", 400)
+    if ingredient_id and ingredient_id not in contexte["vocabulaire"].ingredients:
+        raise ErreurMetier("requete_invalide", f"ingredient inconnu : {ingredient_id}", 400,
+                           {"ingredient_id": ingredient_id})
+
+    serie = await series_mod.lire(contexte["base"], identifiant)
+    if serie is None:
+        raise ErreurMetier("introuvable", f"serie {identifiant} inconnue", 404)
+    if serie["etat"] != "proposee":
+        raise ErreurMetier("etat_invalide",
+                           f"une serie {serie['etat']} ne se refuse pas", 409,
+                           {"etat": serie["etat"]})
+
+    reglages = await generateur.reglages_depuis_base(
+        contexte["base"], serie["nb_repas_demande"], serie["convives"],
+        int((contexte.get("reglages") or {}).get("fenetre_non_repetition_jours", 28)))
+    candidats = await generateur.candidats_depuis_base(contexte["base"], reglages)
+    try:
+        repas = await series_mod.refuser(
+            contexte["base"], identifiant, rang, motif, ingredient_id,
+            (corps.get("convive_slug") or "").strip() or None, reglages, candidats)
+    except LookupError as e:
+        raise ErreurMetier("introuvable", str(e), 404) from e
+    except series_mod.RefusImpossible as e:
+        raise ErreurMetier("aucun_remplacant", str(e), 422) from e
+
+    return web.json_response({
+        "repas": repas,
+        "preference_proposee": series_mod.preference_proposee(
+            motif, ingredient_id, (corps.get("convive_slug") or "").strip() or None),
+    })
+
+
+async def _lister_convives(request: web.Request) -> web.Response:
+    """Convives et leurs preferences. L'ecran Generation en a besoin des maintenant ; le PUT des
+    preferences arrive avec les reglages (T072)."""
+    contexte = request.app[CONTEXTE]
+    async with contexte["base"].execute(
+        "SELECT slug, libelle, person_entity, actif FROM convive ORDER BY slug") as cur:
+        convives = [dict(ligne) async for ligne in cur]
+    par_slug = {convive["slug"]: {**convive, "aime": [], "exclut": []}
+                for convive in convives}
+    async with contexte["base"].execute(
+        "SELECT convive_slug, ingredient_id, sens FROM preference_convive"
+        " ORDER BY ingredient_id") as cur:
+        async for slug, ingredient_id, sens in cur:
+            if slug in par_slug:
+                par_slug[slug]["aime" if sens == "aime" else "exclut"].append(ingredient_id)
+    return web.json_response(list(par_slug.values()))
+
+
+async def _confirmer_preference(request: web.Request) -> web.Response:
+    contexte = request.app[CONTEXTE]
+    corps = await _corps(request)
+    convive = (corps.get("convive_slug") or "").strip()
+    ingredient = (corps.get("ingredient_id") or "").strip()
+    sens = (corps.get("sens") or "").strip()
+    if sens not in stockage.SENS_PREFERENCE:
+        raise ErreurMetier("requete_invalide", f"sens inconnu : {sens!r}", 400,
+                           {"admis": list(stockage.SENS_PREFERENCE)})
+    if ingredient not in contexte["vocabulaire"].ingredients:
+        raise ErreurMetier("requete_invalide", f"ingredient inconnu : {ingredient}", 400,
+                           {"rejetes": [ingredient]})
+    if await series_mod.convives_inconnus(contexte["base"], [convive]):
+        raise ErreurMetier("requete_invalide", f"convive inconnu ou inactif : {convive}", 400,
+                           {"rejetes": [convive]})
+    await series_mod.confirmer_preference(contexte["base"], convive, ingredient, sens)
+    return web.json_response({"convive_slug": convive, "ingredient_id": ingredient,
+                              "sens": sens, "origine": "refus_motive"})
+
+
+# ---------------------------------------------------------------------------
 # Stock (T038)
 # ---------------------------------------------------------------------------
 
@@ -427,7 +632,7 @@ async def _etat(request: web.Request) -> web.Response:
         "seuil_non_repetition": seuil,
         "alerte_stock": compteurs["eligibles"] < seuil,
         "campagne_en_cours": campagne,
-        "serie_en_cours": dict(serie) if serie else None,
+        "serie_en_cours": etat_serie(contexte) or (dict(serie) if serie else None),
         "lignes_en_attente": compteurs["lignes_en_attente"],
         "categories_en_attente": compteurs["categories_en_attente"],
         "sources": _etat_sources(contexte),
@@ -438,6 +643,11 @@ async def _etat(request: web.Request) -> web.Response:
 
 
 def construire(contexte: dict[str, Any]) -> web.Application:
+    # Les motifs de serie sont en memoire : `stock_insuffisant` qualifie une generation, pas la
+    # serie elle-meme, qui reste `proposee` au modele. Un redemarrage les perd, et c'est sans
+    # consequence : la serie et ses repas, eux, sont en base.
+    contexte.setdefault("motifs_series", {})
+    contexte.setdefault("serie", None)
     app = web.Application(middlewares=[middleware_erreurs])
     app[CONTEXTE] = contexte
     app.router.add_get("/api/sante", _sante)
@@ -449,6 +659,11 @@ def construire(contexte: dict[str, Any]) -> web.Application:
     app.router.add_get("/api/recettes", _lister_recettes)
     app.router.add_get("/api/recettes/{id}", _lire_recette)
     app.router.add_post("/api/recettes/{id}/ecarter", _ecarter_recette)
+    app.router.add_get("/api/convives", _lister_convives)
+    app.router.add_post("/api/series", _poster_serie)
+    app.router.add_get("/api/series/{id}", _lire_serie)
+    app.router.add_post("/api/series/{id}/repas/{rang}/refus", _refuser_repas)
+    app.router.add_post("/api/series/{id}/preferences/confirmer", _confirmer_preference)
     # L'attrape-tout d'API precede le service statique : l'ordre d'enregistrement decide.
     app.router.add_route("*", "/api/{reste:.*}", _api_introuvable)
     app.router.add_get("/", _index)

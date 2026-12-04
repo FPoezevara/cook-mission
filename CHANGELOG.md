@@ -1,5 +1,32 @@
 # Journal des versions
 
+## 0.3.0
+
+Génération de séries de repas.
+
+- Générateur sous contraintes : recherche gloutonne avec retour arrière et redémarrages à graine
+  fixée, donc une série est reproductible. Contraintes dures en filtre (exclusions des convives,
+  type de plat éligible, fenêtre de non-répétition, pas deux fois le même appareil ni la même
+  protéine d'affilée), contraintes souples par score (parts cibles des appareils, plafonds
+  d'équilibre, ingrédients aimés).
+- Relâchement par niveaux dans l'ordre contractuel : fenêtre de non-répétition, puis plafonds
+  d'équilibre, puis règles de succession. Les exclusions ne sont jamais relâchées, et seuls les
+  relâchements qui ont servi sont déclarés.
+- Routes `POST /api/series`, `GET /api/series/{id}`, `POST /api/series/{id}/repas/{rang}/refus`,
+  `POST /api/series/{id}/preferences/confirmer`, `GET /api/convives`.
+- Refus par repas avec motif ; le remplaçant répond au motif invoqué et tient face à ses deux
+  voisins. Un refus d'ingrédient propose une exclusion pour le convive concerné, et seule la
+  confirmation l'écrit.
+- Écran Génération : choix du nombre de repas et des convives, proposition avec appareil,
+  protéine et durée, refus motivé par repas, relâchements affichés.
+- Capteur `sensor.cook_mission_serie` avec ses attributs, et commande MQTT `generer`.
+- Convive « Le foyer » semé à la première installation, sans quoi aucune génération n'était
+  possible avant d'avoir déclaré des personnes.
+- Le tag `frit` porte sur l'aliment et non sur l'appareil : une friteuse à air n'est pas une
+  friture, et le plafond de fritures entrait en collision avec sa part cible.
+- Correction de l'analyseur d'ingrédients : « 1 bouillon cube » perdait son ingrédient, le mot
+  « cube » étant lu comme unité.
+
 ## 0.2.0
 
 Amorçage du stock de recettes, de bout en bout.

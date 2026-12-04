@@ -25,6 +25,9 @@ PREFIXES_SERVIS = {
     "/api/campagnes/": "/api/campagnes/{id}",
     "/api/recettes": "/api/recettes",
     "/api/recettes/": "/api/recettes/{id}",
+    "/api/convives": "/api/convives",
+    "/api/series": "/api/series",
+    "/api/series/": "/api/series/{id}",
 }
 
 

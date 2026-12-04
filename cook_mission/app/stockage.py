@@ -42,6 +42,11 @@ TYPES_PLAT_ELIGIBLES = ("plat", "accompagnement")
 SENS_PREFERENCE = ("aime", "exclut")
 ORIGINES_PREFERENCE = ("saisie", "refus_motive")
 
+#: Convive par defaut. Sans au moins un convive, `POST /api/series` refuse toute generation :
+#: l'add-on serait inutilisable a l'installation. Le foyer vaut pour tout le monde tant que
+#: Francis n'a pas declare les personnes (US4), et il ne presume aucun prenom.
+CONVIVE_DEFAUT = ("foyer", "Le foyer")
+
 APPAREILS_DEFAUT = [
     ("cookeo", "Cookeo", 0.40, 1),
     ("airfryer", "Airfryer", 0.30, 1),
@@ -341,6 +346,7 @@ async def migrer(cx: aiosqlite.Connection) -> int:
     for instruction in DDL:
         await cx.execute(instruction)
     await _semer_appareils(cx)
+    await _semer_convive(cx)
     await cx.execute(f"PRAGMA user_version = {VERSION_SCHEMA:d}")
     await cx.commit()
     if version != VERSION_SCHEMA:
@@ -356,6 +362,15 @@ async def _semer_appareils(cx: aiosqlite.Connection) -> None:
         "INSERT INTO appareil (slug, libelle, part_cible, actif) VALUES (?, ?, ?, ?)",
         APPAREILS_DEFAUT)
     _log.info("Appareils par defaut semes : %d", len(APPAREILS_DEFAUT))
+
+
+async def _semer_convive(cx: aiosqlite.Connection) -> None:
+    async with cx.execute("SELECT count(*) FROM convive") as cur:
+        if (await cur.fetchone())[0]:
+            return
+    await cx.execute("INSERT INTO convive (slug, libelle, actif) VALUES (?, ?, 1)",
+                     CONVIVE_DEFAUT)
+    _log.info("Convive par defaut seme : %s", CONVIVE_DEFAUT[0])
 
 
 async def somme_parts_cibles(cx: aiosqlite.Connection) -> float:

@@ -89,3 +89,8 @@ ul.ingredients li { padding: 0.35rem 0; border-bottom: 1px solid var(--trait); }
 ul.ingredients li.manquante { color: var(--accent); }
 ol.etapes { margin: 0; padding-left: 1.2rem; font-size: 0.93rem; color: var(--discret); }
 ol.etapes li { padding: 0.2rem 0; }
+
+.repas { padding: 0.7rem 0; }
+.repas .titre { display: block; font-weight: 600; font-size: 0.95rem; }
+.repas .barre { margin: 0.4rem 0 0; }
+.repas select { max-width: 11rem; }

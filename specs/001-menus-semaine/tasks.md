@@ -115,7 +115,7 @@ et vérifier que les remplaçants respectent toutes les contraintes et tiennent 
 - [x] T043 [P] [US2] Écrire les fixtures de recettes dans `tests/fixtures/recettes/` : une trentaine de recettes écrites à la main, couvrant tous les appareils et toutes les protéines
 - [x] T044 [P] [US2] Écrire le test unitaire du générateur dans `tests/unit/test_generateur.py` : à `SerieRepas.graine` fixée la série est reproductible, les exclusions sont des contraintes dures, et l'ordre de relâchement est respecté (data-model.md §8, research.md R9)
 - [x] T045 [P] [US2] Écrire le test unitaire des contraintes dans `tests/unit/test_contraintes.py` : cibles d'appareil, interdiction de deux `RepasPropose.etat = 'retenu'` consécutifs sur le même `Recette.appareil`, unicité d'une recette par série, plafonds d'équilibre et seuil d'application à cinq repas (data-model.md §9)
-- [ ] T046 [P] [US2] Écrire le test de contrat des routes de série dans `tests/contract/test_api_series.py` : bornes 1 à 14 de `SerieRepas.nb_repas_demande`, 409 si une série est en cours, motifs admis de `Refus.motif`, et non-écriture de la préférence avant confirmation
+- [x] T046 [P] [US2] Écrire le test de contrat des routes de série dans `tests/contract/test_api_series.py` : bornes 1 à 14 de `SerieRepas.nb_repas_demande`, 409 si une série est en cours, motifs admis de `Refus.motif`, et non-écriture de la préférence avant confirmation
 
 ### Implementation for User Story 2
 
@@ -123,14 +123,14 @@ et vérifier que les remplaçants respectent toutes les contraintes et tiennent 
 - [x] T048 [US2] Implémenter la recherche gloutonne avec retour arrière et redémarrages à graine fixée dans `cook_mission/app/generateur.py` (research.md R9)
 - [x] T049 [US2] Implémenter le score des contraintes souples dans `cook_mission/app/generateur.py` : atteinte des `Appareil.part_cible`, plafonds d'équilibre, et bonus pour `PreferenceConvive.sens = 'aime'`
 - [x] T050 [US2] Implémenter l'ordre de relâchement stable dans `cook_mission/app/generateur.py` : fenêtre de non-répétition, puis plafonds d'équilibre, puis quotas d'appareil, jamais les exclusions, avec alimentation de `SerieRepas.relachements` (FR-021, contracts/http-api.md)
-- [ ] T051 [US2] Implémenter l'exécution en tâche de fond d'une génération dans `cook_mission/app/main.py` : `SerieRepas.etat` passant de `en_cours` à `proposee`, résultat conservé si l'écran est quitté, et refus de lancement concurrent (FR-022, FR-023)
-- [ ] T052 [US2] Implémenter `POST /api/series` et `GET /api/series/{id}` dans `cook_mission/app/web.py` : validation de `SerieRepas.nb_repas_demande` entre 1 et 14, de `SerieRepas.marge_restes` entre 1,0 et 2,0, convives non vides et tous `Convive.actif = 1`, tirage et restitution de `SerieRepas.graine` (data-model.md §8)
+- [x] T051 [US2] Implémenter l'exécution en tâche de fond d'une génération (faite dans `cook_mission/app/web.py` et `cook_mission/app/series.py`, par symétrie avec les campagnes, et non dans `main.py`) : `SerieRepas.etat` passant de `en_cours` à `proposee`, résultat conservé si l'écran est quitté, et refus de lancement concurrent (FR-022, FR-023)
+- [x] T052 [US2] Implémenter `POST /api/series` et `GET /api/series/{id}` dans `cook_mission/app/web.py` : validation de `SerieRepas.nb_repas_demande` entre 1 et 14, de `SerieRepas.marge_restes` entre 1,0 et 2,0, convives non vides et tous `Convive.actif = 1`, tirage et restitution de `SerieRepas.graine` (data-model.md §8)
 - [x] T053 [US2] Implémenter le remplacement sur refus dans `cook_mission/app/generateur.py` : écriture de `Refus.motif` et de `Refus.ingredient_id` obligatoire pour le motif ingrédient, choix d'un remplaçant tenant compte du motif, et chaînage par `RepasPropose.remplace_id` (data-model.md §9 et §10)
-- [ ] T054 [US2] Implémenter `POST /api/series/{id}/repas/{rang}/refus` et `POST /api/series/{id}/preferences/confirmer` dans `cook_mission/app/web.py` : la première route renvoie `preference_proposee` sans rien écrire, la seconde est la seule à écrire une `PreferenceConvive.origine = 'refus_motive'` (FR-026, data-model.md §6)
-- [ ] T055 [P] [US2] Publier `sensor.cook_mission_serie` et les événements `serie_proposee` et `commande_refusee` dans `cook_mission/app/bus.py` (contracts/mqtt.md)
-- [ ] T056 [P] [US2] Implémenter les commandes MQTT `generer` et `prechauffer` dans `cook_mission/app/bus.py`, avec refus publié sur `cook_mission/evenement` si une série ou une campagne tourne
-- [ ] T057 [US2] Implémenter l'écran Génération dans `cook_mission/web/app.js` : choix du nombre de repas et des convives, progression, liste des propositions, refus par repas avec choix du motif, affichage des relâchements déclarés
-- [ ] T058 [P] [US2] Écrire le test d'intégration de bout en bout de la génération dans `tests/integration/test_generation.py` : fixtures, graine fixée, réseau coupé, série complète puis deux refus motivés
+- [x] T054 [US2] Implémenter `POST /api/series/{id}/repas/{rang}/refus` et `POST /api/series/{id}/preferences/confirmer` dans `cook_mission/app/web.py` : la première route renvoie `preference_proposee` sans rien écrire, la seconde est la seule à écrire une `PreferenceConvive.origine = 'refus_motive'` (FR-026, data-model.md §6)
+- [x] T055 [P] [US2] Publier `sensor.cook_mission_serie` et les événements `serie_proposee` et `commande_refusee` dans `cook_mission/app/bus.py` (contracts/mqtt.md)
+- [x] T056 [P] [US2] Implémenter les commandes MQTT `generer` et `prechauffer` dans `cook_mission/app/bus.py`, avec refus publié sur `cook_mission/evenement` si une série ou une campagne tourne
+- [x] T057 [US2] Implémenter l'écran Génération dans `cook_mission/web/app.js` : choix du nombre de repas et des convives, progression, liste des propositions, refus par repas avec choix du motif, affichage des relâchements déclarés
+- [x] T058 [P] [US2] Écrire le test d'intégration de bout en bout de la génération dans `tests/integration/test_generation.py` : fixtures, graine fixée, réseau coupé, série complète puis deux refus motivés
 
 **Checkpoint**: US1 et US2 fonctionnent indépendamment
 

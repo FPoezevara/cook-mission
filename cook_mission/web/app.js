@@ -70,6 +70,7 @@
     });
     if (nom === "etat") { rafraichirEtat(); }
     if (nom === "stock") { chargerStock(); }
+    if (nom === "generation") { chargerConvives(); }
   }
 
   document.querySelectorAll("#onglets button").forEach(function (b) {
@@ -289,6 +290,151 @@
           .catch(function (err) { window.alert(err.message); });
       });
     }).catch(function (err) { window.alert(err.message); });
+  }
+
+  // --- ecran Generation ---
+
+  const MOTIFS = {
+    pas_envie: "Pas envie",
+    deja_vu: "Déjà vu récemment",
+    duree: "Trop long",
+    appareil: "Pas cet appareil",
+    ingredient: "Un ingrédient"
+  };
+  let serieCourante = null;
+  let minuteurSerie = null;
+
+  function chargerConvives() {
+    return api("/api/convives").then(function (liste) {
+      el("convives").innerHTML = liste.filter(function (c) { return c.actif; })
+        .map(function (c) {
+          return "<label class=\"case\"><input type=\"checkbox\" value=\"" + texte(c.slug) +
+            "\" checked> " + texte(c.libelle) + "</label>";
+        }).join("");
+    }).catch(function (err) {
+      message("avis-serie", "Convives indisponibles : " + err.message, "erreur");
+    });
+  }
+
+  function convivesChoisis() {
+    return Array.prototype.slice
+      .call(el("convives").querySelectorAll("input:checked"))
+      .map(function (c) { return c.value; });
+  }
+
+  function lignesRepas(serie) {
+    const retenus = serie.repas.filter(function (r) { return r.etat === "retenu"; });
+    return retenus.map(function (repas) {
+      const r = repas.recette;
+      const duree = r.duree_min ? r.duree_min + " min" : "durée inconnue";
+      const options = Object.keys(MOTIFS).map(function (motif) {
+        return "<option value=\"" + motif + "\">" + texte(MOTIFS[motif]) + "</option>";
+      }).join("");
+      return "<li><div class=\"repas\">" +
+        "<span class=\"titre\">" + repas.rang + ". " + texte(r.titre) + "</span>" +
+        "<span class=\"tags\">" + etiquettes(r) +
+        "<span class=\"tag\">" + texte(duree) + "</span></span>" +
+        "<div class=\"barre\"><select data-rang=\"" + repas.rang + "\">" + options +
+        "</select><button class=\"secondaire\" data-refus=\"" + repas.rang +
+        "\">Refuser</button></div></div></li>";
+    }).join("");
+  }
+
+  function afficherSerie(serie) {
+    serieCourante = serie;
+    el("serie").hidden = false;
+    const equilibre = serie.equilibre || {};
+    const repartition = Object.keys(serie.repartition || {}).sort().map(function (a) {
+      return a + " " + serie.repartition[a];
+    }).join(", ");
+    el("resume-serie").textContent =
+      serie.repas.filter(function (r) { return r.etat === "retenu"; }).length + " repas · " +
+      repartition + " · " + (equilibre.poissons || 0) + " poisson(s), " +
+      (equilibre.sans_viande || 0) + " sans viande, " + (equilibre.frits || 0) + " friture(s)";
+    el("repas").innerHTML = lignesRepas(serie);
+    el("repas").querySelectorAll("[data-refus]").forEach(function (b) {
+      b.addEventListener("click", function () { refuser(serie.id, b.dataset.refus); });
+    });
+    const relaches = (serie.relachements || []).map(function (r) { return r.contrainte; });
+    el("relachements").textContent = relaches.length
+      ? "Contraintes relâchées faute de stock : " + relaches.join(", ")
+      : "";
+    if (serie.motif === "stock_insuffisant") {
+      message("avis-serie", "Stock insuffisant : la série est partielle. Lancez un amorçage" +
+        " depuis l'écran État.", "attention");
+    }
+  }
+
+  function suivreSerie(identifiant) {
+    el("generer").disabled = true;
+    if (minuteurSerie) { return; }
+    minuteurSerie = window.setInterval(function () {
+      api("/api/series/" + identifiant).then(function (serie) {
+        if (serie.etat === "en_cours") { return; }
+        window.clearInterval(minuteurSerie);
+        minuteurSerie = null;
+        el("generer").disabled = false;
+        afficherSerie(serie);
+      }).catch(function (err) {
+        window.clearInterval(minuteurSerie);
+        minuteurSerie = null;
+        el("generer").disabled = false;
+        message("avis-serie", err.message, "erreur");
+      });
+    }, 1000);
+  }
+
+  el("generer").addEventListener("click", function () {
+    const convives = convivesChoisis();
+    message("avis-serie", "", "");
+    if (!convives.length) {
+      message("avis-serie", "Choisissez au moins un convive.", "erreur");
+      return;
+    }
+    el("serie").hidden = true;
+    api("/api/series", { corps: {
+      nb_repas: parseInt(el("nb-repas").value, 10) || 7,
+      convives: convives
+    } }).then(function (serie) {
+      message("avis-serie", "Génération en cours…", "");
+      suivreSerie(serie.id);
+    }).catch(function (err) {
+      message("avis-serie", err.code === "serie_en_cours"
+        ? "Une génération tourne déjà." : err.message, "erreur");
+    });
+  });
+
+  function refuser(identifiant, rang) {
+    const choix = el("repas").querySelector("select[data-rang=\"" + rang + "\"]");
+    const motif = choix ? choix.value : "pas_envie";
+    const corps = { motif: motif };
+    if (motif === "ingredient") {
+      const repas = serieCourante.repas.filter(function (r) {
+        return r.etat === "retenu" && String(r.rang) === String(rang);
+      })[0];
+      const saisi = window.prompt("Quel ingrédient ? (slug canonique)", "");
+      if (!saisi) { return; }
+      corps.ingredient_id = saisi.trim();
+      corps.convive_slug = convivesChoisis()[0];
+      void repas;
+    }
+    api("/api/series/" + identifiant + "/repas/" + rang + "/refus", { corps: corps })
+      .then(function (reponse) {
+        if (reponse.preference_proposee) {
+          const p = reponse.preference_proposee;
+          if (window.confirm("Exclure « " + p.ingredient_id + " » pour " + p.convive_slug +
+                             " à l'avenir ?")) {
+            return api("/api/series/" + identifiant + "/preferences/confirmer", { corps: p });
+          }
+        }
+        return null;
+      })
+      .then(function () { return api("/api/series/" + identifiant); })
+      .then(afficherSerie)
+      .catch(function (err) {
+        message("avis-serie", err.code === "aucun_remplacant"
+          ? "Aucun remplaçant ne convient pour ce motif." : err.message, "erreur");
+      });
   }
 
   // --- amorcage de la page ---

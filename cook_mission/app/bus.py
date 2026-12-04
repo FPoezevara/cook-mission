@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from .journal import logger
+from .version import VERSION
 
 _log = logger("bus")
 
@@ -72,6 +73,28 @@ def attributs_campagne(vue: dict[str, Any] | None) -> dict[str, Any]:
     }
 
 
+def attributs_serie(vue: dict[str, Any] | None) -> dict[str, Any]:
+    """Attributs de `sensor.cook_mission_serie` (contracts/mqtt.md). `None` rend l'etat au repos.
+
+    `repas` est une liste de titres avec leur appareil : le capteur sert a lire la semaine d'un
+    coup d'oeil depuis un tableau de bord, pas a rejouer la serie.
+    """
+    if not vue:
+        return {"id": None, "nb_repas_demande": None, "convives": [], "repas": [],
+                "relachements": [], "repartition": {}, "equilibre": {}}
+    retenus = [repas for repas in vue.get("repas") or [] if repas["etat"] == "retenu"]
+    return {
+        "id": vue.get("id"),
+        "nb_repas_demande": vue.get("nb_repas_demande"),
+        "convives": vue.get("convives") or [],
+        "repas": [f"{repas['recette']['titre']} ({repas['recette']['appareil']})"
+                  for repas in retenus],
+        "relachements": [r.get("contrainte") for r in vue.get("relachements") or []],
+        "repartition": vue.get("repartition") or {},
+        "equilibre": vue.get("equilibre") or {},
+    }
+
+
 def attributs_alerte(compteurs: dict[str, Any], seuil: int) -> dict[str, Any]:
     """Attributs de `binary_sensor.cook_mission_alerte_stock`."""
     return {"resolues": compteurs.get("resolues", 0), "eligibles": compteurs.get("eligibles", 0),
@@ -96,7 +119,7 @@ def sujet_attributs(objet: str) -> str:
     return f"{PREFIXE_ETAT}/{objet}/attributs"
 
 
-def payloads_decouverte(version: str = "0.2.0") -> dict[str, dict[str, Any]]:
+def payloads_decouverte(version: str = VERSION) -> dict[str, dict[str, Any]]:
     """Rend {sujet de configuration: charge utile} pour les sept entites. Fonction pure."""
     dev = appareil(version)
     sorties: dict[str, dict[str, Any]] = {}
@@ -130,7 +153,7 @@ class Bus:
     """Enveloppe aiomqtt. Importe aiomqtt paresseusement, pour que les tests de contrat
     puissent utiliser payloads_decouverte sans la dependance."""
 
-    def __init__(self, version: str = "0.2.0") -> None:
+    def __init__(self, version: str = VERSION) -> None:
         self.version = version
         self._client: Any = None
         self._gestionnaire: Callable[[dict[str, Any]], Awaitable[None]] | None = None

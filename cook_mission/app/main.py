@@ -20,14 +20,15 @@ from . import sources as registre_sources
 from . import web as web_ui
 from .sources import cookeo as source_cookeo
 from .sources.base import ExecuteurAiohttp, Transport
-
-VERSION = "0.2.0"
-
+from .version import VERSION
 
 ATTENTES_RECONNEXION = (5, 15, 30, 60)
 
 #: Cible d'une campagne de prechauffage lancee depuis le bouton MQTT, sans parametre.
 PRECHAUFFAGE_DEFAUT = 50
+
+#: Nombre de repas d'une generation lancee depuis MQTT sans parametre : une semaine.
+REPAS_DEFAUT = 7
 
 
 async def publier_etats(bus: bus_mqtt.Bus, base: Any, fenetre_jours: int = 28) -> dict[str, Any]:
@@ -37,7 +38,7 @@ async def publier_etats(bus: bus_mqtt.Bus, base: Any, fenetre_jours: int = 28) -
     sous_le_seuil = compteurs["eligibles"] < seuil
     await bus.publier_etat("stock", compteurs["resolues"],
                            bus_mqtt.attributs_stock(compteurs, seuil))
-    await bus.publier_etat("serie", "aucune", {})
+    await bus.publier_etat("serie", "aucune", bus_mqtt.attributs_serie(None))
     await bus.publier_etat("campagne", "aucune", bus_mqtt.attributs_campagne(None))
     await bus.publier_etat("consolidation", compteurs["lignes_en_attente"], {})
     await bus.publier_etat("alerte_stock", "ON" if sous_le_seuil else "OFF",
@@ -147,7 +148,20 @@ async def executer() -> None:
             except web_ui.ErreurMetier as e:
                 await bus.publier_evenement("commande_refusee", action=action, motif=e.erreur)
                 return
-            await bus.publier_etat("campagne", "en_cours", vue)
+            await bus.publier_etat("campagne", "en_cours",
+                                   bus_mqtt.attributs_campagne(vue))
+            return
+        if action == "generer":
+            # Sans convives dans la commande, tous les convives actifs sont retenus : un bouton
+            # dans Home Assistant n'a pas de formulaire.
+            try:
+                vue = await web_ui.lancer_serie(
+                    contexte, commande.get("nb_repas") or REPAS_DEFAUT,
+                    commande.get("convives"), commande.get("graine"))
+            except web_ui.ErreurMetier as e:
+                await bus.publier_evenement("commande_refusee", action=action, motif=e.erreur)
+                return
+            await bus.publier_etat("serie", "en_cours", bus_mqtt.attributs_serie(vue))
             return
         # Les autres actions arrivent avec leurs user stories.
         await bus.publier_evenement("commande_refusee", action=action,
