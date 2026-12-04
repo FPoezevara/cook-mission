@@ -489,9 +489,19 @@ def analyser(texte: str, voc: Vocabulaire) -> LigneAnalysee:
     t = " ".join(_RE_VIRGULE_TEXTE.sub(" ", t).replace(";", " ").split()).strip(" .-")
 
     quantite, quantite_max, reste = _lire_quantite(t)
-    unite, reste = _lire_unite(reste, voc)
-    libelle = _retirer_article(reste)
+    unite, apres_unite = _lire_unite(reste, voc)
+    libelle = _retirer_article(apres_unite)
     ingredient = voc.resoudre(libelle) if libelle else None
+
+    # Repli : le mot pris pour une unite peut faire partie du nom de l'ingredient. « 1 bouillon
+    # cube » n'est pas un cube de bouillon, c'est un bouillon cube, et `_lire_unite` saute un mot
+    # pour attraper « 1 beau bouquet de persil ». On ne retient l'unite que si ce qui reste
+    # designe un ingredient connu ; sinon on relit la ligne sans unite.
+    if ingredient is None and unite is not None:
+        sans_unite = _retirer_article(reste)
+        repli = voc.resoudre(sans_unite) if sans_unite else None
+        if repli is not None:
+            unite, libelle, ingredient = None, sans_unite, repli
 
     # Une quantite de conditionnement cede la place a un poids explicite entre parentheses.
     if parentheses and (unite is None or voc.unites[unite].dimension == "denombrement"):

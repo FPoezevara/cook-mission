@@ -456,7 +456,7 @@ cinq sites répondent 200 : aucun ne nous refuse.
 |---|---|---|---|
 | CuisineAZ | `/xml/sitemap.xml` → 10 plans `sitemap-cuisineaz-recette-1..10.xml` | 10 000 URL par plan, 10 000 retenues, 0 rejetée | le mieux structuré et le plus volumineux |
 | Recette Plus | `news_pages.xml` | 12 849 URL, 12 513 retenues | catégorise par moment du repas, et porte des recettes airfryer |
-| Marmiton | `wsitemap_recipes_index.xml` → 9 plans | non mesuré, la sonde s'est arrêtée avant | motif et filtre corrigés |
+| Marmiton | `wsitemap_recipes_index.xml` → 9 plans `wsitemap_recipes_1..9.xml` | 5 000 URL par plan, 5 000 retenues, 0 rejetée | motif et filtre corrigés, puis vérifiés |
 | Journal des femmes | `?code=cuisine_jdf_recipe` en `type=last`, `page=1`, `page=2` | 6 URL sur `type=last` | fonctionne, pas de scraper dédié |
 | 750g | aucun | — | **écarté**, `actif=False` |
 
@@ -487,6 +487,20 @@ Les URL et les noms de plan mesurés, faux positifs compris, sont figés dans
 `tests/unit/test_source_web.py` : une régression d'un motif ou d'un filtre se voit sans accès au
 réseau.
 
+**Volume disponible, une fois les quatre catalogues validés** : environ 100 000 fiches chez
+CuisineAZ (10 plans de 10 000), 45 000 chez Marmiton (9 plans de 5 000), 12 500 chez Recette Plus,
+et un volume modeste au Journal des femmes, auxquelles s'ajoutent les 877 recettes distinctes du
+catalogue Cookeo (R13). L'objectif d'amorçage de 200 à 300 recettes est donc très loin d'être une
+contrainte de disponibilité : le facteur limitant est la cadence de 3 s par source, soit environ
+1 200 fiches par heure sur quatre catalogues en alternance.
+
+**Risque restant, à mesurer après la première campagne réelle**: la part de l'airfryer. Les
+catalogues généralistes parlent surtout de four et de poêle, et l'appareil se déduit des étapes
+(R5). Si `stock_par_appareil` montre un airfryer famélique face à sa part cible de 0,30, les deux
+réponses possibles sont de prioriser les URL dont le slug nomme l'appareil, ce que
+`SourceWeb` peut faire sans requête supplémentaire puisque le slug est dans le sitemap, ou de
+revoir la part cible. Recette Plus porte des recettes explicitement airfryer, ce qui aide.
+
 ---
 
 ## R15. Type de plat d'une recette web, et son coût (04/12/2026)
@@ -514,9 +528,14 @@ que la file de consolidation existe pour éviter.
 
 | Source | Pages avec un type de plat exploitable | Libellés rencontrés |
 |---|---|---|
+| Marmiton | 3/3 | « Dessert », « Plat principal » |
 | Recette Plus | 3/3 | « Plat principal » |
 | CuisineAZ | 2/3 | « Desserts », « Gateaux Au Yaourt », « Feuilletes » |
 | Journal des femmes | 1/3 | « Autre légume rôti au four », « Escalope de veau », « Ravioli » |
+
+Les deux plus gros gisements se comportent donc de deux façons opposées : Marmiton catégorise par
+moment du repas, CuisineAZ par type de préparation. Le dispositif doit tenir les deux, et c'est ce
+qui a tranché en faveur du vocabulaire plutôt que d'une table dans le code.
 
 Le constat n'est pas que la catégorie manque, c'est que **CuisineAZ et le Journal des femmes
 catégorisent par type de préparation, pas par moment du repas**. Une table d'une quinzaine de

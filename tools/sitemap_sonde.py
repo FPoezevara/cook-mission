@@ -35,19 +35,15 @@ from pathlib import Path
 RACINE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RACINE / "cook_mission"))
 
-from app.sources import (  # noqa: E402
-    cuisineaz,
-    journaldesfemmes,
-    marmiton,
-    recette_plus,
-    sept_cent_cinquante_g,
-)
-from app.extraction import type_plat_depuis_categorie  # noqa: E402
+from app.ingredients import charger  # noqa: E402
+from app.sources import CATALOGUES_WEB  # noqa: E402
 from app.sources.base import agent_utilisateur  # noqa: E402
 from app.sources.web import lire_sitemap  # noqa: E402
 
-CATALOGUES = {m.CATALOGUE.slug: m.CATALOGUE for m in
-              (marmiton, sept_cent_cinquante_g, cuisineaz, journaldesfemmes, recette_plus)}
+#: Tous les catalogues declares, y compris ceux ecartes : un catalogue ecarte doit rester sondable,
+#: c'est ainsi qu'on verra le jour ou il publie un plan de site.
+CATALOGUES = {c.slug: c for c in CATALOGUES_WEB}
+VOCABULAIRE = RACINE / "cook_mission" / "vocabulaire"
 CADENCE = 3.0
 AGENT = agent_utilisateur()
 
@@ -100,6 +96,7 @@ def sonder_pages(catalogue, urls: list[str]) -> None:
     except ImportError:
         print("    recipe-scrapers absent : pip install recipe-scrapers")
         return
+    voc = charger(VOCABULAIRE)
     avec_categorie = 0
     for url in urls:
         time.sleep(CADENCE)
@@ -114,8 +111,7 @@ def sonder_pages(catalogue, urls: list[str]) -> None:
             print(f"    {url}\n      ECHEC {type(e).__name__}: {e}")
             continue
         categorie = _champ(scraper, "category")
-        type_plat = type_plat_depuis_categorie(categorie
-                                               if isinstance(categorie, (str, list)) else None)
+        type_plat = voc.type_plat(categorie if isinstance(categorie, (str, list)) else None)
         if type_plat:
             avec_categorie += 1
         ingredients = _champ(scraper, "ingredients")

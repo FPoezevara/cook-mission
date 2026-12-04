@@ -110,10 +110,21 @@ def test_presence_de_legume(voc, ingredients, attendu):
     assert deduire("Plat", ["Au four."], ingredients, voc).legume == attendu
 
 
-def test_friture_par_mot_cle_ou_par_appareil(voc):
+def test_friture_par_mot_cle_pas_par_appareil(voc):
+    """Le tag `frit` porte sur l'aliment, pas sur l'appareil.
+
+    Mesure du 04/12/2026 : la regle d'origine marquait `frit` toute recette d'airfryer. Or une
+    friteuse a air cuit a l'air chaud, c'est tout son interet, et le plafond `frits_max` entrait
+    alors en collision frontale avec la part cible de l'airfryer, que FR-017 veut prioritaire.
+    Une courgette rotie a l'airfryer n'est pas une friture ; des nuggets panes en sont une, quel
+    que soit l'appareil qui les cuit.
+    """
     assert deduire("Beignets", ["Frire dans un bain d'huile."], ["farine"], voc).frit == 1
     assert deduire("Frites a l'airfryer", ["Cuire 20 minutes."], ["pomme_de_terre"], voc).frit == 1
-    assert deduire("Poulet roti", ["Cuire au four."], ["blanc_de_poulet"], voc).frit == 0
+    assert deduire("Nuggets de poulet", ["Cuire a l'airfryer."], ["blanc_de_poulet"], voc).frit == 1
+    assert deduire("Courgettes a l'airfryer", ["Cuire 15 minutes a l'airfryer."],
+                   ["courgette"], voc).frit == 0
+    assert deduire("Poulet roti", ["Enfourner 45 minutes."], ["blanc_de_poulet"], voc).frit == 0
 
 
 # --- completude -----------------------------------------------------------------------------

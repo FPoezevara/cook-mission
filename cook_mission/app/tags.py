@@ -86,9 +86,14 @@ def _legume(slugs: Iterable[str], voc: Vocabulaire) -> int:
         s in voc.ingredients and voc.ingredients[s].categorie == "legume" for s in slugs))
 
 
-def _frit(etapes: Iterable[str], appareil: str | None, voc: Vocabulaire) -> int:
+def _frit(titre: str, etapes: Iterable[str], appareil: str | None, voc: Vocabulaire) -> int:
+    """Le titre compte autant que les etapes : « Nuggets de poulet » ne dit pas « paner ».
+
+    La liste `appareils` de la regle reste lue, vide par defaut : marquer tout l'airfryer comme
+    friture mettait le plafond `frits_max` en collision avec sa part cible (FR-017).
+    """
     regle = voc.regles.get("frit") or {}
-    texte = normaliser(" \n ".join(etapes or ()))
+    texte = normaliser(" \n ".join([titre or "", *(etapes or ())]))
     if any(normaliser(mot) in texte for mot in regle.get("mots_cles") or ()):
         return 1
     return int(appareil is not None and appareil in (regle.get("appareils") or ()))
@@ -128,6 +133,6 @@ def deduire(titre: str, etapes: Iterable[str], ingredients_resolus: Iterable[str
         proteine=_proteine(slugs, voc),
         feculent=_feculent(slugs, voc),
         legume=_legume(slugs, voc),
-        frit=_frit(etapes, appareil, voc),
+        frit=_frit(titre, etapes, appareil, voc),
         manque=manque,
     )

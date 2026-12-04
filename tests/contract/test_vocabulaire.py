@@ -157,6 +157,8 @@ def test_json_invalide_porte_la_ligne(dossier):
 #: necessaire, et c'est elle qui s'allonge hors runtime.
 LIBELLES_MESURES = [
     ("Plat principal", "plat"),
+    # Marmiton categorise par moment du repas, au singulier.
+    ("Dessert", "dessert"),
     ("Escalope de veau", "plat"),
     ("Ravioli", "plat"),
     ("Gateaux Au Yaourt", "dessert"),

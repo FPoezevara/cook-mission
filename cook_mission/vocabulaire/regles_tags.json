@@ -120,11 +120,14 @@
       "friture",
       "bain d'huile",
       "pane",
-      "panure"
+      "panure",
+      "frite",
+      "beignet",
+      "croquette",
+      "nugget",
+      "tempura"
     ],
-    "appareils": [
-      "airfryer"
-    ]
+    "appareils": []
   },
   "confiance": {
     "titre": 0.9,

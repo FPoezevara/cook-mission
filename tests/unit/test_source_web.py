@@ -226,6 +226,12 @@ async def test_page_sans_balisage_de_recette_refusee():
 #: reellement ete retenus par les motifs d'origine, et c'est ce qui les a fait corriger.
 URLS_MESUREES = [
     (marmiton, "https://www.marmiton.org/recettes/recette_la-vraie-tartiflette_17634.aspx", True),
+    # Relevees dans wsitemap_recipes_1.xml le 04/12/2026 : 5 000 URL, 5 000 retenues.
+    (marmiton,
+     "https://www.marmiton.org/recettes/recette_buche-vanille-noix-de-pecan_540450.aspx", True),
+    (marmiton, "https://www.marmiton.org/recettes/"
+               "recette_ecrase-de-pommes-de-terre-aux-coques-et-beurre-citronne_540413.aspx",
+     True),
     # Article editorial publie sous /recettes/ : retenu a tort par le motif d'origine.
     (marmiton, "https://www.marmiton.org/recettes/recette-de-courgette-bluffe-toujours-mes-"
                "invites-voici-comment-preparer-un-tiramisu-sale-bis-s4115723.html", False),

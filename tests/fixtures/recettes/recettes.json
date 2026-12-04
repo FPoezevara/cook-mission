@@ -1,0 +1,851 @@
+{
+  "version": 1,
+  "recettes": [
+    {
+      "source_slug": "fixture",
+      "url_canonique": "fixture://recette/01",
+      "titre": "Poulet au curry et riz",
+      "etapes": [
+        "Mettre les ingredients dans le cookeo.",
+        "Lancer la cuisson sous pression 12 min."
+      ],
+      "duree_min": 25,
+      "parts": 4,
+      "parts_supposees": false,
+      "categorie_source": "Plat principal",
+      "lignes": [
+        {
+          "texte_source": "2 blancs de poulet"
+        },
+        {
+          "texte_source": "150 g de riz"
+        },
+        {
+          "texte_source": "1 oignon"
+        },
+        {
+          "texte_source": "1 cuillere a soupe de curry"
+        },
+        {
+          "texte_source": "20 cl de creme fraiche"
+        }
+      ],
+      "_appareil_attendu": "cookeo"
+    },
+    {
+      "source_slug": "fixture",
+      "url_canonique": "fixture://recette/02",
+      "titre": "Boeuf bourguignon express",
+      "etapes": [
+        "Mettre les ingredients dans le cookeo.",
+        "Lancer la cuisson sous pression 12 min."
+      ],
+      "duree_min": 45,
+      "parts": 4,
+      "parts_supposees": false,
+      "categorie_source": "Plat principal",
+      "lignes": [
+        {
+          "texte_source": "600 g de boeuf"
+        },
+        {
+          "texte_source": "3 carottes"
+        },
+        {
+          "texte_source": "2 oignons"
+        },
+        {
+          "texte_source": "250 g de champignons"
+        },
+        {
+          "texte_source": "2 gousses d'ail"
+        }
+      ],
+      "_appareil_attendu": "cookeo"
+    },
+    {
+      "source_slug": "fixture",
+      "url_canonique": "fixture://recette/03",
+      "titre": "Risotto de quinoa aux poireaux",
+      "etapes": [
+        "Mettre les ingredients dans le cookeo.",
+        "Lancer la cuisson sous pression 12 min."
+      ],
+      "duree_min": 30,
+      "parts": 4,
+      "parts_supposees": false,
+      "categorie_source": "Plat principal",
+      "lignes": [
+        {
+          "texte_source": "200 g de quinoa"
+        },
+        {
+          "texte_source": "3 poireaux"
+        },
+        {
+          "texte_source": "50 g de parmesan"
+        },
+        {
+          "texte_source": "1 bouillon cube"
+        }
+      ],
+      "_appareil_attendu": "cookeo"
+    },
+    {
+      "source_slug": "fixture",
+      "url_canonique": "fixture://recette/04",
+      "titre": "Lentilles aux lardons",
+      "etapes": [
+        "Mettre les ingredients dans le cookeo.",
+        "Lancer la cuisson sous pression 12 min."
+      ],
+      "duree_min": 35,
+      "parts": 4,
+      "parts_supposees": false,
+      "categorie_source": "Plat principal",
+      "lignes": [
+        {
+          "texte_source": "250 g de lentilles"
+        },
+        {
+          "texte_source": "150 g de lardons"
+        },
+        {
+          "texte_source": "2 carottes"
+        },
+        {
+          "texte_source": "1 oignon"
+        }
+      ],
+      "_appareil_attendu": "cookeo"
+    },
+    {
+      "source_slug": "fixture",
+      "url_canonique": "fixture://recette/05",
+      "titre": "Saumon vapeur et pommes de terre",
+      "etapes": [
+        "Mettre les ingredients dans le cookeo.",
+        "Lancer la cuisson sous pression 12 min."
+      ],
+      "duree_min": 20,
+      "parts": 4,
+      "parts_supposees": false,
+      "categorie_source": "Plat principal",
+      "lignes": [
+        {
+          "texte_source": "4 pavés de saumon"
+        },
+        {
+          "texte_source": "600 g de pommes de terre"
+        },
+        {
+          "texte_source": "1 citron"
+        },
+        {
+          "texte_source": "20 g de beurre"
+        }
+      ],
+      "_appareil_attendu": "cookeo"
+    },
+    {
+      "source_slug": "fixture",
+      "url_canonique": "fixture://recette/06",
+      "titre": "Chili de haricots rouges",
+      "etapes": [
+        "Mettre les ingredients dans le cookeo.",
+        "Lancer la cuisson sous pression 12 min."
+      ],
+      "duree_min": 40,
+      "parts": 4,
+      "parts_supposees": false,
+      "categorie_source": "Plat principal",
+      "lignes": [
+        {
+          "texte_source": "400 g de haricots rouges"
+        },
+        {
+          "texte_source": "2 poivrons"
+        },
+        {
+          "texte_source": "3 tomates"
+        },
+        {
+          "texte_source": "1 oignon"
+        },
+        {
+          "texte_source": "1 cuillere a cafe de paprika"
+        }
+      ],
+      "_appareil_attendu": "cookeo"
+    },
+    {
+      "source_slug": "fixture",
+      "url_canonique": "fixture://recette/07",
+      "titre": "Blanquette de veau",
+      "etapes": [
+        "Mettre les ingredients dans le cookeo.",
+        "Lancer la cuisson sous pression 12 min."
+      ],
+      "duree_min": 50,
+      "parts": 4,
+      "parts_supposees": false,
+      "categorie_source": "Plat principal",
+      "lignes": [
+        {
+          "texte_source": "700 g de veau"
+        },
+        {
+          "texte_source": "4 carottes"
+        },
+        {
+          "texte_source": "200 g de champignons"
+        },
+        {
+          "texte_source": "20 cl de creme fraiche"
+        }
+      ],
+      "_appareil_attendu": "cookeo"
+    },
+    {
+      "source_slug": "fixture",
+      "url_canonique": "fixture://recette/08",
+      "titre": "Soupe de pois chiches au cumin",
+      "etapes": [
+        "Mettre les ingredients dans le cookeo.",
+        "Lancer la cuisson sous pression 12 min."
+      ],
+      "duree_min": 25,
+      "parts": 4,
+      "parts_supposees": false,
+      "categorie_source": "Plat principal",
+      "lignes": [
+        {
+          "texte_source": "300 g de pois chiches"
+        },
+        {
+          "texte_source": "2 carottes"
+        },
+        {
+          "texte_source": "1 oignon"
+        },
+        {
+          "texte_source": "1 bouillon cube"
+        }
+      ],
+      "_appareil_attendu": "cookeo"
+    },
+    {
+      "source_slug": "fixture",
+      "url_canonique": "fixture://recette/09",
+      "titre": "Cuisses de poulet panees",
+      "etapes": [
+        "Paner les morceaux.",
+        "Cuire a l'airfryer 20 min, sans bain d'huile."
+      ],
+      "duree_min": 30,
+      "parts": 4,
+      "parts_supposees": false,
+      "categorie_source": "Plat principal",
+      "lignes": [
+        {
+          "texte_source": "4 cuisses de poulet"
+        },
+        {
+          "texte_source": "100 g de chapelure"
+        },
+        {
+          "texte_source": "2 oeufs"
+        },
+        {
+          "texte_source": "1 cuillere a cafe de paprika"
+        }
+      ],
+      "_appareil_attendu": "airfryer"
+    },
+    {
+      "source_slug": "fixture",
+      "url_canonique": "fixture://recette/10",
+      "titre": "Frites de patate douce",
+      "etapes": [
+        "Couper en batonnets.",
+        "Cuire a l'airfryer 25 min a 200 degres."
+      ],
+      "duree_min": 25,
+      "parts": 4,
+      "parts_supposees": false,
+      "categorie_source": "Plat principal",
+      "lignes": [
+        {
+          "texte_source": "800 g de patate douce"
+        },
+        {
+          "texte_source": "2 cuilleres a soupe d'huile d'olive"
+        },
+        {
+          "texte_source": "1 cuillere a cafe de paprika"
+        }
+      ],
+      "_appareil_attendu": "airfryer"
+    },
+    {
+      "source_slug": "fixture",
+      "url_canonique": "fixture://recette/11",
+      "titre": "Nuggets de cabillaud",
+      "etapes": [
+        "Paner les morceaux.",
+        "Cuire a l'airfryer 20 min, sans bain d'huile."
+      ],
+      "duree_min": 20,
+      "parts": 4,
+      "parts_supposees": false,
+      "categorie_source": "Plat principal",
+      "lignes": [
+        {
+          "texte_source": "600 g de cabillaud"
+        },
+        {
+          "texte_source": "100 g de chapelure"
+        },
+        {
+          "texte_source": "2 oeufs"
+        },
+        {
+          "texte_source": "1 citron"
+        }
+      ],
+      "_appareil_attendu": "airfryer"
+    },
+    {
+      "source_slug": "fixture",
+      "url_canonique": "fixture://recette/12",
+      "titre": "Brochettes de porc marinees",
+      "etapes": [
+        "Preparer les ingredients.",
+        "Cuire a l'airfryer 18 min a 190 degres."
+      ],
+      "duree_min": 28,
+      "parts": 4,
+      "parts_supposees": false,
+      "categorie_source": "Plat principal",
+      "lignes": [
+        {
+          "texte_source": "600 g de porc"
+        },
+        {
+          "texte_source": "2 poivrons"
+        },
+        {
+          "texte_source": "1 oignon"
+        },
+        {
+          "texte_source": "2 cuilleres a soupe de sauce soja"
+        }
+      ],
+      "_appareil_attendu": "airfryer"
+    },
+    {
+      "source_slug": "fixture",
+      "url_canonique": "fixture://recette/13",
+      "titre": "Croquettes de pois chiches",
+      "etapes": [
+        "Paner les morceaux.",
+        "Cuire a l'airfryer 20 min, sans bain d'huile."
+      ],
+      "duree_min": 24,
+      "parts": 4,
+      "parts_supposees": false,
+      "categorie_source": "Plat principal",
+      "lignes": [
+        {
+          "texte_source": "400 g de pois chiches"
+        },
+        {
+          "texte_source": "1 oignon"
+        },
+        {
+          "texte_source": "2 gousses d'ail"
+        },
+        {
+          "texte_source": "100 g de chapelure"
+        }
+      ],
+      "_appareil_attendu": "airfryer"
+    },
+    {
+      "source_slug": "fixture",
+      "url_canonique": "fixture://recette/14",
+      "titre": "Ailes de poulet croustillantes",
+      "etapes": [
+        "Preparer les ingredients.",
+        "Cuire a l'airfryer 18 min a 190 degres."
+      ],
+      "duree_min": 32,
+      "parts": 4,
+      "parts_supposees": false,
+      "categorie_source": "Plat principal",
+      "lignes": [
+        {
+          "texte_source": "1 kg d'ailes de poulet"
+        },
+        {
+          "texte_source": "2 cuilleres a soupe de miel"
+        },
+        {
+          "texte_source": "1 cuillere a cafe de paprika"
+        }
+      ],
+      "_appareil_attendu": "airfryer"
+    },
+    {
+      "source_slug": "fixture",
+      "url_canonique": "fixture://recette/15",
+      "titre": "Crevettes panees au citron",
+      "etapes": [
+        "Paner les morceaux.",
+        "Cuire a l'airfryer 20 min, sans bain d'huile."
+      ],
+      "duree_min": 18,
+      "parts": 4,
+      "parts_supposees": false,
+      "categorie_source": "Plat principal",
+      "lignes": [
+        {
+          "texte_source": "500 g de crevettes"
+        },
+        {
+          "texte_source": "80 g de chapelure"
+        },
+        {
+          "texte_source": "2 oeufs"
+        },
+        {
+          "texte_source": "1 citron"
+        }
+      ],
+      "_appareil_attendu": "airfryer"
+    },
+    {
+      "source_slug": "fixture",
+      "url_canonique": "fixture://recette/16",
+      "titre": "Gratin de courgettes au boeuf",
+      "etapes": [
+        "Prechauffer le four a 200 degres.",
+        "Enfourner 35 min."
+      ],
+      "duree_min": 55,
+      "parts": 4,
+      "parts_supposees": false,
+      "categorie_source": "Plat principal",
+      "lignes": [
+        {
+          "texte_source": "500 g de boeuf hache"
+        },
+        {
+          "texte_source": "4 courgettes"
+        },
+        {
+          "texte_source": "20 cl de creme fraiche"
+        },
+        {
+          "texte_source": "80 g de parmesan"
+        }
+      ],
+      "_appareil_attendu": "four"
+    },
+    {
+      "source_slug": "fixture",
+      "url_canonique": "fixture://recette/17",
+      "titre": "Hachis parmentier",
+      "etapes": [
+        "Prechauffer le four a 200 degres.",
+        "Enfourner 35 min."
+      ],
+      "duree_min": 60,
+      "parts": 4,
+      "parts_supposees": false,
+      "categorie_source": "Plat principal",
+      "lignes": [
+        {
+          "texte_source": "600 g de boeuf hache"
+        },
+        {
+          "texte_source": "1 kg de pommes de terre"
+        },
+        {
+          "texte_source": "2 oignons"
+        },
+        {
+          "texte_source": "30 g de beurre"
+        }
+      ],
+      "_appareil_attendu": "four"
+    },
+    {
+      "source_slug": "fixture",
+      "url_canonique": "fixture://recette/18",
+      "titre": "Rôti de porc aux pommes de terre",
+      "etapes": [
+        "Prechauffer le four a 200 degres.",
+        "Enfourner 35 min."
+      ],
+      "duree_min": 75,
+      "parts": 4,
+      "parts_supposees": false,
+      "categorie_source": "Plat principal",
+      "lignes": [
+        {
+          "texte_source": "1 kg de porc"
+        },
+        {
+          "texte_source": "800 g de pommes de terre"
+        },
+        {
+          "texte_source": "2 gousses d'ail"
+        },
+        {
+          "texte_source": "1 branche de thym"
+        }
+      ],
+      "_appareil_attendu": "four"
+    },
+    {
+      "source_slug": "fixture",
+      "url_canonique": "fixture://recette/19",
+      "titre": "Dos de cabillaud en papillote",
+      "etapes": [
+        "Prechauffer le four a 200 degres.",
+        "Enfourner 35 min."
+      ],
+      "duree_min": 25,
+      "parts": 4,
+      "parts_supposees": false,
+      "categorie_source": "Plat principal",
+      "lignes": [
+        {
+          "texte_source": "4 dos de cabillaud"
+        },
+        {
+          "texte_source": "2 courgettes"
+        },
+        {
+          "texte_source": "1 citron"
+        },
+        {
+          "texte_source": "2 cuilleres a soupe d'huile d'olive"
+        }
+      ],
+      "_appareil_attendu": "four"
+    },
+    {
+      "source_slug": "fixture",
+      "url_canonique": "fixture://recette/20",
+      "titre": "Tarte aux poireaux et chevre",
+      "etapes": [
+        "Prechauffer le four a 200 degres.",
+        "Enfourner 35 min."
+      ],
+      "duree_min": 45,
+      "parts": 4,
+      "parts_supposees": false,
+      "categorie_source": "Plat principal",
+      "lignes": [
+        {
+          "texte_source": "3 poireaux"
+        },
+        {
+          "texte_source": "150 g de fromage de chevre"
+        },
+        {
+          "texte_source": "3 oeufs"
+        },
+        {
+          "texte_source": "20 cl de creme fraiche"
+        },
+        {
+          "texte_source": "1 pate brisee"
+        }
+      ],
+      "_appareil_attendu": "four"
+    },
+    {
+      "source_slug": "fixture",
+      "url_canonique": "fixture://recette/21",
+      "titre": "Moules gratinees",
+      "etapes": [
+        "Prechauffer le four a 200 degres.",
+        "Enfourner 35 min."
+      ],
+      "duree_min": 30,
+      "parts": 4,
+      "parts_supposees": false,
+      "categorie_source": "Plat principal",
+      "lignes": [
+        {
+          "texte_source": "1 kg de moules"
+        },
+        {
+          "texte_source": "50 g de chapelure"
+        },
+        {
+          "texte_source": "2 gousses d'ail"
+        },
+        {
+          "texte_source": "30 g de beurre"
+        }
+      ],
+      "_appareil_attendu": "four"
+    },
+    {
+      "source_slug": "fixture",
+      "url_canonique": "fixture://recette/22",
+      "titre": "Lasagnes aux epinards",
+      "etapes": [
+        "Prechauffer le four a 200 degres.",
+        "Enfourner 35 min."
+      ],
+      "duree_min": 50,
+      "parts": 4,
+      "parts_supposees": false,
+      "categorie_source": "Plat principal",
+      "lignes": [
+        {
+          "texte_source": "250 g de pates"
+        },
+        {
+          "texte_source": "400 g d'epinards"
+        },
+        {
+          "texte_source": "200 g de ricotta"
+        },
+        {
+          "texte_source": "80 g de parmesan"
+        }
+      ],
+      "_appareil_attendu": "four"
+    },
+    {
+      "source_slug": "fixture",
+      "url_canonique": "fixture://recette/23",
+      "titre": "Cuisses de poulet au thym",
+      "etapes": [
+        "Prechauffer le four a 200 degres.",
+        "Enfourner 35 min."
+      ],
+      "duree_min": 50,
+      "parts": 4,
+      "parts_supposees": false,
+      "categorie_source": "Plat principal",
+      "lignes": [
+        {
+          "texte_source": "4 cuisses de poulet"
+        },
+        {
+          "texte_source": "600 g de pommes de terre"
+        },
+        {
+          "texte_source": "1 branche de thym"
+        },
+        {
+          "texte_source": "2 gousses d'ail"
+        }
+      ],
+      "_appareil_attendu": "four"
+    },
+    {
+      "source_slug": "fixture",
+      "url_canonique": "fixture://recette/24",
+      "titre": "Pates aux crevettes et ail",
+      "etapes": [
+        "Faire chauffer l'huile dans la poele.",
+        "Faire revenir a feu vif 10 min."
+      ],
+      "duree_min": 20,
+      "parts": 4,
+      "parts_supposees": false,
+      "categorie_source": "Plat principal",
+      "lignes": [
+        {
+          "texte_source": "300 g de pates"
+        },
+        {
+          "texte_source": "400 g de crevettes"
+        },
+        {
+          "texte_source": "3 gousses d'ail"
+        },
+        {
+          "texte_source": "2 cuilleres a soupe d'huile d'olive"
+        }
+      ],
+      "_appareil_attendu": "poele"
+    },
+    {
+      "source_slug": "fixture",
+      "url_canonique": "fixture://recette/25",
+      "titre": "Omelette aux champignons",
+      "etapes": [
+        "Faire chauffer l'huile dans la poele.",
+        "Faire revenir a feu vif 10 min."
+      ],
+      "duree_min": 15,
+      "parts": 4,
+      "parts_supposees": false,
+      "categorie_source": "Plat principal",
+      "lignes": [
+        {
+          "texte_source": "6 oeufs"
+        },
+        {
+          "texte_source": "250 g de champignons"
+        },
+        {
+          "texte_source": "1 oignon"
+        },
+        {
+          "texte_source": "20 g de beurre"
+        }
+      ],
+      "_appareil_attendu": "poele"
+    },
+    {
+      "source_slug": "fixture",
+      "url_canonique": "fixture://recette/26",
+      "titre": "Steak et haricots verts",
+      "etapes": [
+        "Faire chauffer l'huile dans la poele.",
+        "Faire revenir a feu vif 10 min."
+      ],
+      "duree_min": 18,
+      "parts": 4,
+      "parts_supposees": false,
+      "categorie_source": "Plat principal",
+      "lignes": [
+        {
+          "texte_source": "4 steaks de boeuf"
+        },
+        {
+          "texte_source": "600 g de haricots verts"
+        },
+        {
+          "texte_source": "20 g de beurre"
+        }
+      ],
+      "_appareil_attendu": "poele"
+    },
+    {
+      "source_slug": "fixture",
+      "url_canonique": "fixture://recette/27",
+      "titre": "Tofu saute aux brocolis",
+      "etapes": [
+        "Faire chauffer l'huile dans la poele.",
+        "Faire revenir a feu vif 10 min."
+      ],
+      "duree_min": 22,
+      "parts": 4,
+      "parts_supposees": false,
+      "categorie_source": "Plat principal",
+      "lignes": [
+        {
+          "texte_source": "400 g de tofu"
+        },
+        {
+          "texte_source": "1 brocoli"
+        },
+        {
+          "texte_source": "2 gousses d'ail"
+        },
+        {
+          "texte_source": "2 cuilleres a soupe de sauce soja"
+        }
+      ],
+      "_appareil_attendu": "poele"
+    },
+    {
+      "source_slug": "fixture",
+      "url_canonique": "fixture://recette/28",
+      "titre": "Saumon a la poele et epinards",
+      "etapes": [
+        "Faire chauffer l'huile dans la poele.",
+        "Faire revenir a feu vif 10 min."
+      ],
+      "duree_min": 16,
+      "parts": 4,
+      "parts_supposees": false,
+      "categorie_source": "Plat principal",
+      "lignes": [
+        {
+          "texte_source": "4 pavés de saumon"
+        },
+        {
+          "texte_source": "400 g d'epinards"
+        },
+        {
+          "texte_source": "1 citron"
+        },
+        {
+          "texte_source": "20 g de beurre"
+        }
+      ],
+      "_appareil_attendu": "poele"
+    },
+    {
+      "source_slug": "fixture",
+      "url_canonique": "fixture://recette/29",
+      "titre": "Boulgour aux legumes",
+      "etapes": [
+        "Faire chauffer l'huile dans la poele.",
+        "Faire revenir a feu vif 10 min."
+      ],
+      "duree_min": 25,
+      "parts": 4,
+      "parts_supposees": false,
+      "categorie_source": "Plat principal",
+      "lignes": [
+        {
+          "texte_source": "250 g de boulgour"
+        },
+        {
+          "texte_source": "2 courgettes"
+        },
+        {
+          "texte_source": "2 carottes"
+        },
+        {
+          "texte_source": "1 oignon"
+        },
+        {
+          "texte_source": "2 cuilleres a soupe d'huile d'olive"
+        }
+      ],
+      "_appareil_attendu": "poele"
+    },
+    {
+      "source_slug": "fixture",
+      "url_canonique": "fixture://recette/30",
+      "titre": "Escalopes de porc a la creme",
+      "etapes": [
+        "Faire chauffer l'huile dans la poele.",
+        "Faire revenir a feu vif 10 min."
+      ],
+      "duree_min": 20,
+      "parts": 4,
+      "parts_supposees": false,
+      "categorie_source": "Plat principal",
+      "lignes": [
+        {
+          "texte_source": "4 escalopes de porc"
+        },
+        {
+          "texte_source": "250 g de champignons"
+        },
+        {
+          "texte_source": "20 cl de creme fraiche"
+        },
+        {
+          "texte_source": "1 oignon"
+        }
+      ],
+      "_appareil_attendu": "poele"
+    }
+  ]
+}
