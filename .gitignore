@@ -1,0 +1,6 @@
+# Cache de recettes moissonnées : contenu sous droits, jamais commité
+data/
+*.db
+*.sqlite3
+.env
+__pycache__/
