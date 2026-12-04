@@ -33,11 +33,17 @@ def _apikey():
     return k
 
 
+# La plateforme est derriere Cloudflare, qui refuse par un 403 error_code 1010 la signature par
+# defaut d'urllib. Un User-Agent qui identifie honnetement l'outil et son depot suffit : pas besoin
+# d'imiter l'application mobile.
+UA = "CookMission/0.1.0 (+https://github.com/FPoezevara/cook-mission)"
+
 HEADERS = {
     "ApiKey": _apikey(),
     "Gseb-App-Version": "36.0.0-RC3",
     "Accept": "application/json",
     "Content-Type": "application/json",
+    "User-Agent": UA,
 }
 LANG = "fr"
 MARKET = "GS_FR"

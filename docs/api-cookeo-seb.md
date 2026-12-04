@@ -83,11 +83,18 @@ Les quantités sont donc structurées, pas du texte libre. Pour une liste de cou
 
 ## Statut de vérification
 
-Au 2026-12-04, ni l'endpoint de recherche ni l'endpoint détail n'ont pu être appelés depuis les
-environnements de développement de ce projet : le mandataire sortant refuse l'hôte
-`sebplatform.api.groupe-seb.com` (403). Les champs et volumes décrits ci-dessous viennent de la note
-de passation d'origine et du script de référence, pas d'une vérification de première main. Le
-scénario V2b de `specs/001-menus-semaine/quickstart.md` lève ce point depuis le Beelink.
+Vérifié le 2026-12-04 depuis le Mac : l'endpoint de recherche répond et annonce 3157 recettes, soit
+le chiffre de la note d'origine. La clé de l'application est valide à cette date.
+
+**Filtrage Cloudflare, à connaître avant de débugger un 403.** La plateforme est derrière
+Cloudflare, qui refuse par un `403` avec `error_code 1010` (« blocked access based on your browser's
+signature ») toute requête portant la signature par défaut d'une bibliothèque, `Python-urllib/3.9`
+comprise. Un en-tête `User-Agent` identifiant l'outil suffit à passer, sans imiter l'application
+mobile. Le script envoie
+`CookMission/0.1.0 (+https://github.com/FPoezevara/cook-mission)`.
+
+Un `403` sans `error_code 1010`, portant `Access is forbidden`, signifie en revanche que la clé a
+bien été révoquée.
 
 ## Précautions
 

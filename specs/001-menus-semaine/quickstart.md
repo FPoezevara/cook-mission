@@ -71,9 +71,17 @@ téléchargée porte `yield.quantity` non nul, des ingrédients avec `food.key` 
 des étapes. `foods` produit un dictionnaire d'aliments exploitable comme amorce de
 `vocabulaire/ingredients.json`.
 
-**Signal d'échec à reconnaître**: un `403 "Access is forbidden"` signifie que la clé a été révoquée,
-pas que l'API a disparu. Il faut alors en réextraire une, selon `docs/api-cookeo-seb.md`. Un `415`
-signifie que le `Content-Type: application/json` manque, y compris sur un GET.
+**Signaux d'échec à reconnaître**, par ordre de probabilité :
+
+- `403` avec `error_code 1010` dans le corps : filtrage Cloudflare sur la signature du client, pas
+  un problème de clé. Le script envoie un `User-Agent` identifiant l'add-on, ce qui suffit ; si la
+  règle se durcit, le corps de la réponse le dira.
+- `403` avec `Access is forbidden` et sans `error_code 1010` : la clé a été révoquée. Il faut en
+  réextraire une, selon `docs/api-cookeo-seb.md`.
+- `415` : le `Content-Type: application/json` manque, y compris sur un GET.
+
+Constaté le 04/12/2026 : total annoncé de 3157 recettes, clé valide, filtrage Cloudflare passé avec
+l'agent utilisateur identifiant.
 
 **Couvre**: `research.md` R2, qui n'a pas pu être vérifié de première main, FR-001, FR-006, et
 l'amorçage du vocabulaire dont dépend le seuil de V3.

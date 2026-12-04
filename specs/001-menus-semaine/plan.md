@@ -75,7 +75,7 @@ l'amorçage, quelques milliers à terme ; 4 convives au plus ;
 | I | Aucun artefact de conception ne suppose un accès direct à l'instance. `quickstart.md` est un mode opératoire que Francis exécute. | PASS |
 | II | Le contrat de consolidation (`contracts/consolidation.md`) passe par un fichier que Francis traite hors de l'add-on. Aucun secret d'API LLM dans les options de `config.yaml`. | PASS |
 | III | `contracts/http-api.md` sépare les routes de génération, qui ne touchent pas au réseau, des routes de campagne, qui sont asynchrones. Le modèle de données porte l'état `resolue`, qui conditionne l'éligibilité. | PASS |
-| IV | La moisson Cookeo entre dans le régime des API privées autorisé par la v1.1.0 : cadence de 0,35 s, lecture seule, clé hors du dépôt. Le routage exclusif par appareil est porté par FR-010b, FR-010c et le contrat de campagne. Les fixtures sont réduites au bloc JSON-LD. | PASS |
+| IV | La moisson Cookeo entre dans le régime des API privées autorisé par la v1.1.0 : cadence de 0,35 s, lecture seule, clé hors du dépôt. Vérifié le 04/12/2026 qu'un `User-Agent` identifiant l'add-on suffit à passer le filtrage Cloudflare de la plateforme, donc sans imiter l'application mobile et sans contournement (R2). Le routage exclusif par appareil est porté par FR-010b, FR-010c et le contrat de campagne. Les fixtures sont réduites au bloc JSON-LD. | PASS |
 | V | Le contrat MQTT et le package HA de référence sont posés. Aucun template Jinja2 sans traitement de `unknown` et `unavailable`. | PASS |
 
 ### Constitution v1.1.0

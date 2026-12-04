@@ -84,19 +84,32 @@ documentée, lue avec une clé extraite d'une application mobile. Il n'y a ni co
 protection anti-bot, ni authentification de compte détournée, et l'usage reste personnel, à la
 cadence de 0,35 s entre appels, soit environ 18 minutes pour le catalogue complet. Mais le
 principe IV, tel qu'il est ratifié en v1.0.0, ne parle que de `robots.txt` et de protections
-anti-bot : il ne couvre pas ce cas. Un amendement est proposé et non ratifié à la date de ce
-document ; voir la section Constitution Check de `plan.md`.
+anti-bot : il ne couvrait pas ce cas. Le principe a été amendé en v1.1.0 le 04/12/2026 et l'admet
+désormais explicitement, pour un usage personnel, en lecture, à cadence limitée et sans
+authentification de compte détournée.
 
 **Contrainte de sécurité, non négociable**: la clé ne figure ni dans le script ni dans la note de
 passation versionnés. Elle vit dans l'option `cookeo_apikey` de l'add-on et dans la variable
 d'environnement `COOKEO_APIKEY` pour le script, conformément à la règle de projet qui interdit tout
 secret dans un dépôt public.
 
-**Non vérifié de première main**: ni la recherche ni le détail n'ont pu être appelés depuis les
-environnements de cette session, le mandataire sortant refusant l'hôte
-`sebplatform.api.groupe-seb.com` par un 403. Les volumes et les champs ci-dessus viennent de la note
-de passation et du script, pas d'une vérification directe. Le scénario V2b de `quickstart.md` lève
-ce point depuis le Beelink.
+**Vérifié de première main le 04/12/2026**, depuis le Mac de Francis : l'endpoint de recherche
+répond et annonce **3157 recettes**, chiffre identique à celui de la note de passation. La clé de
+l'application est donc toujours valide à cette date.
+
+**Blocage Cloudflare 1010, et sa résolution**: la plateforme est derrière Cloudflare, qui refuse par
+un 403 `error_code 1010` (« blocked access based on your browser's signature ») toute requête portant
+la signature par défaut d'une bibliothèque, par exemple `Python-urllib/3.9`. Trois agents
+utilisateurs ont été essayés après ce refus : un en-tête identifiant honnêtement l'add-on et son
+dépôt passe, une forme courte passe, et un agent de navigateur générique passe aussi. La règle ne
+porte donc pas sur le fait d'être un client non applicatif, seulement sur les signatures de
+bibliothèques connues.
+
+**Décision qui en découle**: l'adaptateur s'annonce
+`CookMission/<version> (+https://github.com/FPoezevara/cook-mission)`, ce que R11 exigeait déjà de
+toutes les sources. Aucune imitation de l'application mobile, donc aucun contournement de protection
+anti-bot au sens du principe IV : le point a été vérifié avant d'écrire l'adaptateur, précisément
+parce qu'une imitation aurait violé la constitution.
 
 **Alternatives écartées**: import ponctuel par uuid seulement (laisserait de côté 3157 recettes déjà
 structurées, pour aucun gain) ; abandon de la source (perdrait à la fois les étapes calibrées pour
@@ -293,6 +306,11 @@ navigateur piloté.
 **Rationale**: principe IV, sans aménagement, pour les sources web. Le catalogue Cookeo est une
 API privée et non un site moissonné : aucun `robots.txt` ne s'y applique, et son adaptateur se
 règle sur la cadence de 0,35 s retenue par `tools/cookeo_catalog.py`.
+
+**Constat du 04/12/2026**: l'en-tête `User-Agent` identifiant n'est pas seulement une exigence du
+principe IV, c'est aussi ce qui débloque la plateforme SEB, derrière Cloudflare (voir R2). Les deux
+contraintes pointent dans le même sens, ce qui est confortable mais fortuit : la règle Cloudflare
+pourrait changer sans préavis, et le coupe-circuit à trois échecs consécutifs est là pour ça.
 
 **Constat non résolu**: l'accessibilité de Marmiton depuis le Beelink n'a pas pu être établie. Les
 requêtes émises depuis les environnements de cette session, qui passent par des mandataires, sont
