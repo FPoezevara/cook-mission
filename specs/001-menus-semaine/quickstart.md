@@ -80,8 +80,10 @@ des étapes. `foods` produit un dictionnaire d'aliments exploitable comme amorce
   réextraire une, selon `docs/api-cookeo-seb.md`.
 - `415` : le `Content-Type: application/json` manque, y compris sur un GET.
 
-Constaté le 04/12/2026 : total annoncé de 3157 recettes, clé valide, filtrage Cloudflare passé avec
-l'agent utilisateur identifiant.
+Constaté le 04/12/2026, moisson complète effectuée : 3157 annoncées, 2900 identifiants collectés,
+2211 fiches, 877 recettes distinctes dont 491 plats, 499 aliments. Détail et conséquences en
+`research.md` R13. Un écart de ce type entre le total annoncé et le nombre de fiches obtenues est
+normal : 24 % des identifiants de recherche ne sont pas résolubles.
 
 **Couvre**: `research.md` R2, qui n'a pas pu être vérifié de première main, FR-001, FR-006, et
 l'amorçage du vocabulaire dont dépend le seuil de V3.

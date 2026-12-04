@@ -242,3 +242,76 @@ async def test_compteurs_de_stock(base):
     c = await stockage.compteurs_stock(base)
     assert c["resolues"] == 1 and c["en_consolidation"] == 1
     assert c["lignes_en_attente"] == 1
+
+
+# --- type de plat et migration ---------------------------------------------------------------
+
+async def test_type_plat_hors_enum_refuse(base):
+    with pytest.raises(sqlite3.IntegrityError):
+        await _recette(base, type_plat="boisson")
+
+
+async def test_type_plat_nul_est_admis(base):
+    """Sept fiches du catalogue n'ont aucun type : elles restent en stock, non eligibles."""
+    await _recette(base, rid="sans_type", type_plat=None)
+
+
+async def test_compteurs_distinguent_les_types_et_les_eligibles(base):
+    await _recette(base, "p1", etat="resolue", resolue_le="x", type_plat="plat")
+    await _recette(base, "p2", etat="resolue", resolue_le="x", type_plat="plat")
+    await _recette(base, "d1", etat="resolue", resolue_le="x", type_plat="dessert")
+    await _recette(base, "e1", etat="resolue", resolue_le="x", type_plat="entree")
+    await _recette(base, "a1", etat="resolue", resolue_le="x", type_plat="accompagnement")
+    await _recette(base, "x1", etat="resolue", resolue_le="x", type_plat=None)
+    c = await stockage.compteurs_stock(base)
+    assert c["resolues"] == 6
+    assert c["par_type_plat"] == {"plat": 2, "dessert": 1, "entree": 1,
+                                  "accompagnement": 1, "inconnu": 1}
+    assert c["eligibles"] == 3, "plat et accompagnement seulement"
+
+
+async def test_migration_d_une_base_en_service(tmp_path):
+    """Une base deja installee doit recevoir la colonne par ALTER, sans perdre ses donnees.
+
+    CREATE TABLE IF NOT EXISTS n'ajoute pas une colonne a une table existante : c'est tout
+    l'objet de la machinerie de migration.
+    """
+    import aiosqlite
+
+    chemin = str(tmp_path / "ancienne.db")
+    cx = await aiosqlite.connect(chemin)
+    # La forme de la version 1 est derivee du DDL courant moins la colonne ajoutee en version 2 :
+    # le test reste fidele a la base reellement installee, sans recopier un schema figé.
+    ddl_v1 = "\n".join(
+        ligne for ligne in stockage.DDL[0].splitlines() if "type_plat" not in ligne
+    ).replace("IF NOT EXISTS ", "")
+    await cx.execute(ddl_v1)
+    await cx.execute(
+        "INSERT INTO recette (id, source_slug, url_canonique, titre, etapes, etat, recuperee_le)"
+        " VALUES ('vieille', 'marmiton', 'https://x/1', 'Plat d avant', '[]', 'brute',"
+        " '2026-12-01T00:00:00Z')")
+    await cx.execute("PRAGMA user_version = 1")
+    await cx.commit()
+
+    assert await stockage.migrer(cx) == stockage.VERSION_SCHEMA
+    async with cx.execute("PRAGMA user_version") as cur:
+        assert (await cur.fetchone())[0] == 2
+
+    async with cx.execute("SELECT type_plat, titre FROM recette WHERE id = 'vieille'") as cur:
+        ligne = await cur.fetchone()
+    assert ligne[0] is None, "la colonne existe et vaut NULL sur l'ancienne ligne"
+    assert ligne[1] == "Plat d avant", "la donnee existante survit"
+
+    await cx.execute("UPDATE recette SET type_plat = 'plat' WHERE id = 'vieille'")
+    with pytest.raises(sqlite3.IntegrityError):
+        await cx.execute("UPDATE recette SET type_plat = 'boisson' WHERE id = 'vieille'")
+    await cx.close()
+
+
+async def test_migration_rejouee_ne_casse_rien(tmp_path):
+    import aiosqlite
+
+    cx = await aiosqlite.connect(str(tmp_path / "b.db"))
+    assert await stockage.migrer(cx) == stockage.VERSION_SCHEMA
+    assert await stockage.migrer(cx) == stockage.VERSION_SCHEMA
+    await cx.close()

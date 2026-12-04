@@ -33,6 +33,7 @@ Un plat extrait d'une source en ligne.
 | `feculent` | TEXT | `pates`, `riz`, `pomme_de_terre`, `legumineuse`, `cereale`, `pain`, `aucun` ; NULL tant que non déduit |
 | `legume` | INTEGER | 0 ou 1 ; NULL tant que non déduit |
 | `frit` | INTEGER | 0 ou 1 ; NULL tant que non déduit |
+| `type_plat` | TEXT | `plat`, `entree`, `dessert`, `accompagnement` ; NULL quand la source ne le dit pas |
 | `etat` | TEXT | `brute`, `resolue`, `en_consolidation`, `ecartee` |
 | `motif_ecart` | TEXT | NULL sauf si `etat = 'ecartee'` |
 | `cookeo_uuid` | TEXT | NULL ; uuid SEB conservé pour l'envoi futur vers l'appareil, hors périmètre v1 |
@@ -320,8 +321,11 @@ Campagne 1──n Recette (par recuperee_le, relation logique non contrainte)
 2. Une recette `appareil_secondaire = 1` n'est éligible que si la source dédiée de son appareil est
    désactivée, ou si le stock issu de cette source ne suffit pas au quota de l'appareil
    (principe IV, v1.1.0).
-3. Aucune table ne stocke de secret. Les options de l'add-on portent la configuration, pas de clé.
-4. `texte_source` et `url_canonique` sont les seules données issues des sources qui soient
+3. Une recette n'est éligible que si son `type_plat` figure parmi les types éligibles, par défaut
+   `plat` et `accompagnement` (FR-016b). Les entrées et les desserts restent en stock, identifiés
+   mais jamais proposés comme repas.
+4. Aucune table ne stocke de secret. Les options de l'add-on portent la configuration, pas de clé.
+5. `texte_source` et `url_canonique` sont les seules données issues des sources qui soient
    conservées intégralement ; `etapes` l'est aussi, et la base reste donc hors du dépôt
    (principe IV).
-5. Toute requête du générateur est servie par des index locaux, sans accès réseau.
+6. Toute requête du générateur est servie par des index locaux, sans accès réseau.

@@ -198,6 +198,8 @@ correspondantes passent à l'état exploitable et deviennent éligibles à la g�
   ligne n'est joignable.
 - **FR-006**: Le système MUST attacher à chaque recette exploitable un appareil de cuisson, un type
   de protéine, la présence ou l'absence de légume, un nombre de parts et une durée.
+- **FR-006b**: Le système MUST attacher à chaque recette son type de plat, parmi plat, entrée,
+  dessert et accompagnement, et conserver les recettes de tout type dans son stock.
 - **FR-007**: Le système MUST permettre à Francis de déclencher un amorçage et de suivre son
   avancement.
 - **FR-008**: Le système MUST permettre à Francis de déclencher une consolidation des lignes
@@ -232,6 +234,9 @@ correspondantes passent à l'état exploitable et deviennent éligibles à la g�
 
 - **FR-016**: Francis MUST pouvoir choisir le nombre de repas à générer à chaque demande, sans
   calendrier imposé ; un repas généré occupe un seul créneau.
+- **FR-016b**: Le système MUST ne composer une série qu'avec des recettes dont le type de plat est
+  déclaré éligible, et MUST NOT proposer une entrée ou un dessert comme repas. La liste des types
+  éligibles est un réglage, dont la valeur par défaut est plat et accompagnement.
 - **FR-017**: Le système MUST répartir les repas sur les appareils de cuisson selon des cibles
   configurables, le multicuiseur et la friteuse à air étant prioritaires.
 - **FR-018**: Le système MUST éviter d'affecter deux repas consécutifs d'une même série au même

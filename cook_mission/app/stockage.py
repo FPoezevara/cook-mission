@@ -18,7 +18,7 @@ from .journal import logger
 
 _log = logger("stockage")
 
-VERSION_SCHEMA = 1
+VERSION_SCHEMA = 2
 
 PROTEINES = ("volaille", "viande_rouge", "porc", "poisson", "fruits_de_mer", "oeuf", "vegetal")
 FECULENTS = ("pates", "riz", "pomme_de_terre", "legumineuse", "cereale", "pain", "aucun")
@@ -29,6 +29,11 @@ MOTIFS_REFUS = ("ingredient", "duree", "appareil", "deja_vu", "pas_envie")
 ETATS_CAMPAGNE = ("en_cours", "terminee", "interrompue", "echouee")
 TYPES_CAMPAGNE = ("amorcage", "prechauffage", "import_url")
 ANALYSE_PAR = ("regles", "consolidation", "source")
+TYPES_PLAT = ("plat", "entree", "dessert", "accompagnement")
+
+#: Types de plat eligibles a la generation. Les entrees et les desserts restent en stock,
+#: identifies mais non proposes comme repas (FR-016b). Reglage, pas constante metier.
+TYPES_PLAT_ELIGIBLES = ("plat", "accompagnement")
 SENS_PREFERENCE = ("aime", "exclut")
 ORIGINES_PREFERENCE = ("saisie", "refus_motive")
 
@@ -69,6 +74,7 @@ DDL = [
         frit                INTEGER CHECK (frit IS NULL OR frit IN (0, 1)),
         etat                TEXT NOT NULL {etat},
         motif_ecart         TEXT CHECK ((etat = 'ecartee') = (motif_ecart IS NOT NULL)),
+        type_plat           TEXT {type_plat},
         cookeo_uuid         TEXT,
         cookeo_grouping_id  TEXT,
         recuperee_le        TEXT NOT NULL,
@@ -79,11 +85,14 @@ DDL = [
     """.format(
            proteine=_enum("proteine", PROTEINES, True),
            feculent=_enum("feculent", FECULENTS, True),
+           type_plat=_enum("type_plat", TYPES_PLAT, True),
            etat=_enum("etat", ETATS_RECETTE),
        ),
     "CREATE INDEX IF NOT EXISTS idx_recette_etat ON recette(etat)",
     "CREATE INDEX IF NOT EXISTS idx_recette_appareil ON recette(appareil, etat)",
     "CREATE INDEX IF NOT EXISTS idx_recette_grouping ON recette(cookeo_grouping_id)",
+    # Index de la requete d'eligibilite du generateur : etat resolu et type de plat admis.
+    "CREATE INDEX IF NOT EXISTS idx_recette_eligible ON recette(etat, type_plat, appareil)",
     """
     CREATE TABLE IF NOT EXISTS ligne_ingredient (
         id            INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -252,14 +261,38 @@ async def ouvrir(chemin: str | None = None) -> aiosqlite.Connection:
     return cx
 
 
+#: Migrations d'une base existante, par version cible. Une base neuve recoit directement le DDL,
+#: qui est a jour : ces instructions ne servent qu'a rattraper une base deja en service.
+MIGRATIONS: dict[int, list[str]] = {
+    2: [
+        "ALTER TABLE recette ADD COLUMN type_plat TEXT "
+        + _enum("type_plat", TYPES_PLAT, True),
+    ],
+}
+
+
+async def _table_existe(cx: aiosqlite.Connection, nom: str) -> bool:
+    async with cx.execute(
+        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (nom,)
+    ) as cur:
+        return await cur.fetchone() is not None
+
+
 async def migrer(cx: aiosqlite.Connection) -> int:
-    """Applique le schema. Rend la version en vigueur apres migration."""
+    """Applique le schema et les migrations. Rend la version en vigueur apres migration."""
     async with cx.execute("PRAGMA user_version") as cur:
         version = (await cur.fetchone())[0]
     if version > VERSION_SCHEMA:
         raise RuntimeError(
             f"Base en version {version}, cet add-on connait la version {VERSION_SCHEMA}."
             " Mise a jour requise.")
+    # Une base neuve prend le DDL tel quel ; une base en service passe par les migrations, car
+    # CREATE TABLE IF NOT EXISTS n'ajoute pas une colonne a une table qui existe deja.
+    if await _table_existe(cx, "recette"):
+        for cible in range(version + 1, VERSION_SCHEMA + 1):
+            for instruction in MIGRATIONS.get(cible, []):
+                await cx.execute(instruction)
+                _log.info("Migration vers la version %d appliquee", cible)
     for instruction in DDL:
         await cx.execute(instruction)
     await _semer_appareils(cx)
@@ -303,7 +336,22 @@ async def compteurs_stock(cx: aiosqlite.Connection) -> dict[str, Any]:
         " WHERE li.ingredient_id IS NULL AND li.facultatif = 0 AND r.etat <> 'ecartee'"
     ) as cur:
         lignes_en_attente = (await cur.fetchone())[0]
+    par_type: dict[str, int] = {}
+    async with cx.execute(
+        "SELECT coalesce(type_plat, 'inconnu'), count(*) FROM recette WHERE etat = 'resolue'"
+        " GROUP BY 1"
+    ) as cur:
+        async for type_plat, n in cur:
+            par_type[type_plat] = n
+    trous = ", ".join("?" * len(TYPES_PLAT_ELIGIBLES))
+    async with cx.execute(
+        f"SELECT count(*) FROM recette WHERE etat = 'resolue' AND type_plat IN ({trous})",
+        TYPES_PLAT_ELIGIBLES,
+    ) as cur:
+        eligibles = (await cur.fetchone())[0]
     return {
+        "eligibles": eligibles,
+        "par_type_plat": par_type,
         "resolues": etats["resolue"],
         "brutes": etats["brute"],
         "en_consolidation": etats["en_consolidation"],

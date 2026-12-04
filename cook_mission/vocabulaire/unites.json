@@ -266,6 +266,227 @@
       ],
       "dimension": "denombrement",
       "expression_pint": null
+    },
+    {
+      "slug": "branche",
+      "libelle": "branche",
+      "abreviations": [
+        "branches"
+      ],
+      "dimension": "denombrement",
+      "expression_pint": null
+    },
+    {
+      "slug": "zeste",
+      "libelle": "zeste",
+      "abreviations": [
+        "zestes"
+      ],
+      "dimension": "denombrement",
+      "expression_pint": null
+    },
+    {
+      "slug": "morceau",
+      "libelle": "morceau",
+      "abreviations": [
+        "morceaux"
+      ],
+      "dimension": "denombrement",
+      "expression_pint": null
+    },
+    {
+      "slug": "noix",
+      "libelle": "noix",
+      "abreviations": [],
+      "dimension": "denombrement",
+      "expression_pint": null
+    },
+    {
+      "slug": "noisette",
+      "libelle": "noisette",
+      "abreviations": [
+        "noisettes"
+      ],
+      "dimension": "denombrement",
+      "expression_pint": null
+    },
+    {
+      "slug": "tige",
+      "libelle": "tige",
+      "abreviations": [
+        "tiges"
+      ],
+      "dimension": "denombrement",
+      "expression_pint": null
+    },
+    {
+      "slug": "lamelle",
+      "libelle": "lamelle",
+      "abreviations": [
+        "lamelles"
+      ],
+      "dimension": "denombrement",
+      "expression_pint": null
+    },
+    {
+      "slug": "poignee",
+      "libelle": "poignee",
+      "abreviations": [
+        "poignees"
+      ],
+      "dimension": "denombrement",
+      "expression_pint": null
+    },
+    {
+      "slug": "baton",
+      "libelle": "baton",
+      "abreviations": [
+        "batons"
+      ],
+      "dimension": "denombrement",
+      "expression_pint": null
+    },
+    {
+      "slug": "batonnet",
+      "libelle": "batonnet",
+      "abreviations": [
+        "batonnets"
+      ],
+      "dimension": "denombrement",
+      "expression_pint": null
+    },
+    {
+      "slug": "graine",
+      "libelle": "graine",
+      "abreviations": [
+        "graines"
+      ],
+      "dimension": "denombrement",
+      "expression_pint": null
+    },
+    {
+      "slug": "boule",
+      "libelle": "boule",
+      "abreviations": [
+        "boules"
+      ],
+      "dimension": "denombrement",
+      "expression_pint": null
+    },
+    {
+      "slug": "carre",
+      "libelle": "carre",
+      "abreviations": [
+        "carres"
+      ],
+      "dimension": "denombrement",
+      "expression_pint": null
+    },
+    {
+      "slug": "goutte",
+      "libelle": "goutte",
+      "abreviations": [
+        "gouttes"
+      ],
+      "dimension": "denombrement",
+      "expression_pint": null
+    },
+    {
+      "slug": "portion",
+      "libelle": "portion",
+      "abreviations": [
+        "portions"
+      ],
+      "dimension": "denombrement",
+      "expression_pint": null
+    },
+    {
+      "slug": "dose",
+      "libelle": "dose",
+      "abreviations": [
+        "doses"
+      ],
+      "dimension": "denombrement",
+      "expression_pint": null
+    },
+    {
+      "slug": "dosette",
+      "libelle": "dosette",
+      "abreviations": [
+        "dosettes"
+      ],
+      "dimension": "denombrement",
+      "expression_pint": null
+    },
+    {
+      "slug": "bocal",
+      "libelle": "bocal",
+      "abreviations": [
+        "bocaux"
+      ],
+      "dimension": "denombrement",
+      "expression_pint": null
+    },
+    {
+      "slug": "coupe",
+      "libelle": "coupe",
+      "abreviations": [
+        "coupes"
+      ],
+      "dimension": "denombrement",
+      "expression_pint": null
+    },
+    {
+      "slug": "centimetre",
+      "libelle": "centimetre",
+      "abreviations": [
+        "cm"
+      ],
+      "dimension": "denombrement",
+      "expression_pint": null
+    },
+    {
+      "slug": "barre",
+      "libelle": "barre",
+      "abreviations": [
+        "barres"
+      ],
+      "dimension": "denombrement",
+      "expression_pint": null
+    },
+    {
+      "slug": "bulbe",
+      "libelle": "bulbe",
+      "abreviations": [
+        "bulbes"
+      ],
+      "dimension": "denombrement",
+      "expression_pint": null
+    },
+    {
+      "slug": "un_peu",
+      "libelle": "un peu",
+      "abreviations": [],
+      "dimension": "denombrement",
+      "expression_pint": null
+    },
+    {
+      "slug": "cuillere",
+      "libelle": "cuillere",
+      "abreviations": [
+        "cuillerees"
+      ],
+      "dimension": "volume",
+      "expression_pint": "10 * milliliter"
+    },
+    {
+      "slug": "cuillere_a_moka",
+      "libelle": "cuillere a moka",
+      "abreviations": [
+        "cuillere a moka"
+      ],
+      "dimension": "volume",
+      "expression_pint": "2.5 * milliliter"
     }
   ]
 }

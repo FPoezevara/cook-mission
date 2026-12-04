@@ -24,7 +24,9 @@ série déjà en cours), `422` contrainte métier bloquante, `503` source indisp
 
 ```json
 {
-  "stock": { "resolues": 243, "brutes": 0, "en_consolidation": 31, "ecartees": 7 },
+  "stock": { "resolues": 243, "brutes": 0, "en_consolidation": 31, "ecartees": 7,
+             "eligibles": 198, "par_type_plat": { "plat": 191, "entree": 28, "dessert": 17,
+                                                  "accompagnement": 7, "inconnu": 0 } },
   "stock_par_appareil": { "cookeo": 88, "airfryer": 54, "four": 61, "poele": 40 },
   "seuil_non_repetition": 180,
   "alerte_stock": false,
@@ -55,7 +57,7 @@ généralistes pour la campagne en cours, et l'état de la campagne le signale.
 
 ## Stock
 
-- `GET /api/recettes` **hors ligne**. Paramètres : `etat`, `appareil`, `proteine`, `q`, `limit` (défaut 50, max 200), `offset`. Renvoie `{ "total": n, "recettes": [...] }`.
+- `GET /api/recettes` **hors ligne**. Paramètres : `etat`, `appareil`, `proteine`, `type_plat`, `eligible` (booléen), `q`, `limit` (défaut 50, max 200), `offset`. Renvoie `{ "total": n, "recettes": [...] }`.
 - `GET /api/recettes/{id}` **hors ligne**. Recette complète, lignes d'ingrédients avec leur interprétation, et pour chaque ligne non rattachée le `texte_source`.
 - `POST /api/recettes/{id}/ecarter` **hors ligne**. Corps : `{ "motif": "..." }`. Passe la recette en `ecartee`.
 
@@ -63,7 +65,7 @@ généralistes pour la campagne en cours, et l'état de la campagne le signale.
 
 - `GET /api/convives` et `PUT /api/convives/{slug}/preferences` **hors ligne**. Corps du PUT : `{ "aime": ["ail", "citron"], "exclut": ["coriandre"] }`, en slugs d'ingrédients canoniques. Un slug inconnu renvoie `400` avec la liste des slugs rejetés.
 - `GET /api/appareils` et `PUT /api/appareils` **hors ligne**. Corps : `[ { "slug": "cookeo", "part_cible": 0.4, "actif": true }, ... ]`. `422` si la somme des `part_cible` des appareils actifs ne vaut pas 1 à 0,01 près.
-- `GET /api/reglages` et `PUT /api/reglages` **hors ligne**. Champs : `marge_restes` (1,0 à 2,0), `fenetre_non_repetition_jours` (0 à 180), `plafonds` (`poissons_min`, `sans_viande_min`, `frits_max`, `seuil_application`), `todo_entity_id`, `cadence_par_source`.
+- `GET /api/reglages` et `PUT /api/reglages` **hors ligne**. Champs : `marge_restes` (1,0 à 2,0), `fenetre_non_repetition_jours` (0 à 180), `plafonds` (`poissons_min`, `sans_viande_min`, `frits_max`, `seuil_application`), `types_plat_eligibles` (sous-ensemble non vide de plat, entree, dessert, accompagnement), `todo_entity_id`, `cadence_par_source`.
 
 ## Génération
 

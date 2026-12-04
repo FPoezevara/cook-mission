@@ -119,6 +119,52 @@ l'appareil et l'amorçage du vocabulaire).
 pourrait collapser les variantes côté serveur et réduire le nombre d'appels de détail. La
 déduplication par `groupingId` à l'import rend ce gain facultatif.
 
+## R13. Mesures sur le catalogue Cookeo réel (04/12/2026)
+
+Moisson complète effectuée depuis le Mac : 2900 identifiants collectés sur 158 pages de recherche,
+2211 fiches téléchargées, 877 recettes distinctes après déduplication par `groupingId`, soit
+2,5 variantes par recette. Les chiffres ci-dessous sont mesurés, pas estimés.
+
+**Composition par type de plat**, et c'est le constat qui a le plus de conséquences : 491 plats
+distincts, 195 entrées, 185 desserts, 2 accompagnements et 7 sans type. La spécification ne portait
+aucune notion de type de plat, ce qui aurait permis au générateur de proposer un dessert comme
+dîner. Corrigé par FR-006b et FR-016b, avec la colonne `Recette.type_plat` et la décision de
+conserver entrées et desserts en stock sans les rendre éligibles. Le stock utile pour la génération
+est donc de 493 recettes, toujours très au-dessus de la cible d'amorçage de 200 à 300.
+
+**Structure des ingrédients**: 19 276 lignes, dont 98,7 % portent un `food.key` et 98,5 % un poids
+normalisé en grammes. Aucune fiche sans `yield.quantity`, donc l'hypothèse par défaut de quatre
+parts ne s'appliquera jamais à la portion Cookeo du stock. 499 aliments distincts et 55 unités.
+
+**Nutrition présente sur 100 % des fiches**, et non « de façon optionnelle » comme l'indiquait la
+note de passation. La décision d'un équilibre par catégories (R2, FR-019) n'est pas revue pour
+autant : la nutrition n'existe que sur la portion Cookeo, et calculer l'équilibre sur deux bases
+différentes selon la source le rendrait incohérent. Mais l'option « nutrition réelle via Ciqual »,
+reportée dans la spécification, serait désormais à moitié acquise si elle était reprise.
+
+**24 % des identifiants de recherche sont inexploitables**: 689 des 2900 entrées portent un
+`identifier.functionalId` en forme de chemin de ressource, par exemple `/v1/variants/50531/`, et non
+un identifiant numérique. Quatre variantes d'URL ont été essayées sur trois de ces identifiants,
+toutes en 404, avec un identifiant numérique en témoin qui répond 200. Ces entrées sont donc
+abandonnées : l'adaptateur les reconnaît par leur forme et les saute sans compter d'échec. Le gain
+potentiel, environ 270 recettes distinctes, ne justifie pas de creuser davantage au regard des 491
+plats déjà disponibles.
+
+**Qualité des données, deux garde-fous nécessaires**: 61 valeurs aberrantes relevées. Une recette de
+riz annonce 600 parts ; des durées valent 0 minute ; d'autres atteignent 741 à 780 minutes parce
+qu'elles incluent un repos de terrine. L'adaptateur doit donc ignorer un nombre de parts supérieur à
+20 et convertir une durée nulle en valeur absente, plutôt que de propager des valeurs qui
+fausseraient la mise à l'échelle des quantités et le motif de refus « durée ».
+
+**Unités du catalogue**: 55 formes distinctes, dont une poignée sont des erreurs de saisie (`h`,
+`pers`, `nombre`, `tas`, `capsule`). Elles ne sont volontairement pas reprises au vocabulaire : la
+ligne gardera une unité vide, et l'agrégation des courses se fera sur le poids en grammes, présent
+sur 98,5 % des lignes Cookeo. Le vocabulaire est passé de 25 à 50 unités avec les formes
+légitimes. Une unité a été écartée après coup : « dé » se normalise en « de », identique à l'article
+français, et l'ajouter faisait reconnaître l'article comme une unité.
+
+---
+
 ## R3. Interprétation des lignes d'ingrédients en français
 
 **Portée**: l'analyseur ne traite que les sources web. Les recettes du catalogue Cookeo
