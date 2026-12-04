@@ -1,5 +1,6 @@
-# Cache de recettes moissonnées : contenu sous droits, jamais commité
+# Contenu moissonné : sous droits d'auteur, jamais commité (principe IV)
 data/
+cookeo_data/
 *.db
 *.sqlite3
 .env
