@@ -36,8 +36,16 @@ dans `.specify/memory/constitution.md`.
 ## Developpement
 
 ```sh
-pip install --user pytest pytest-timeout aiohttp aiomqtt aiosqlite recipe-scrapers pint
-PYTHONDONTWRITEBYTECODE=1 python3 -m pytest -p no:cacheprovider tests
+pip install --user pytest pytest-timeout pytest-asyncio aiohttp aiomqtt aiosqlite \
+    recipe-scrapers pint ruff
+PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/cook-mission-pyc \
+    python3 -m pytest -p no:cacheprovider tests
+python3 -m ruff check cook_mission tests
 ```
 
 La suite tourne sans reseau. Un test qui ouvre une connexion sortante est un defaut de conception.
+
+`PYTHONPYCACHEPREFIX` deporte le bytecode hors du depot. Ce clone est dans OneDrive, et un fichier
+que la synchronisation touche pendant un import rend un `PermissionError: Operation not permitted`
+transitoire. Deplacer le clone hors de OneDrive, comme c'est fait pour `basket-live-addon`, reglerait
+la cause plutot que le symptome.

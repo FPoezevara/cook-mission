@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -232,6 +233,18 @@ def charger(dossier: str | os.PathLike[str] | None = None) -> Vocabulaire:
         if p in priorites:
             raise VocabulaireInvalide(f"{ou} : priorite {p} deja utilisee")
         priorites.add(p)
+    priorite = data.get("proteine_priorite") or []
+    if not priorite:
+        raise VocabulaireInvalide(
+            f"{chemin} : 'proteine_priorite' absente, l'ordre de dominance serait implicite")
+    inconnues = [x for x in priorite if x not in PROTEINES]
+    if inconnues:
+        raise VocabulaireInvalide(
+            f"{chemin} : proteine_priorite contient des valeurs hors enum : {inconnues}")
+    manquantes = [x for x in PROTEINES if x not in priorite]
+    if manquantes:
+        raise VocabulaireInvalide(
+            f"{chemin} : proteine_priorite n'ordonne pas {manquantes}")
     confiance = data.get("confiance") or {}
     for champ in ("titre", "etapes", "plancher"):
         if not isinstance(confiance.get(champ), (int, float)):
@@ -251,3 +264,181 @@ def charger(dossier: str | os.PathLike[str] | None = None) -> Vocabulaire:
         "Vocabulaire charge : %d unites, %d ingredients, %d formulations, %d regles d'appareil",
         len(voc.unites), len(voc.ingredients), len(formes_ing), len(appareils))
     return voc
+
+
+# ---------------------------------------------------------------------------------------------
+# Analyseur de lignes d'ingredients
+#
+# Patron dominant des sources francophones : [quantite] [unite] [de|d'] [libelle]. Le parseur ne
+# devine jamais : une ligne qu'il ne reconnait pas rend un ingredient nul, ce qui place la recette
+# en consolidation (research.md R3, data-model.md section 2).
+# ---------------------------------------------------------------------------------------------
+
+FRACTIONS = {
+    "\u00bd": 0.5, "\u2153": 1 / 3, "\u2154": 2 / 3, "\u00bc": 0.25, "\u00be": 0.75,
+    "\u2155": 0.2, "\u2156": 0.4, "\u2157": 0.6, "\u2158": 0.8, "\u2159": 1 / 6,
+    "\u215a": 5 / 6, "\u215b": 0.125, "\u215c": 0.375, "\u215d": 0.625, "\u215e": 0.875,
+}
+
+NOMBRES_EN_MOTS = {
+    "un": 1, "une": 1, "deux": 2, "trois": 3, "quatre": 4, "cinq": 5, "six": 6, "sept": 7,
+    "huit": 8, "neuf": 9, "dix": 10, "onze": 11, "douze": 12, "quinze": 15, "vingt": 20,
+    "demi": 0.5, "demie": 0.5, "quart": 0.25,
+}
+
+MARQUEURS_FACULTATIF = (
+    "facultatif", "facultative", "optionnel", "optionnelle", "pour servir", "au gout",
+    "selon le gout", "selon les gouts", "selon vos gouts", "si vous aimez", "a volonte",
+    "pour decorer", "pour la decoration", "pour la deco", "en accompagnement", "si besoin",
+)
+
+ARTICLES = ("de la ", "de l'", "d'", "du ", "des ", "de ", "a la ", "au ", "aux ")
+
+_FRACTIONS_CLASSE = "".join(FRACTIONS)
+_NOMBRE = r"\d+(?:[.,]\d+)?"
+_RE_INTERVALLE = re.compile(rf"^({_NOMBRE})\s*(?:a|-|\u2013)\s*({_NOMBRE})\b")
+_RE_MIXTE = re.compile(rf"^(\d+)\s*([{_FRACTIONS_CLASSE}])")
+_RE_FRACTION_ASCII = re.compile(r"^(\d+)\s*/\s*(\d+)\b")
+_RE_FRACTION_SEULE = re.compile(rf"^([{_FRACTIONS_CLASSE}])")
+_RE_SIMPLE = re.compile(rf"^({_NOMBRE})")
+_RE_COLLE = re.compile(r"(\d)\s*([a-z])")
+_RE_PARENTHESE = re.compile(r"\(([^)]*)\)")
+# Une virgule entre deux chiffres est un separateur decimal francais, pas de la ponctuation :
+# « 0,5 l de lait » ne doit pas devenir « 0 5 l de lait ».
+_RE_VIRGULE_TEXTE = re.compile(r"(?<!\d),|,(?!\d)")
+
+LONGUEUR_MAX_UNITE = 4
+
+
+#: Codes d'echec du contrat de consolidation (contracts/consolidation.md). Ils disent ou regarder
+#: sans presumer de la correction, et separent un defaut de vocabulaire d'un defaut de structure :
+#: c'est cette distinction qui rend un lot actionnable.
+ECHECS = ("unite_inconnue", "ingredient_inconnu", "quantite_illisible", "structure_non_reconnue")
+
+
+@dataclass(frozen=True)
+class LigneAnalysee:
+    """Resultat de l'analyse d'une ligne. `texte_source` est la ligne d'origine, intacte."""
+
+    texte_source: str
+    quantite: float | None
+    quantite_max: float | None
+    unite: str | None
+    ingredient_id: str | None
+    facultatif: bool
+    grammes: float | None = None
+    analyse_par: str = "regles"
+    echec: str | None = None
+
+    @property
+    def resolue(self) -> bool:
+        return self.ingredient_id is not None
+
+
+def _nombre(texte: str) -> float:
+    return float(texte.replace(",", "."))
+
+
+def _lire_quantite(t: str) -> tuple[float | None, float | None, str]:
+    """Extrait la quantite en tete. Rend (quantite, quantite_max, reste)."""
+    m = _RE_INTERVALLE.match(t)
+    if m:
+        mini, maxi = _nombre(m.group(1)), _nombre(m.group(2))
+        if maxi > mini:
+            return mini, maxi, t[m.end():].strip()
+    m = _RE_MIXTE.match(t)
+    if m:
+        return int(m.group(1)) + FRACTIONS[m.group(2)], None, t[m.end():].strip()
+    m = _RE_FRACTION_ASCII.match(t)
+    if m and int(m.group(2)):
+        return int(m.group(1)) / int(m.group(2)), None, t[m.end():].strip()
+    m = _RE_FRACTION_SEULE.match(t)
+    if m:
+        return FRACTIONS[m.group(1)], None, t[m.end():].strip()
+    m = _RE_SIMPLE.match(t)
+    if m:
+        return _nombre(m.group(1)), None, t[m.end():].strip()
+    premier = t.split(" ", 1)[0] if t else ""
+    if premier in NOMBRES_EN_MOTS:
+        return NOMBRES_EN_MOTS[premier], None, t[len(premier):].strip()
+    return None, None, t
+
+
+def _lire_unite(t: str, voc: Vocabulaire) -> tuple[str | None, str]:
+    """Cherche une unite en tete, puis apres un mot saute (« 1 beau bouquet de ... »)."""
+    mots = t.split()
+    for saut in (0, 1):
+        if len(mots) <= saut:
+            break
+        for taille in range(min(LONGUEUR_MAX_UNITE, len(mots) - saut), 0, -1):
+            candidat = " ".join(mots[saut:saut + taille])
+            unite = voc.unite(candidat)
+            if unite is not None:
+                return unite.slug, " ".join(mots[saut + taille:])
+    return None, t
+
+
+def _retirer_article(t: str) -> str:
+    for article in ARTICLES:
+        if t.startswith(article):
+            return t[len(article):].strip()
+    return t
+
+
+def analyser(texte: str, voc: Vocabulaire) -> LigneAnalysee:
+    """Analyse une ligne d'ingredient par regles. Ne leve jamais : un echec rend des champs nuls."""
+    t = normaliser(texte)
+    facultatif = any(marqueur in t for marqueur in MARQUEURS_FACULTATIF)
+
+    # Les parentheses sont mises de cote : « 1 boite (400 g) de tomates » vaut 400 g a l'achat.
+    parentheses = _RE_PARENTHESE.findall(t)
+    t = _RE_PARENTHESE.sub(" ", t)
+    for marqueur in MARQUEURS_FACULTATIF:
+        t = t.replace(marqueur, " ")
+    t = _RE_COLLE.sub(r"\1 \2", t)
+    t = " ".join(_RE_VIRGULE_TEXTE.sub(" ", t).replace(";", " ").split()).strip(" .-")
+
+    quantite, quantite_max, reste = _lire_quantite(t)
+    unite, reste = _lire_unite(reste, voc)
+    libelle = _retirer_article(reste)
+    ingredient = voc.resoudre(libelle) if libelle else None
+
+    # Une quantite de conditionnement cede la place a un poids explicite entre parentheses.
+    if parentheses and (unite is None or voc.unites[unite].dimension == "denombrement"):
+        for contenu in parentheses:
+            q, _, suite = _lire_quantite(_RE_COLLE.sub(r"\1 \2", contenu.strip()))
+            u, _ = _lire_unite(suite, voc)
+            if q is not None and u is not None and voc.unites[u].dimension != "denombrement":
+                quantite, quantite_max, unite = q, None, u
+                break
+
+    return LigneAnalysee(
+        texte_source=texte,
+        quantite=quantite,
+        quantite_max=quantite_max,
+        unite=unite,
+        ingredient_id=ingredient.slug if ingredient else None,
+        facultatif=facultatif,
+        echec=None if ingredient else _diagnostiquer(t, libelle, quantite, unite),
+    )
+
+
+def _diagnostiquer(nettoye: str, libelle: str, quantite: float | None,
+                   unite: str | None) -> str:
+    """Classe l'echec selon les codes du contrat de consolidation.
+
+    L'heuristique de `unite_inconnue` : un libelle de la forme « <mot> de <reste> » resté non resolu
+    signale que le premier mot etait probablement une unite que le vocabulaire ignore, par exemple
+    « 2 verrines de mousse ». Sans ce depart, une passe de consolidation ne saurait pas s'il faut
+    ajouter une unite ou un ingredient.
+    """
+    if not nettoye:
+        return "structure_non_reconnue"
+    if not libelle:
+        return "structure_non_reconnue"
+    mots = libelle.split()
+    if unite is None and quantite is not None and len(mots) >= 3 and mots[1] in ("de", "des", "du"):
+        return "unite_inconnue"
+    if quantite is None and unite is None and len(mots) == 1:
+        return "ingredient_inconnu"
+    return "ingredient_inconnu"

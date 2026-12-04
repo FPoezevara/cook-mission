@@ -8,7 +8,8 @@
         "g",
         "gr",
         "grammes",
-        "gramme"
+        "gramme",
+        "grs"
       ],
       "dimension": "masse",
       "expression_pint": "1 * gram"
@@ -20,7 +21,8 @@
         "kg",
         "kilo",
         "kilos",
-        "kilogrammes"
+        "kilogrammes",
+        "kgs"
       ],
       "dimension": "masse",
       "expression_pint": "1 * kilogram"
@@ -60,7 +62,8 @@
       "libelle": "litre",
       "abreviations": [
         "l",
-        "litres"
+        "litres",
+        "lt"
       ],
       "dimension": "volume",
       "expression_pint": "1 * liter"
@@ -76,7 +79,13 @@
         "cuilleres a soupe",
         "cuillere a soupe",
         "cas.",
-        "c a s"
+        "c a s",
+        "c. a soupe",
+        "cuil. a s.",
+        "cuilleree a soupe",
+        "cuillerees a soupe",
+        "c.a.s.",
+        "cuil a soupe"
       ],
       "dimension": "volume",
       "expression_pint": "15 * milliliter"
@@ -91,7 +100,12 @@
         "cuil. a cafe",
         "cuilleres a cafe",
         "cuillere a cafe",
-        "c a c"
+        "c a c",
+        "c. a cafe",
+        "cuil. a c.",
+        "cuilleree a cafe",
+        "c.a.c.",
+        "cuil a cafe"
       ],
       "dimension": "volume",
       "expression_pint": "5 * milliliter"

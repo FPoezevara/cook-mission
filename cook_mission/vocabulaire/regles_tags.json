@@ -67,6 +67,7 @@
         "faire chauffer l'huile"
       ],
       "champs": [
+        "titre",
         "etapes"
       ]
     }
@@ -129,5 +130,14 @@
     "titre": 0.9,
     "etapes": 0.7,
     "plancher": 0.5
-  }
+  },
+  "proteine_priorite": [
+    "poisson",
+    "fruits_de_mer",
+    "volaille",
+    "viande_rouge",
+    "porc",
+    "oeuf",
+    "vegetal"
+  ]
 }
