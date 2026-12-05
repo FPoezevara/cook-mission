@@ -1,0 +1,147 @@
+# Tableau de bord Cook Mission, en trois vues.
+#
+# Emplacement : a coller dans un tableau de bord en mode YAML (Parametres > Tableaux de bord >
+# Cook Mission > les trois points > Modifier en YAML), ou a declarer en dashboard YAML dans
+# configuration.yaml.
+# Verification : les tuiles doivent afficher des valeurs et non « indisponible » ; si tout est
+# indisponible, l'add-on est arrete ou MQTT est coupe, et le sujet de disponibilite a bascule.
+#
+# Tous les templates traitent unknown et unavailable : un capteur MQTT passe par la avant sa
+# premiere publication, et la vue ne doit pas afficher d'erreur pour autant.
+
+title: Cook Mission
+views:
+  # --- Vue 1 : etat du stock et collecte ---
+  - title: Etat
+    path: etat
+    icon: mdi:book-open-variant
+    cards:
+      - type: markdown
+        title: Stock
+        content: >-
+          {% set stock = states('sensor.cook_mission_stock') %}
+          {% if stock in ['unknown', 'unavailable'] %}
+          L'add-on ne publie pas encore son etat.
+          {% else %}
+          **{{ stock }}** recettes exploitables,
+          dont **{{ state_attr('sensor.cook_mission_stock', 'eligibles') | default('?', true) }}**
+          eligibles a la generation.
+
+          {{ state_attr('sensor.cook_mission_stock', 'en_consolidation') | default(0, true) }}
+          en consolidation,
+          {{ state_attr('sensor.cook_mission_stock', 'ecartees') | default(0, true) }} ecartees.
+
+          Seuil de non-repetition :
+          {{ state_attr('sensor.cook_mission_stock', 'seuil_non_repetition') | default('?', true) }}
+          {% endif %}
+
+      - type: entities
+        title: Par appareil
+        entities:
+          - type: attribute
+            entity: sensor.cook_mission_stock
+            attribute: par_appareil
+            name: Repartition
+
+      - type: conditional
+        conditions:
+          - condition: state
+            entity: binary_sensor.cook_mission_alerte_stock
+            state: "on"
+        card:
+          type: markdown
+          content: >-
+            ### Stock bas
+            Le stock exploitable ne permet plus de tenir la fenetre de non-repetition.
+            Lancez un prechauffage.
+
+      - type: entities
+        title: Collecte
+        entities:
+          - entity: sensor.cook_mission_campagne
+            name: Campagne
+            secondary_info: last-changed
+          - type: attribute
+            entity: sensor.cook_mission_campagne
+            attribute: recuperees
+            name: Recettes recuperees
+          - entity: button.cook_mission_prechauffer
+            name: Prechauffer le stock
+          - entity: sensor.cook_mission_consolidation
+            name: Lignes a consolider
+          - entity: button.cook_mission_exporter_lot
+            name: Exporter un lot
+
+  # --- Vue 2 : la derniere serie ---
+  - title: Menus
+    path: menus
+    icon: mdi:silverware-fork-knife
+    cards:
+      - type: entities
+        title: Generer
+        entities:
+          - entity: input_number.cook_mission_repas
+            name: Repas a generer
+          - entity: script.cook_mission_generer
+            name: Lancer la generation
+            icon: mdi:play-circle-outline
+
+      - type: markdown
+        title: Derniere serie
+        content: >-
+          {% set serie = states('sensor.cook_mission_serie') %}
+          {% if serie in ['unknown', 'unavailable', 'aucune'] %}
+          Aucune serie pour l'instant.
+          {% else %}
+          **{{ serie }}** -
+          {{ state_attr('sensor.cook_mission_serie', 'nb_repas_demande') | default('?', true) }}
+          repas pour
+          {{ state_attr('sensor.cook_mission_serie', 'convives') | default([], true) | join(', ') }}
+
+          {% for repas in state_attr('sensor.cook_mission_serie', 'repas') | default([], true) %}
+          - {{ repas }}
+          {% endfor %}
+
+          {% set relaches = state_attr('sensor.cook_mission_serie', 'relachements')
+                            | default([], true) %}
+          {% if relaches | length %}
+          Contraintes relachees : {{ relaches | join(', ') }}
+          {% endif %}
+          {% endif %}
+
+      - type: markdown
+        title: Equilibre
+        content: >-
+          {% set e = state_attr('sensor.cook_mission_serie', 'equilibre') | default({}, true) %}
+          {% if e %}
+          {{ e.poissons | default(0) }} poisson(s),
+          {{ e.sans_viande | default(0) }} sans viande,
+          {{ e.frits | default(0) }} friture(s),
+          {{ e.legumes | default(0) }} avec legume.
+          {{ 'Plafonds tenus.' if e.respecte | default(false) else 'Plafonds relaches.' }}
+          {% else %}
+          Pas encore de serie mesuree.
+          {% endif %}
+
+  # --- Vue 3 : les courses ---
+  - title: Courses
+    path: courses
+    icon: mdi:cart-outline
+    cards:
+      - type: todo-list
+        entity: todo.liste_dachats
+
+      - type: entities
+        title: Reglages
+        entities:
+          - entity: input_text.cook_mission_todo
+            name: Entite de la liste
+          - entity: input_number.cook_mission_marge_restes
+            name: Marge de restes
+          - entity: input_number.cook_mission_fenetre_jours
+            name: Fenetre de non-repetition
+
+      - type: markdown
+        content: >-
+          L'add-on ajoute a cette liste sans effacer les elements non coches. Un element coche puis
+          redemande par une nouvelle serie est republie.

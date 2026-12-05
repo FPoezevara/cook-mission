@@ -1,0 +1,197 @@
+# Cook Mission : entites de pilotage cote Home Assistant.
+#
+# Emplacement : /homeassistant/packages/cook-mission.yaml
+# Prerequis dans configuration.yaml :
+#   homeassistant:
+#     packages: !include_dir_named packages
+# Verification : Outils de developpement > YAML > Verifier la configuration, puis recharger les
+# entites d'aide (input_number, input_text) et les automatisations.
+#
+# Les capteurs de l'add-on (sensor.cook_mission_stock, _serie, _campagne, _consolidation,
+# binary_sensor.cook_mission_alerte_stock, button.cook_mission_prechauffer et _exporter_lot)
+# arrivent par la decouverte MQTT : ils ne sont pas declares ici.
+#
+# Le sens des reglages est unique, de Home Assistant vers l'add-on. Republier l'etat de l'add-on
+# vers ces input_number creerait une boucle de retour ; l'interface de l'add-on reste l'autre
+# entree, et c'est elle qui fait foi en cas de divergence.
+
+input_number:
+  cook_mission_marge_restes:
+    name: Cook Mission - marge de restes
+    min: 1.0
+    max: 2.0
+    step: 0.05
+    mode: box
+    icon: mdi:food-takeout-box-outline
+
+  cook_mission_fenetre_jours:
+    name: Cook Mission - fenetre de non-repetition
+    min: 0
+    max: 180
+    step: 1
+    unit_of_measurement: jours
+    mode: box
+    icon: mdi:calendar-refresh-outline
+
+  cook_mission_repas:
+    name: Cook Mission - repas a generer
+    min: 1
+    max: 14
+    step: 1
+    mode: box
+    icon: mdi:silverware-fork-knife
+
+input_text:
+  cook_mission_todo:
+    name: Cook Mission - liste de courses
+    initial: todo.liste_dachats
+    max: 60
+    icon: mdi:cart-outline
+
+script:
+  cook_mission_generer:
+    alias: Cook Mission - generer une serie
+    description: >-
+      Publie la commande de generation sur le sujet de l'add-on. Un tableau de bord ne sait pas
+      calculer un payload : il appelle ce script, qui lit l'aide et compose le message. L'add-on
+      retient tous les convives actifs, puisque la commande n'en nomme aucun.
+    mode: single
+    icon: mdi:play-circle-outline
+    sequence:
+      - action: mqtt.publish
+        data:
+          topic: cook_mission/commande
+          qos: 1
+          payload: >-
+            {{ {'action': 'generer',
+                'nb_repas': states('input_number.cook_mission_repas') | int(7)} | to_json }}
+
+automation:
+  # --- reglages : Home Assistant vers l'add-on ---
+
+  - id: cook_mission_regler_marge
+    alias: Cook Mission - appliquer la marge de restes
+    description: >-
+      Publie la marge sur le sujet de commande de l'add-on des que l'aide change. Le declencheur
+      ignore les etats non numeriques : au demarrage de Home Assistant, un input_number passe par
+      unknown avant d'etre restaure.
+    mode: queued
+    triggers:
+      - trigger: state
+        entity_id: input_number.cook_mission_marge_restes
+    conditions:
+      - condition: template
+        value_template: >-
+          {{ trigger.to_state.state not in ['unknown', 'unavailable', 'none', none]
+             and trigger.to_state.state | float(0) > 0 }}
+    actions:
+      - action: mqtt.publish
+        data:
+          topic: cook_mission/commande
+          qos: 1
+          payload: >-
+            {{ {'action': 'regler', 'cle': 'marge_restes',
+                'valeur': trigger.to_state.state | float(1.25)} | to_json }}
+
+  - id: cook_mission_regler_fenetre
+    alias: Cook Mission - appliquer la fenetre de non-repetition
+    mode: queued
+    triggers:
+      - trigger: state
+        entity_id: input_number.cook_mission_fenetre_jours
+    conditions:
+      - condition: template
+        value_template: >-
+          {{ trigger.to_state.state not in ['unknown', 'unavailable', 'none', none] }}
+    actions:
+      - action: mqtt.publish
+        data:
+          topic: cook_mission/commande
+          qos: 1
+          payload: >-
+            {{ {'action': 'regler', 'cle': 'fenetre_non_repetition_jours',
+                'valeur': trigger.to_state.state | int(28)} | to_json }}
+
+  - id: cook_mission_regler_todo
+    alias: Cook Mission - appliquer l'entite de liste de courses
+    mode: queued
+    triggers:
+      - trigger: state
+        entity_id: input_text.cook_mission_todo
+    conditions:
+      # Une entite du domaine todo, et rien d'autre : l'add-on refuserait de toute facon, mais
+      # autant ne pas lui envoyer de bruit.
+      - condition: template
+        value_template: "{{ trigger.to_state.state is match('^todo\\\\.[a-z0-9_]+$') }}"
+    actions:
+      - action: mqtt.publish
+        data:
+          topic: cook_mission/commande
+          qos: 1
+          payload: >-
+            {{ {'action': 'regler', 'cle': 'todo_entity_id',
+                'valeur': trigger.to_state.state} | to_json }}
+
+  # --- evenements de l'add-on vers une notification ---
+
+  - id: cook_mission_notifier
+    alias: Cook Mission - notifier Francis
+    description: >-
+      Un seul declencheur pour tous les evenements de l'add-on, avec un message par type. Le tag
+      est fixe par type : une relance remplace la precedente sur le telephone au lieu de s'empiler.
+    mode: queued
+    max: 10
+    triggers:
+      - trigger: mqtt
+        topic: cook_mission/evenement
+    variables:
+      charge: "{{ trigger.payload_json | default({}, true) }}"
+      type_evenement: "{{ charge.type | default('inconnu') }}"
+      titre: >-
+        {% set titres = {
+          'serie_proposee': 'Menus de la semaine prets',
+          'serie_validee': 'Serie validee',
+          'courses_publiees': 'Liste de courses publiee',
+          'campagne_terminee': 'Collecte de recettes terminee',
+          'source_desactivee': 'Source de recettes desactivee',
+          'alerte_stock': 'Stock de recettes bas' } %}
+        {{ titres.get(type_evenement, 'Cook Mission') }}
+      message: >-
+        {% if type_evenement == 'serie_proposee' %}
+          {{ charge.repas | default(0) }} repas proposes
+          {%- if charge.relachements | default([]) | length %}
+            , contraintes relachees : {{ charge.relachements | join(', ') }}
+          {%- endif %}
+        {% elif type_evenement == 'serie_validee' %}
+          {{ charge.repas | default(0) }} repas figes,
+          {{ charge.lignes | default(0) }} lignes de courses
+        {% elif type_evenement == 'courses_publiees' %}
+          {{ charge.publiees | default(0) }} lignes ajoutees a
+          {{ charge.entite | default('la liste') }}
+          {%- if charge.echecs | default(0) | int > 0 %}
+            , {{ charge.echecs }} en echec
+          {%- endif %}
+        {% elif type_evenement == 'campagne_terminee' %}
+          {{ charge.recuperees | default(0) }} recettes recuperees,
+          {{ charge.resolues | default(0) }} exploitables
+        {% elif type_evenement == 'source_desactivee' %}
+          {{ charge.source | default('une source') }} coupee :
+          {{ charge.motif | default('motif inconnu') }}
+        {% elif type_evenement == 'alerte_stock' %}
+          {{ charge.eligibles | default(0) }} recettes eligibles pour un seuil de
+          {{ charge.seuil_non_repetition | default(0) }}
+        {% else %}
+          {{ charge | to_json }}
+        {% endif %}
+    conditions:
+      # Les evenements de refus de commande n'ont pas a reveiller un telephone.
+      - condition: template
+        value_template: "{{ type_evenement != 'commande_refusee' }}"
+    actions:
+      - action: notify.mobile_app_iphone_de_francis_2
+        data:
+          title: "{{ titre }}"
+          message: "{{ message | trim }}"
+          data:
+            tag: "cook_mission_{{ type_evenement }}"
+            url: /hassio/ingress/cook_mission

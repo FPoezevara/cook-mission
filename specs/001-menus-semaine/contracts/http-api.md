@@ -73,9 +73,11 @@ généralistes pour la campagne en cours, et l'état de la campagne le signale.
 
 ## Réglages
 
+- `PUT /api/convives/{slug}` **hors ligne**. Corps : `{ "libelle": "Ilona", "actif": true, "person_entity": "person.ilona" }`. Crée ou met à jour un convive. Hors contrat d'origine, mais déclarer le foyer l'exige : les préférences portent sur des convives qu'il faut bien pouvoir créer.
+- `GET /api/ingredients?q=…&limit=…` **hors ligne**. Autocomplétion du vocabulaire, sur le libellé comme sur les formulations, pour que l'écran des préférences n'échange que des slugs canoniques (invariant 3).
 - `GET /api/convives` et `PUT /api/convives/{slug}/preferences` **hors ligne**. Corps du PUT : `{ "aime": ["ail", "citron"], "exclut": ["coriandre"] }`, en slugs d'ingrédients canoniques. Un slug inconnu renvoie `400` avec la liste des slugs rejetés.
 - `GET /api/appareils` et `PUT /api/appareils` **hors ligne**. Corps : `[ { "slug": "cookeo", "part_cible": 0.4, "actif": true }, ... ]`. `422` si la somme des `part_cible` des appareils actifs ne vaut pas 1 à 0,01 près.
-- `GET /api/reglages` et `PUT /api/reglages` **hors ligne**. Champs : `marge_restes` (1,0 à 2,0), `fenetre_non_repetition_jours` (0 à 180), `plafonds` (`poissons_min`, `sans_viande_min`, `frits_max`, `seuil_application`), `types_plat_eligibles` (sous-ensemble non vide de plat, entree, dessert, accompagnement), `todo_entity_id`, `cadence_par_source`.
+- `GET /api/reglages` et `PUT /api/reglages` **hors ligne**. Les options de `config.yaml` servent de valeur initiale, et la base ne porte que les réglages explicitement modifiés : une option jamais touchée dans l'interface continue de suivre la configuration de l'add-on. `GET` rend en plus les bornes de chaque réglage. Champs : `marge_restes` (1,0 à 2,0), `fenetre_non_repetition_jours` (0 à 180), `plafonds` (`poissons_min`, `sans_viande_min`, `frits_max`, `seuil_application`), `types_plat_eligibles` (sous-ensemble non vide de plat, entree, dessert, accompagnement), `todo_entity_id`, `cadence_par_source`.
 
 ## Génération
 

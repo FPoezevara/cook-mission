@@ -22,7 +22,7 @@ SUJET_DISPONIBILITE = PREFIXE_ETAT + "/disponibilite"
 SUJET_COMMANDE = PREFIXE_ETAT + "/commande"
 SUJET_EVENEMENT = PREFIXE_ETAT + "/evenement"
 
-ACTIONS = ("prechauffer", "exporter_lot", "generer", "publier_courses")
+ACTIONS = ("prechauffer", "exporter_lot", "generer", "publier_courses", "regler")
 EVENEMENTS = ("serie_proposee", "serie_validee", "courses_publiees", "campagne_terminee",
               "source_desactivee", "alerte_stock", "commande_refusee")
 
@@ -235,3 +235,34 @@ class Bus:
                 await self._gestionnaire(charge)
             except Exception:
                 _log.exception("Echec du traitement de la commande '%s'", action)
+
+
+def _stockage() -> Any:
+    """Import tardif : `stockage` n'a pas besoin du bus, et le bus n'a besoin de lui qu'ici."""
+    from . import stockage
+
+    return stockage
+
+
+async def publier_etats(bus: Bus, base: Any, fenetre_jours: int = 28,
+                        alerter: bool = False) -> dict[str, Any]:
+    """Publie l'etat courant de toutes les entites. Rend les compteurs publies.
+
+    `alerter` fait aussi partir l'evenement `alerte_stock` quand le stock est sous le seuil. Il
+    n'est vrai qu'aux moments ou l'alerte a un sens, c'est-a-dire apres un changement de stock :
+    une alerte republiee a chaque reconnexion MQTT serait du bruit.
+    """
+    compteurs = await _stockage().compteurs_stock(base)
+    seuil = await _stockage().seuil_non_repetition(base, fenetre_jours)
+    sous_le_seuil = compteurs["eligibles"] < seuil
+    await bus.publier_etat("stock", compteurs["resolues"],
+                           attributs_stock(compteurs, seuil))
+    await bus.publier_etat("serie", "aucune", attributs_serie(None))
+    await bus.publier_etat("campagne", "aucune", attributs_campagne(None))
+    await bus.publier_etat("consolidation", compteurs["lignes_en_attente"], {})
+    await bus.publier_etat("alerte_stock", "ON" if sous_le_seuil else "OFF",
+                           attributs_alerte(compteurs, seuil))
+    if alerter and sous_le_seuil:
+        # FR-035 : avertir avant que la fenetre ne commence a etre relachee, et non apres.
+        await bus.publier_evenement("alerte_stock", **attributs_alerte(compteurs, seuil))
+    return compteurs

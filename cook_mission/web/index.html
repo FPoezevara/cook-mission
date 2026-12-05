@@ -117,10 +117,52 @@
       </div>
     </div>
   </section>
-  <section id="ecran-preferences" class="ecran" hidden><h2>Pr&eacute;f&eacute;rences</h2>
-    <p class="discret">Les go&ucirc;ts par convive arrivent avec US4.</p></section>
-  <section id="ecran-consolidation" class="ecran" hidden><h2>Consolidation</h2>
-    <p class="discret">Les lots de consolidation arrivent avec US5.</p></section>
+  <section id="ecran-preferences" class="ecran" hidden>
+    <h2>Pr&eacute;f&eacute;rences</h2>
+    <p id="avis-reglages" class="avis" hidden></p>
+    <h3>Convives</h3>
+    <div id="liste-convives"></div>
+    <div class="barre">
+      <input id="nouveau-convive" placeholder="Pr&eacute;nom &agrave; ajouter">
+      <button id="ajouter-convive" class="secondaire">Ajouter</button>
+    </div>
+    <h3>Go&ucirc;ts</h3>
+    <div class="barre">
+      <select id="convive-choisi"></select>
+      <input id="recherche-ingredient" list="vocabulaire" placeholder="Chercher un ingr&eacute;dient">
+      <datalist id="vocabulaire"></datalist>
+      <button id="ajouter-aime" class="secondaire">Aime</button>
+      <button id="ajouter-exclut" class="secondaire">Exclut</button>
+    </div>
+    <div id="gouts"></div>
+    <h3>Appareils</h3>
+    <p class="discret">La somme des parts des appareils actifs doit valoir 1.</p>
+    <div id="appareils-reglage"></div>
+    <div class="barre"><button id="enregistrer-appareils">Enregistrer les appareils</button></div>
+    <h3>R&eacute;glages g&eacute;n&eacute;raux</h3>
+    <div id="reglages"></div>
+    <div class="barre"><button id="enregistrer-reglages">Enregistrer les r&eacute;glages</button></div>
+  </section>
+  <section id="ecran-consolidation" class="ecran" hidden>
+    <h2>Consolidation</h2>
+    <p id="avis-consolidation" class="avis" hidden></p>
+    <p class="discret">Les lignes d'ingr&eacute;dients que les r&egrave;gles n'ont pas comprises
+      sortent en lot. Vous le traitez dans une session Claude, puis vous d&eacute;posez le fichier
+      compl&eacute;t&eacute; ici. Les nouvelles entr&eacute;es vont dans les fichiers du
+      vocabulaire, donc elles survivent &agrave; une r&eacute;installation.</p>
+    <div id="attente"></div>
+    <div class="barre">
+      <button id="exporter">Exporter un lot</button>
+    </div>
+    <h3>Lots</h3>
+    <ul id="lots" class="courses"></ul>
+    <h3>D&eacute;poser un lot trait&eacute;</h3>
+    <div class="barre">
+      <input id="fichier-lot" type="file" accept="application/json">
+      <button id="importer" class="secondaire">Importer</button>
+    </div>
+    <div id="compte-rendu"></div>
+  </section>
 </main>
 <script src="app.js"></script>
 </body>

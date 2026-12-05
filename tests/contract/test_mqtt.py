@@ -2,8 +2,12 @@
 from __future__ import annotations
 
 import json
+import re
+from pathlib import Path
 
+import yaml
 from app.bus import (
+    ACTIONS,
     ENTITES,
     EVENEMENTS,
     SUJET_COMMANDE,
@@ -15,6 +19,7 @@ from app.bus import (
     sujet_attributs,
     sujet_etat,
 )
+from app.stockage import REGLAGES_CONNUS
 
 ATTENDUES = {
     "homeassistant/sensor/cook_mission/stock/config",
@@ -110,3 +115,63 @@ def test_attributs_du_capteur_campagne_en_cours():
 def test_attributs_de_l_alerte_de_stock():
     attributs = attributs_alerte({"resolues": 120, "eligibles": 90}, 180)
     assert attributs == {"resolues": 120, "eligibles": 90, "seuil_non_repetition": 180}
+
+
+def test_l_action_de_reglage_est_admise():
+    """Un `input_number` de Home Assistant pilote les reglages par le sujet de commande."""
+    assert "regler" in ACTIONS
+
+
+# --- YAML livre pour Home Assistant (T076, T077) ---
+
+RACINE = Path(__file__).resolve().parents[2]
+HOMEASSISTANT = RACINE / "homeassistant"
+
+
+def _charger_yaml(chemin):
+    return yaml.safe_load((RACINE / chemin).read_text(encoding="utf-8"))
+
+
+def _source(chemin):
+    return (RACINE / chemin).read_text(encoding="utf-8")
+
+
+def test_le_package_ne_publie_que_sur_des_sujets_connus():
+    """Une faute de frappe dans un sujet MQTT ne se voit nulle part ailleurs."""
+    source = _source("homeassistant/packages/cook-mission.yaml")
+    sujets = set(re.findall(r"topic: (\S+)", source))
+    assert sujets <= {SUJET_COMMANDE, "cook_mission/evenement"}, sujets
+
+
+def test_le_package_n_envoie_que_des_actions_admises():
+    source = _source("homeassistant/packages/cook-mission.yaml")
+    actions = set(re.findall(r"'action': '(\w+)'", source))
+    assert actions <= set(ACTIONS), actions
+    assert actions, "le package doit piloter au moins une action"
+
+
+def test_le_package_ne_regle_que_des_cles_connues():
+    source = _source("homeassistant/packages/cook-mission.yaml")
+    cles = set(re.findall(r"'cle': '(\w+)'", source))
+    assert cles <= set(REGLAGES_CONNUS), cles
+
+
+def test_le_package_est_un_yaml_valide_et_complet():
+    package = _charger_yaml("homeassistant/packages/cook-mission.yaml")
+    assert set(package) == {"input_number", "input_text", "script", "automation"}
+    assert len(package["automation"]) >= 4
+    assert all("id" in automatisation for automatisation in package["automation"]), \
+        "un id stable, sinon une automatisation renommee perd son historique"
+
+
+def test_les_entites_du_tableau_de_bord_existent_cote_add_on():
+    """Chaque sensor.cook_mission_* du tableau de bord doit etre publie par la decouverte."""
+    source = _source("homeassistant/dashboard-cook-mission.yaml")
+    citees = set(re.findall(r"(?:sensor|binary_sensor|button)\.cook_mission_(\w+)", source))
+    assert citees <= set(ENTITES), citees - set(ENTITES)
+
+
+def test_le_tableau_de_bord_a_ses_trois_vues():
+    tableau = _charger_yaml("homeassistant/dashboard-cook-mission.yaml")
+    assert [vue["title"] for vue in tableau["views"]] == ["Etat", "Menus", "Courses"]
+    assert all(vue.get("cards") for vue in tableau["views"])

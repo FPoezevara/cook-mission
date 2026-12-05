@@ -314,3 +314,43 @@ async def test_composer_depuis_la_base_de_bout_en_bout(base):
     assert resultat.complete
     assert len(resultat.repas) == 7
     assert resultat.equilibre["respecte"] is True
+
+
+# --- diagnostic des exclusions bloquantes (T074, FR-015) ---
+
+def test_les_exclusions_responsables_sont_nommees(candidats):
+    """Une serie vide sans explication est inexploitable : il faut dire quoi lever."""
+    exclus = {"blanc_de_poulet", "cuisse_de_poulet", "boeuf", "boeuf_hache", "porc", "lardons",
+              "veau", "saumon", "cabillaud", "crevette", "moule", "oeuf", "tofu", "lentille",
+              "pois_chiche", "haricot_rouge", "quinoa", "boulgour", "pates", "riz"}
+    resultat = generateur.composer(
+        candidats, reglages(nb_repas=7, exclusions=frozenset(exclus)), graine=3)
+    assert resultat.complete is False
+    assert resultat.motif == "exclusions_bloquantes"
+    assert resultat.exclusions_bloquantes, "les exclusions en cause doivent etre nommees"
+    premiere = resultat.exclusions_bloquantes[0]
+    assert premiere["ingredient_id"] in exclus
+    assert premiere["recettes_ecartees"] >= 1
+    comptes = [e["recettes_ecartees"] for e in resultat.exclusions_bloquantes]
+    assert comptes == sorted(comptes, reverse=True), "les plus couteuses d'abord"
+
+
+def test_sans_exclusion_le_motif_reste_le_stock(candidats):
+    resultat = generateur.composer(candidats[:2], reglages(nb_repas=7), graine=8)
+    assert resultat.motif == "stock_insuffisant"
+    assert resultat.exclusions_bloquantes == []
+
+
+def test_une_exclusion_qui_n_ecarte_rien_n_est_pas_citee(candidats):
+    bloquantes = generateur.exclusions_bloquantes(
+        candidats, reglages(exclusions=frozenset({"zorglub", "ail"})))
+    cites = {e["ingredient_id"] for e in bloquantes}
+    assert "zorglub" not in cites
+    assert "ail" in cites, "l'ail est dans plusieurs recettes de fixture"
+
+
+def test_une_serie_complete_ne_porte_aucun_diagnostic(candidats):
+    resultat = generateur.composer(candidats, reglages(), graine=12)
+    assert resultat.complete
+    assert resultat.exclusions_bloquantes == []
+    assert resultat.diagnostic()["complete"] is True

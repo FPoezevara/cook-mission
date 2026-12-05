@@ -47,6 +47,13 @@ class Resultat:
     motif: str | None = None
     equilibre: dict[str, Any] = field(default_factory=dict)
     repartition: dict[str, int] = field(default_factory=dict)
+    #: Exclusions mises en cause quand la serie n'aboutit pas (FR-015). Vide sinon.
+    exclusions_bloquantes: list[dict[str, Any]] = field(default_factory=list)
+
+    def diagnostic(self) -> dict[str, Any]:
+        """Ce qu'il faut dire a Francis quand la serie n'est pas complete."""
+        return {"motif": self.motif, "exclusions_bloquantes": list(self.exclusions_bloquantes),
+                "complete": self.complete}
 
 
 def candidat_depuis_extraite(extraite: Any) -> Candidat:
@@ -148,9 +155,47 @@ def composer(candidats: Sequence[Candidat], reglages: Reglages, graine: int,
         if not candidats:
             break
 
-    _log.info("Serie incomplete : %d repas sur %d demandes", len(meilleure), reglages.nb_repas)
-    return _resultat(meilleure, reglages, relachements, complete=False,
-                     motif="stock_insuffisant")
+    bloquantes = exclusions_bloquantes(candidats, reglages)
+    if bloquantes:
+        _log.warning("Serie incomplete : %d repas sur %d. Exclusions en cause : %s",
+                     len(meilleure), reglages.nb_repas,
+                     ", ".join(f"{e['ingredient_id']} ({e['recettes_ecartees']})"
+                               for e in bloquantes[:5]))
+    else:
+        _log.info("Serie incomplete : %d repas sur %d demandes",
+                  len(meilleure), reglages.nb_repas)
+    motif = "exclusions_bloquantes" if bloquantes else "stock_insuffisant"
+    return _resultat(meilleure, reglages, relachements, complete=False, motif=motif,
+                     bloquantes=bloquantes)
+
+
+def exclusions_bloquantes(candidats: Sequence[Candidat],
+                          reglages: Reglages) -> list[dict[str, Any]]:
+    """Nomme les exclusions qui ecartent le plus de recettes, les plus couteuses d'abord (FR-015).
+
+    Une serie vide sans explication est inexploitable : si trois exclusions ecartent quatre-vingts
+    pour cent du stock, c'est cela qu'il faut dire, et non « stock insuffisant ». Une recette
+    ecartee par plusieurs exclusions est comptee pour chacune : ce qui interesse Francis, c'est ce
+    que lever **une** exclusion lui rendrait.
+    """
+    if not reglages.exclusions:
+        return []
+    comptes: dict[str, int] = dict.fromkeys(reglages.exclusions, 0)
+    for candidat in candidats:
+        # On ne compte que les recettes qui seraient autrement composables : une recette sans tag
+        # ou d'un type de plat non eligible n'est pas la faute d'une exclusion.
+        sans_exclusion = contraintes.Reglages(
+            nb_repas=reglages.nb_repas, cibles=reglages.cibles, exclusions=frozenset(),
+            aimes=reglages.aimes, recentes=reglages.recentes, plafonds=reglages.plafonds,
+            types_eligibles=reglages.types_eligibles,
+            secondaires_autorises=reglages.secondaires_autorises)
+        if contraintes.eligible(candidat, sans_exclusion, fenetre_relachee=True) is not None:
+            continue
+        for slug in candidat.ingredients & reglages.exclusions:
+            comptes[slug] += 1
+    bloquantes = [{"ingredient_id": slug, "recettes_ecartees": nombre}
+                  for slug, nombre in comptes.items() if nombre]
+    return sorted(bloquantes, key=lambda e: (-e["recettes_ecartees"], e["ingredient_id"]))
 
 
 def _declarer(contrainte: str, reglages: Reglages) -> dict[str, Any]:
@@ -167,13 +212,15 @@ def _declarer(contrainte: str, reglages: Reglages) -> dict[str, Any]:
 
 def _resultat(serie: Sequence[Candidat], reglages: Reglages,
               relachements: list[dict[str, Any]], complete: bool,
-              motif: str | None = None) -> Resultat:
+              motif: str | None = None,
+              bloquantes: list[dict[str, Any]] | None = None) -> Resultat:
     # Les relachements declares sont ceux qui ont servi : si la serie tient sans le dernier
     # niveau franchi, le declarer serait faux.
     utiles = _relachements_utiles(serie, reglages, relachements, complete)
     return Resultat(repas=list(serie), relachements=utiles, complete=complete, motif=motif,
                     equilibre=contraintes.mesures(serie, reglages),
-                    repartition=contraintes.repartition(serie))
+                    repartition=contraintes.repartition(serie),
+                    exclusions_bloquantes=list(bloquantes or []))
 
 
 def _a_une_suite(valeurs: Any) -> bool:

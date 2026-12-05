@@ -7,11 +7,34 @@ alimente une liste de courses cochable de Home Assistant.
 
 ## Installation
 
-1. Ajouter ce depot comme depot d'add-ons dans la Boutique de Home Assistant.
-2. Installer Cook Mission, renseigner les options, demarrer, puis ouvrir la web UI.
+1. Ajouter ce depot comme depot d'add-ons dans la Boutique de Home Assistant, puis installer
+   Cook Mission.
+2. Renseigner `cookeo_apikey` dans les options. Sans elle, le catalogue Cookeo est inaccessible et
+   l'add-on demarre quand meme : seuls les catalogues web repondent.
+3. Demarrer, puis ouvrir la web UI depuis la barre laterale.
+4. Depuis l'ecran Etat, lancer un amorcage. Comptez environ un quart d'heure pour 250 recettes :
+   la cadence de 3 s par source est volontaire.
+5. Facultatif : coller `homeassistant/packages/cook-mission.yaml` dans
+   `/homeassistant/packages/`, et `homeassistant/dashboard-cook-mission.yaml` dans un tableau de
+   bord en mode YAML.
 
-Mosquitto doit etre en service et l'integration MQTT configuree. Une liste de courses de type
-`todo` doit exister.
+Prerequis : Mosquitto en service avec l'integration MQTT configuree, et une liste de courses de
+type `todo`. L'add-on n'en cree pas : il utilise celle qui existe.
+
+## Usage
+
+| Ecran | Ce qu'on y fait |
+|---|---|
+| Etat | compteurs du stock, amorcage, etat des sources |
+| Stock | liste filtrable des recettes, fiche detaillee, ecart manuel |
+| Generation | choix du nombre de repas et des convives, refus motive par repas, validation, liste de courses |
+| Preferences | convives, gouts par convive, parts cibles des appareils, reglages generaux |
+| Consolidation | export d'un lot de lignes non comprises, reimport du lot traite |
+
+La boucle de consolidation est le seul endroit ou une interpretation exterieure entre dans le
+vocabulaire : l'add-on exporte un fichier, vous le traitez dans une session Claude, vous le
+redeposez. Les nouvelles entrees sont ecrites dans `cook_mission/vocabulaire/` et sont donc
+commitables.
 
 ## Options
 
@@ -26,6 +49,11 @@ Mosquitto doit etre en service et l'integration MQTT configuree. Une liste de co
 
 La cle Cookeo ne figure jamais dans le depot, qui est public. Elle vit dans les options de l'add-on,
 et dans la variable d'environnement `COOKEO_APIKEY` pour l'outillage de `tools/`.
+
+## Mesures
+
+`docs/mesures.md` tient les relevés : une generation de 7 repas sur 250 recettes prend 2 ms, et
+l'add-on tient sous 80 Mo tout charge.
 
 ## Conception
 

@@ -175,17 +175,17 @@ absente, et vérifier que les repas contenant cet ingrédient sont écartés pui
 
 ### Tests for User Story 4
 
-- [ ] T070 [P] [US4] Écrire le test de contrat des réglages dans `tests/contract/test_api_reglages.py` : rejet d'un slug d'ingrédient inconnu, exclusion mutuelle des deux valeurs de `PreferenceConvive.sens` pour un même couple, et 422 si la somme des `Appareil.part_cible` actifs ne vaut pas 1 (data-model.md §6 et §7)
+- [x] T070 [P] [US4] Écrire le test de contrat des réglages dans `tests/contract/test_api_reglages.py` : rejet d'un slug d'ingrédient inconnu, exclusion mutuelle des deux valeurs de `PreferenceConvive.sens` pour un même couple, et 422 si la somme des `Appareil.part_cible` actifs ne vaut pas 1 (data-model.md §6 et §7)
 
 ### Implementation for User Story 4
 
-- [ ] T071 [P] [US4] Implémenter les routes `GET /api/convives` et `PUT /api/convives/{slug}/preferences` dans `cook_mission/app/web.py`, en slugs canoniques, avec remplacement d'une préférence de sens contraire et `PreferenceConvive.origine = 'saisie'` (data-model.md §6)
-- [ ] T072 [P] [US4] Implémenter `GET /api/appareils` et `PUT /api/appareils` dans `cook_mission/app/web.py`, avec la vérification de somme des `Appareil.part_cible` à 0,01 près et l'exclusion des appareils `Appareil.actif = 0` (data-model.md §7)
-- [ ] T073 [P] [US4] Implémenter `GET /api/reglages` et `PUT /api/reglages` dans `cook_mission/app/web.py` : `marge_restes`, `fenetre_non_repetition_jours`, plafonds et leur seuil d'application, `todo_entity_id`, `cadence_par_source`
-- [ ] T074 [US4] Implémenter le diagnostic d'exclusions bloquantes dans `cook_mission/app/generateur.py` : nommer les exclusions responsables plutôt que de rendre une série vide (FR-015)
-- [ ] T075 [US4] Implémenter l'écran Préférences dans `cook_mission/web/app.js` : listes par convive avec autocomplétion sur le vocabulaire, parts cibles par appareil, réglages généraux
-- [ ] T076 [P] [US4] Créer `homeassistant/packages/cook-mission.yaml` : `input_number` de marge et de fenêtre synchronisés par `cook_mission/commande`, `input_text` de l'entité de courses, automatisation sur `cook_mission/evenement` notifiant Francis, tous les templates Jinja2 traitant `unknown` et `unavailable` (contracts/mqtt.md)
-- [ ] T077 [P] [US4] Créer `homeassistant/dashboard-cook-mission.yaml` : vue d'état, vue de la dernière série, vue des courses
+- [x] T071 [P] [US4] Implémenter les routes `GET /api/convives` et `PUT /api/convives/{slug}/preferences` dans `cook_mission/app/web.py`, en slugs canoniques, avec remplacement d'une préférence de sens contraire et `PreferenceConvive.origine = 'saisie'` (data-model.md §6)
+- [x] T072 [P] [US4] Implémenter `GET /api/appareils` et `PUT /api/appareils` dans `cook_mission/app/web.py`, avec la vérification de somme des `Appareil.part_cible` à 0,01 près et l'exclusion des appareils `Appareil.actif = 0` (data-model.md §7)
+- [x] T073 [P] [US4] Implémenter `GET /api/reglages` et `PUT /api/reglages` dans `cook_mission/app/web.py` : `marge_restes`, `fenetre_non_repetition_jours`, plafonds et leur seuil d'application, `todo_entity_id`, `cadence_par_source`
+- [x] T074 [US4] Implémenter le diagnostic d'exclusions bloquantes dans `cook_mission/app/generateur.py` : nommer les exclusions responsables plutôt que de rendre une série vide (FR-015)
+- [x] T075 [US4] Implémenter l'écran Préférences dans `cook_mission/web/app.js` : listes par convive avec autocomplétion sur le vocabulaire, parts cibles par appareil, réglages généraux
+- [x] T076 [P] [US4] Créer `homeassistant/packages/cook-mission.yaml` : `input_number` de marge et de fenêtre synchronisés par `cook_mission/commande`, `input_text` de l'entité de courses, automatisation sur `cook_mission/evenement` notifiant Francis, tous les templates Jinja2 traitant `unknown` et `unavailable` (contracts/mqtt.md)
+- [x] T077 [P] [US4] Créer `homeassistant/dashboard-cook-mission.yaml` : vue d'état, vue de la dernière série, vue des courses
 
 **Checkpoint**: les quatre premières stories fonctionnent indépendamment
 
@@ -201,19 +201,19 @@ préchauffage automatique.
 
 ### Tests for User Story 5
 
-- [ ] T078 [P] [US5] Écrire le test de contrat du lot dans `tests/contract/test_consolidation.py` : format d'export, regroupement des lignes identiques avec toutes leurs `ref`, application partielle d'un lot dont une entrée est invalide, et idempotence du rejeu (contracts/consolidation.md)
+- [x] T078 [P] [US5] Écrire le test de contrat du lot dans `tests/contract/test_consolidation.py` : format d'export, regroupement des lignes identiques avec toutes leurs `ref`, application partielle d'un lot dont une entrée est invalide, et idempotence du rejeu (contracts/consolidation.md)
 
 ### Implementation for User Story 5
 
-- [ ] T079 [US5] Implémenter l'export de lot dans `cook_mission/app/consolidation.py` : `LotConsolidation` horodaté, regroupement des `LigneIngredient.texte_source` identiques, codes d'échec, et fourniture des slugs connus (data-model.md §14, FR-008)
-- [ ] T080 [US5] Implémenter le réimport dans `cook_mission/app/consolidation.py` : validation contre `contracts/vocabulaire.md`, application partielle avec rejets motivés, fusion des formulations sans écrasement, rejet d'une formulation déjà attribuée, `Recette.appareil_confiance = 1.0` pour un tag humain, et idempotence
-- [ ] T081 [US5] Implémenter l'écriture des entrées nouvelles dans `cook_mission/vocabulaire/` plutôt qu'en base, pour qu'elles soient commitables et survivent à une réinstallation (contracts/consolidation.md règle 3)
-- [ ] T082 [P] [US5] Implémenter les routes de consolidation dans `cook_mission/app/web.py` : export, liste des lots, téléchargement du fichier, import
-- [ ] T083 [US5] Implémenter le préchauffage de fond dans `cook_mission/app/main.py` : campagne lente entre deux usages, à cadence respectée, interrompue par toute action de l'utilisateur
-- [ ] T084 [US5] Implémenter le calcul de `seuil_non_repetition` et l'alerte dans `cook_mission/app/stockage.py` : seuil déduit du rythme d'usage observé, publication de `binary_sensor.cook_mission_alerte_stock` et de l'événement `alerte_stock` avant que la fenêtre ne commence à être relâchée (FR-035, SC-008)
-- [ ] T085 [P] [US5] Publier `sensor.cook_mission_consolidation`, `button.cook_mission_prechauffer` et `button.cook_mission_exporter_lot` dans `cook_mission/app/bus.py`
-- [ ] T086 [US5] Implémenter l'écran Consolidation dans `cook_mission/web/app.js` : compteur de lignes en attente, export, téléchargement, dépôt du fichier complété, compte rendu des rejets
-- [ ] T087 [P] [US5] Écrire le test d'intégration de consolidation dans `tests/integration/test_consolidation.py` : export, réimport, passage à `resolue`, puis rejeu sans doublon
+- [x] T079 [US5] Implémenter l'export de lot dans `cook_mission/app/consolidation.py` : `LotConsolidation` horodaté, regroupement des `LigneIngredient.texte_source` identiques, codes d'échec, et fourniture des slugs connus (data-model.md §14, FR-008)
+- [x] T080 [US5] Implémenter le réimport dans `cook_mission/app/consolidation.py` : validation contre `contracts/vocabulaire.md`, application partielle avec rejets motivés, fusion des formulations sans écrasement, rejet d'une formulation déjà attribuée, `Recette.appareil_confiance = 1.0` pour un tag humain, et idempotence
+- [x] T081 [US5] Implémenter l'écriture des entrées nouvelles dans `cook_mission/vocabulaire/` plutôt qu'en base, pour qu'elles soient commitables et survivent à une réinstallation (contracts/consolidation.md règle 3)
+- [x] T082 [P] [US5] Implémenter les routes de consolidation dans `cook_mission/app/web.py` : export, liste des lots, téléchargement du fichier, import
+- [x] T083 [US5] Implémenter le préchauffage de fond dans `cook_mission/app/main.py` : campagne lente entre deux usages, à cadence respectée, interrompue par toute action de l'utilisateur
+- [x] T084 [US5] Implémenter le calcul de `seuil_non_repetition` et l'alerte dans `cook_mission/app/stockage.py` : seuil déduit du rythme d'usage observé, publication de `binary_sensor.cook_mission_alerte_stock` et de l'événement `alerte_stock` avant que la fenêtre ne commence à être relâchée (FR-035, SC-008)
+- [x] T085 [P] [US5] Publier `sensor.cook_mission_consolidation`, `button.cook_mission_prechauffer` et `button.cook_mission_exporter_lot` dans `cook_mission/app/bus.py`
+- [x] T086 [US5] Implémenter l'écran Consolidation dans `cook_mission/web/app.js` : compteur de lignes en attente, export, téléchargement, dépôt du fichier complété, compte rendu des rejets
+- [x] T087 [P] [US5] Écrire le test d'intégration de consolidation dans `tests/integration/test_consolidation.py` : export, réimport, passage à `resolue`, puis rejeu sans doublon
 
 **Checkpoint**: les cinq stories sont indépendamment fonctionnelles
 
@@ -221,14 +221,14 @@ préchauffage automatique.
 
 ## Phase 8: Polish & Cross-Cutting Concerns
 
-- [ ] T088 [P] Écrire le test de non-régression « aucun accès réseau pendant une génération » dans `tests/integration/test_hors_ligne.py`, en interdisant la résolution de noms dans le test (principe III, SC-009)
-- [ ] T089 [P] Vérifier l'absence de tout secret dans le dépôt par un test `tests/unit/test_pas_de_secret.py` qui échoue sur un motif de clé dans les fichiers versionnés
-- [ ] T090 [P] Mesurer le temps d'une génération de 7 repas sur stock de 250 recettes, cible sous 30 secondes, et consigner le relevé dans `docs/mesures-0.1.0.md` (SC-001)
-- [ ] T091 [P] Mesurer l'empreinte mémoire de l'add-on au repos et pendant une campagne, cible sous 256 Mo, et consigner le relevé dans `docs/mesures-0.1.0.md` (plan.md, Constraints)
-- [ ] T092 [P] Compléter `cook_mission/CHANGELOG.md` pour la 0.1.0 : contenu fonctionnel livré, options à renseigner, prérequis MQTT et entité todo
-- [ ] T093 [P] Compléter `README.md` : installation, options, obtention de la clé Cookeo par renvoi vers `docs/api-cookeo-seb.md`, et rappel que la clé ne va pas dans le dépôt
-- [ ] T094 Exécuter le quickstart complet de `specs/001-menus-semaine/quickstart.md`, V0 à V12, et consigner les résultats de V2b, V3 et V4, qui sont les verrous de conception
-- [ ] T095 Rédiger la fiche d'état de reprise dans `docs/etat-0.1.0.md` (versions livrées, points ouverts, où reprendre) et la verser au projet « Maison connectée », sur le modèle de `basket-live/etat-2026-11-20.md`
+- [x] T088 [P] Écrire le test de non-régression « aucun accès réseau pendant une génération » dans `tests/integration/test_hors_ligne.py`, en interdisant la résolution de noms dans le test (principe III, SC-009)
+- [x] T089 [P] Vérifier l'absence de tout secret dans le dépôt par un test `tests/unit/test_pas_de_secret.py` qui échoue sur un motif de clé dans les fichiers versionnés
+- [x] T090 [P] Mesurer le temps d'une génération de 7 repas sur stock de 250 recettes, cible sous 30 secondes, et consigner le relevé dans `docs/mesures.md`, releve date plutot que fige a une version (SC-001)
+- [x] T091 [P] Mesurer l'empreinte mémoire de l'add-on au repos et pendant une campagne, cible sous 256 Mo, et consigner le relevé dans `docs/mesures.md` (plan.md, Constraints)
+- [x] T092 [P] Compléter `cook_mission/CHANGELOG.md` pour la 0.1.0 : contenu fonctionnel livré, options à renseigner, prérequis MQTT et entité todo
+- [x] T093 [P] Compléter `README.md` : installation, options, obtention de la clé Cookeo par renvoi vers `docs/api-cookeo-seb.md`, et rappel que la clé ne va pas dans le dépôt
+- [ ] T094 **Demande l'instance de Francis.** Exécuter le quickstart complet de `specs/001-menus-semaine/quickstart.md`, V0 à V12, et consigner les résultats de V2b, V3 et V4, qui sont les verrous de conception
+- [x] T095 Rédiger la fiche d'état de reprise dans `docs/etat-0.6.0.md` (versions livrées, points ouverts, où reprendre) et la verser au projet « Maison connectée », sur le modèle de `basket-live/etat-2026-11-20.md`
 
 ---
 

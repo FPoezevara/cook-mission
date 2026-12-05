@@ -14,6 +14,7 @@ import math
 import os
 import re
 import secrets
+from collections.abc import Sequence
 from datetime import datetime, timezone
 from typing import Any
 
@@ -23,7 +24,7 @@ from .journal import logger
 
 _log = logger("stockage")
 
-VERSION_SCHEMA = 4
+VERSION_SCHEMA = 5
 
 PROTEINES = ("volaille", "viande_rouge", "porc", "poisson", "fruits_de_mer", "oeuf", "vegetal")
 FECULENTS = ("pates", "riz", "pomme_de_terre", "legumineuse", "cereale", "pain", "aucun")
@@ -246,6 +247,13 @@ DDL = [
         nb_lignes     INTEGER NOT NULL CHECK (nb_lignes >= 0),
         reimporte_le  TEXT,
         nb_resolues   INTEGER CHECK (reimporte_le IS NOT NULL OR nb_resolues IS NULL)
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS reglage (
+        cle     TEXT PRIMARY KEY,
+        valeur  TEXT NOT NULL,
+        pose_le TEXT NOT NULL
     )
     """,
     """
@@ -776,3 +784,133 @@ async def categories_en_attente(cx: aiosqlite.Connection,
         " GROUP BY categorie_source, source_slug ORDER BY n DESC, categorie_source LIMIT ?",
         (max(1, min(int(limite), 500)),)) as cur:
         return [dict(ligne) async for ligne in cur]
+
+
+# ---------------------------------------------------------------------------
+# Reglages persistes (T073)
+# ---------------------------------------------------------------------------
+
+#: Reglages modifiables depuis la web UI, avec leurs bornes. Les options de l'add-on servent de
+#: valeur initiale ; la base ne porte que ce que Francis a change dans l'interface, de sorte qu'une
+#: option jamais touchee continue de suivre la configuration de l'add-on.
+BORNES_REGLAGES: dict[str, tuple[float, float]] = {
+    "marge_restes": (1.0, 2.0),
+    "fenetre_non_repetition_jours": (0, 180),
+    "cadence_par_source": (0.2, 60.0),
+    "poissons_min": (0, 14),
+    "sans_viande_min": (0, 14),
+    "frits_max": (0, 14),
+    "seuil_application": (1, 14),
+}
+
+#: Reglages a valeur libre, validee par la route et non par une borne.
+REGLAGES_TEXTE = ("todo_entity_id",)
+REGLAGES_LISTE = ("types_plat_eligibles",)
+
+REGLAGES_CONNUS = (*BORNES_REGLAGES, *REGLAGES_TEXTE, *REGLAGES_LISTE)
+
+
+async def reglages_persistes(cx: aiosqlite.Connection) -> dict[str, Any]:
+    """Reglages explicitement modifies, deserialises. Les autres restent aux options."""
+    async with cx.execute("SELECT cle, valeur FROM reglage") as cur:
+        brut = {cle: valeur async for cle, valeur in cur}
+    sortie: dict[str, Any] = {}
+    for cle, valeur in brut.items():
+        try:
+            sortie[cle] = json.loads(valeur)
+        except ValueError:
+            sortie[cle] = valeur
+    return sortie
+
+
+async def ecrire_reglages(cx: aiosqlite.Connection, valeurs: dict[str, Any],
+                          valider: bool = True) -> None:
+    """Enregistre les reglages fournis. Une cle inconnue est refusee, pas ignoree en silence."""
+    inconnues = [cle for cle in valeurs if cle not in REGLAGES_CONNUS]
+    if inconnues:
+        raise ValueError(f"reglages inconnus : {', '.join(sorted(inconnues))}")
+    await cx.executemany(
+        "INSERT INTO reglage (cle, valeur, pose_le) VALUES (?, ?, ?)"
+        " ON CONFLICT(cle) DO UPDATE SET valeur = excluded.valeur, pose_le = excluded.pose_le",
+        [(cle, json.dumps(valeur, ensure_ascii=False), maintenant())
+         for cle, valeur in valeurs.items()])
+    if valider:
+        await cx.commit()
+
+
+def fusionner_reglages(defauts: dict[str, Any], persistes: dict[str, Any]) -> dict[str, Any]:
+    """Options de l'add-on completees par ce qui a ete change dans l'interface."""
+    fusion = dict(defauts)
+    fusion.update(persistes)
+    fusion.setdefault("plafonds", {})
+    plafonds = dict(fusion["plafonds"])
+    for cle in ("poissons_min", "sans_viande_min", "frits_max", "seuil_application"):
+        if cle in fusion:
+            plafonds[cle] = fusion.pop(cle)
+    fusion["plafonds"] = plafonds
+    return fusion
+
+
+async def appareils(cx: aiosqlite.Connection) -> list[dict[str, Any]]:
+    async with cx.execute(
+        "SELECT slug, libelle, part_cible, actif FROM appareil ORDER BY part_cible DESC, slug"
+    ) as cur:
+        return [dict(ligne) async for ligne in cur]
+
+
+async def ecrire_appareils(cx: aiosqlite.Connection,
+                           valeurs: Sequence[dict[str, Any]]) -> None:
+    """Met a jour parts cibles et activite. La somme des actifs doit valoir 1 a 0,01 pres."""
+    async with cx.execute("SELECT slug FROM appareil") as cur:
+        connus = {ligne[0] async for ligne in cur}
+    inconnus = [v.get("slug") for v in valeurs if v.get("slug") not in connus]
+    if inconnus:
+        raise ValueError(f"appareils inconnus : {', '.join(str(s) for s in inconnus)}")
+    for entree in valeurs:
+        part = float(entree.get("part_cible", 0.0))
+        if not 0.0 <= part <= 1.0:
+            raise ValueError(f"part_cible de '{entree['slug']}' hors de 0 a 1 : {part}")
+    await cx.executemany(
+        "UPDATE appareil SET part_cible = ?, actif = ? WHERE slug = ?",
+        [(float(v.get("part_cible", 0.0)), 1 if v.get("actif", True) else 0, v["slug"])
+         for v in valeurs])
+    somme = await somme_parts_cibles(cx)
+    if abs(somme - 1.0) > 0.01:
+        await cx.rollback()
+        raise ValueError(
+            f"somme des parts cibles des appareils actifs : {somme:.2f}, attendu 1,00")
+    await cx.commit()
+
+
+async def ecrire_preferences(cx: aiosqlite.Connection, convive_slug: str,
+                             aime: Sequence[str], exclut: Sequence[str]) -> None:
+    """Remplace les preferences saisies d'un convive.
+
+    Un meme ingredient ne peut porter les deux sens.
+
+    Les preferences d'origine `refus_motive` sont remplacees elles aussi : une saisie explicite est
+    plus recente et plus intentionnelle qu'une confirmation donnee au fil d'un refus.
+    """
+    doublons = sorted(set(aime) & set(exclut))
+    if doublons:
+        raise ValueError(
+            f"un ingredient ne peut etre a la fois aime et exclu : {', '.join(doublons)}")
+    await cx.execute("DELETE FROM preference_convive WHERE convive_slug = ?", (convive_slug,))
+    horodatage = maintenant()
+    await cx.executemany(
+        "INSERT INTO preference_convive (convive_slug, ingredient_id, sens, origine, pose_le)"
+        " VALUES (?, ?, ?, 'saisie', ?)",
+        [(convive_slug, ingredient, sens, horodatage)
+         for sens, liste in (("aime", aime), ("exclut", exclut)) for ingredient in liste])
+    await cx.commit()
+
+
+async def ecrire_convive(cx: aiosqlite.Connection, slug: str, libelle: str,
+                         actif: bool = True, person_entity: str | None = None) -> None:
+    """Cree ou met a jour un convive. Le slug est l'identite, le libelle est l'affichage."""
+    await cx.execute(
+        "INSERT INTO convive (slug, libelle, person_entity, actif) VALUES (?, ?, ?, ?)"
+        " ON CONFLICT(slug) DO UPDATE SET libelle = excluded.libelle,"
+        " person_entity = excluded.person_entity, actif = excluded.actif",
+        (slug, libelle, person_entity, 1 if actif else 0))
+    await cx.commit()

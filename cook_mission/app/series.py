@@ -126,8 +126,14 @@ def _vue_recette(ligne: dict[str, Any]) -> dict[str, Any]:
     return vue
 
 
-async def lire(base: Any, serie_id: str, motif: str | None = None) -> dict[str, Any] | None:
-    """Vue complete d'une serie, dans la forme de `contracts/http-api.md`."""
+async def lire(base: Any, serie_id: str,
+               diagnostic: dict[str, Any] | str | None = None) -> dict[str, Any] | None:
+    """Vue complete d'une serie, dans la forme de `contracts/http-api.md`.
+
+    `diagnostic` porte ce qui n'est pas en base : le motif d'une serie partielle et les exclusions
+    mises en cause. Il vient du contexte du processus, pas du modele, parce qu'une serie partielle
+    reste `proposee` au sens du modele (data-model.md §8).
+    """
     async with base.execute("SELECT * FROM serie_repas WHERE id = ?", (serie_id,)) as cur:
         ligne = await cur.fetchone()
     if ligne is None:
@@ -155,7 +161,12 @@ async def lire(base: Any, serie_id: str, motif: str | None = None) -> dict[str, 
     serie["equilibre"] = contraintes.mesures(
         retenus, contraintes.Reglages(nb_repas=serie["nb_repas_demande"], cibles={}))
     serie["repartition"] = contraintes.repartition(retenus)
-    serie["motif"] = motif
+    if isinstance(diagnostic, str) or diagnostic is None:
+        serie["motif"] = diagnostic
+        serie["exclusions_bloquantes"] = []
+    else:
+        serie["motif"] = diagnostic.get("motif")
+        serie["exclusions_bloquantes"] = diagnostic.get("exclusions_bloquantes") or []
     return serie
 
 

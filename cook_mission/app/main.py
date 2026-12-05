@@ -18,6 +18,7 @@ from . import bus as bus_mqtt
 from . import ha, ingredients, journal, stockage
 from . import sources as registre_sources
 from . import web as web_ui
+from .bus import publier_etats
 from .sources import cookeo as source_cookeo
 from .sources.base import ExecuteurAiohttp, Transport
 from .version import VERSION
@@ -29,21 +30,6 @@ PRECHAUFFAGE_DEFAUT = 50
 
 #: Nombre de repas d'une generation lancee depuis MQTT sans parametre : une semaine.
 REPAS_DEFAUT = 7
-
-
-async def publier_etats(bus: bus_mqtt.Bus, base: Any, fenetre_jours: int = 28) -> dict[str, Any]:
-    """Publie l'etat courant de toutes les entites. Rend les compteurs publies."""
-    compteurs = await stockage.compteurs_stock(base)
-    seuil = await stockage.seuil_non_repetition(base, fenetre_jours)
-    sous_le_seuil = compteurs["eligibles"] < seuil
-    await bus.publier_etat("stock", compteurs["resolues"],
-                           bus_mqtt.attributs_stock(compteurs, seuil))
-    await bus.publier_etat("serie", "aucune", bus_mqtt.attributs_serie(None))
-    await bus.publier_etat("campagne", "aucune", bus_mqtt.attributs_campagne(None))
-    await bus.publier_etat("consolidation", compteurs["lignes_en_attente"], {})
-    await bus.publier_etat("alerte_stock", "ON" if sous_le_seuil else "OFF",
-                           bus_mqtt.attributs_alerte(compteurs, seuil))
-    return compteurs
 
 
 async def boucle_mqtt(bus: bus_mqtt.Bus, base: Any, arret: asyncio.Event,
@@ -82,6 +68,49 @@ async def boucle_mqtt(bus: bus_mqtt.Bus, base: Any, arret: asyncio.Event,
                 await asyncio.wait_for(arret.wait(), timeout=delai)
 
 
+#: Intervalle entre deux reveils de la boucle de prechauffage.
+PRECHAUFFAGE_INTERVALLE = 30 * 60
+
+#: Un prechauffage ne ramene que de petits lots : il doit pouvoir ceder la main a tout moment.
+PRECHAUFFAGE_LOT = 20
+
+#: Au-dela de ce multiple du seuil de non-repetition, le stock est confortable et le prechauffage
+#: ne sert plus a rien. En dessous, il travaille.
+PRECHAUFFAGE_CONFORT = 2.0
+
+
+async def boucle_prechauffage(contexte: dict[str, Any], arret: asyncio.Event,
+                              intervalle: float = PRECHAUFFAGE_INTERVALLE,
+                              lot: int = PRECHAUFFAGE_LOT) -> None:
+    """Complete le stock entre deux usages, a cadence respectee, et cede la main a l'utilisateur.
+
+    Le prechauffage ne se declenche que si le stock eligible est sous le confort, et jamais pendant
+    qu'une campagne ou une serie tourne. Toute action de l'utilisateur l'interrompt, parce qu'il
+    vaut mieux un stock incomplet qu'une attente (T083, FR-013).
+    """
+    log = journal.logger("prechauffage")
+    while not arret.is_set():
+        with contextlib.suppress(asyncio.TimeoutError):
+            await asyncio.wait_for(arret.wait(), timeout=intervalle)
+        if arret.is_set():
+            return
+        if contexte.get("campagne") or contexte.get("serie"):
+            continue
+        base = contexte["base"]
+        fenetre = int((contexte.get("reglages") or {}).get("fenetre_non_repetition_jours", 28))
+        compteurs = await stockage.compteurs_stock(base)
+        seuil = await stockage.seuil_non_repetition(base, fenetre)
+        if compteurs["eligibles"] >= seuil * PRECHAUFFAGE_CONFORT:
+            continue
+        try:
+            vue = await web_ui.lancer_campagne(contexte, "prechauffage", lot, fond=True)
+        except web_ui.ErreurMetier as e:
+            log.info("Prechauffage differe : %s", e.erreur)
+            continue
+        log.info("Prechauffage %s lance : %d recettes eligibles pour un seuil de %d",
+                 vue.get("id"), compteurs["eligibles"], seuil)
+
+
 async def executer() -> None:
     log = journal.configurer()
     log.info("Cook Mission %s", VERSION)
@@ -116,7 +145,9 @@ async def executer() -> None:
         "sources": sources,
         "campagne": None,
         "bus": None,
-        "reglages": {
+        # `options` vient de config.yaml et sert de defaut ; `reglages` est le resultat de la
+        # fusion avec ce que l'interface a change, recalcule a chaque ecriture.
+        "options": {
             "marge_restes": float(os.environ.get("COOK_MISSION_MARGE_RESTES") or 1.25),
             "fenetre_non_repetition_jours": int(
                 os.environ.get("COOK_MISSION_FENETRE_JOURS") or 28),
@@ -132,6 +163,12 @@ async def executer() -> None:
     for sig in (signal.SIGTERM, signal.SIGINT):
         with contextlib.suppress(NotImplementedError):
             boucle.add_signal_handler(sig, arret.set)
+
+    contexte["reglages"] = stockage.fusionner_reglages(
+        contexte["options"], await stockage.reglages_persistes(base))
+    log.info("Reglages effectifs : %s", ", ".join(
+        f"{cle}={valeur}" for cle, valeur in sorted(contexte["reglages"].items())
+        if not isinstance(valeur, dict)))
 
     coureur = await web_ui.demarrer(contexte)
 
@@ -164,16 +201,37 @@ async def executer() -> None:
                 return
             await bus.publier_etat("serie", "en_cours", bus_mqtt.attributs_serie(vue))
             return
+        if action == "regler":
+            # Reglage depuis un `input_number` de Home Assistant. Le sens est unique : HA vers
+            # l'add-on. Republier l'etat vers l'input_number creerait une boucle de retour, et
+            # l'interface de l'add-on reste l'autre entree.
+            cle, valeur = commande.get("cle"), commande.get("valeur")
+            try:
+                await stockage.ecrire_reglages(base, {cle: valeur})
+            except (ValueError, KeyError) as e:
+                log.warning("Reglage '%s' refuse : %s", cle, e)
+                await bus.publier_evenement("commande_refusee", action=action,
+                                            motif="reglage_invalide", cle=cle)
+                return
+            contexte["reglages"] = stockage.fusionner_reglages(
+                contexte["options"], await stockage.reglages_persistes(base))
+            log.info("Reglage '%s' porte a %r depuis Home Assistant", cle, valeur)
+            return
         # Les autres actions arrivent avec leurs user stories.
         await bus.publier_evenement("commande_refusee", action=action,
                                     motif="non_implemente_en_0_1_0")
 
     bus.sur_commande(traiter)
 
+    prechauffage = asyncio.create_task(boucle_prechauffage(contexte, arret),
+                                       name="prechauffage")
     try:
         await boucle_mqtt(bus, base, arret,
                           fenetre_jours=contexte["reglages"]["fenetre_non_repetition_jours"])
     finally:
+        prechauffage.cancel()
+        with contextlib.suppress(asyncio.CancelledError, Exception):
+            await prechauffage
         log.info("Arret en cours")
         courante = contexte.get("campagne")
         if courante:

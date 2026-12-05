@@ -18,9 +18,11 @@ from aiohttp import web
 
 from . import bus as bus_mod
 from . import campagnes as campagnes_mod
+from . import consolidation, extraction, generateur, stockage
 from . import courses as courses_mod
-from . import extraction, generateur, stockage
+from . import ingredients as ingredients_mod
 from . import series as series_mod
+from .ingredients import normaliser as normaliser_terme
 from .journal import logger
 
 _log = logger("web")
@@ -214,21 +216,45 @@ async def _derouler_campagne(contexte: dict[str, Any], sources: list[Any]) -> No
                     "campagne_terminee", id=courante["id"], etat=etat_final,
                     **{cle: collecteur_avancement.en_dict()[cle]
                        for cle in ("recuperees", "resolues", "secondaires", "echecs")})
-                compteurs = await stockage.compteurs_stock(base)
-                await bus.publier_etat("stock", compteurs["resolues"], compteurs)
+                # Le stock vient de bouger : c'est le moment ou l'alerte a un sens (FR-035).
+                await bus_mod.publier_etats(
+                    bus, base,
+                    int((contexte.get("reglages") or {}).get("fenetre_non_repetition_jours", 28)),
+                    alerter=True)
         contexte["campagne"] = None
         _log.info("Campagne %s %s : %d recuperees, %d resolues, %d secondaires",
                   courante["id"], etat_final, collecteur_avancement.recuperees,
                   collecteur_avancement.resolues, collecteur_avancement.secondaires)
 
 
+async def ceder_le_fond(contexte: dict[str, Any], motif: str) -> bool:
+    """Interrompt une campagne de fond pour laisser la main a l'utilisateur (T083).
+
+    Le prechauffage tourne entre deux usages : il ne doit jamais faire attendre Francis ni lui
+    opposer un 409. Une campagne lancee par l'utilisateur, elle, n'est pas interrompue.
+    """
+    courante = contexte.get("campagne")
+    if not courante or not courante.get("fond"):
+        return False
+    _log.info("Prechauffage interrompu : %s", motif)
+    courante["arret"].set()
+    tache = courante.get("tache")
+    if tache is not None:
+        with contextlib.suppress(asyncio.TimeoutError, asyncio.CancelledError, Exception):
+            await asyncio.wait_for(asyncio.shield(tache), timeout=20)
+    contexte["campagne"] = None
+    return True
+
+
 async def lancer_campagne(contexte: dict[str, Any], type_campagne: str, cible: int,
-                          slugs: Any = None) -> dict[str, Any]:
+                          slugs: Any = None, fond: bool = False) -> dict[str, Any]:
     """Prepare et lance une campagne en tache de fond. Partage avec les commandes MQTT."""
     if type_campagne not in ("amorcage", "prechauffage"):
         raise ErreurMetier("requete_invalide",
                            "type attendu : amorcage ou prechauffage", 400,
                            {"recu": type_campagne})
+    if not fond:
+        await ceder_le_fond(contexte, "campagne demandee par l'utilisateur")
     if contexte.get("campagne") or await campagnes_mod.en_cours(contexte["base"]):
         courante = etat_campagne(contexte) or await campagnes_mod.en_cours(contexte["base"])
         raise ErreurMetier("campagne_en_cours", "une campagne est deja en cours", 409,
@@ -241,14 +267,15 @@ async def lancer_campagne(contexte: dict[str, Any], type_campagne: str, cible: i
     plan = campagnes_mod.planifier(parts, cible, sources, contexte["transport"])
     campagne_id = await campagnes_mod.ouvrir(contexte["base"], type_campagne, cible)
     contexte["campagne"] = {
-        "id": campagne_id, "type": type_campagne, "plan": plan,
+        "id": campagne_id, "type": type_campagne, "plan": plan, "fond": fond,
         "arret": asyncio.Event(),
         "avancement": campagnes_mod.Avancement(cible=cible, reports=list(plan.reports)),
     }
     contexte["campagne"]["tache"] = asyncio.create_task(
         _derouler_campagne(contexte, sources), name=f"campagne-{campagne_id}")
-    _log.info("Campagne %s lancee : %s, cible %d, plan %s",
-              campagne_id, type_campagne, cible, plan.par_appareil)
+    _log.info("Campagne %s lancee%s : %s, cible %d, plan %s",
+              campagne_id, " en fond" if fond else "", type_campagne, cible,
+              plan.par_appareil)
     return etat_campagne(contexte) or {}
 
 
@@ -384,7 +411,7 @@ async def _derouler_serie(contexte: dict[str, Any]) -> None:
         await series_mod.enregistrer_proposition(base, courante["id"], resultat)
         courante["resultat"] = resultat
         if bus is not None:
-            vue = await series_mod.lire(base, courante["id"], resultat.motif)
+            vue = await series_mod.lire(base, courante["id"], resultat.diagnostic())
             await bus.publier_etat("serie", "proposee", bus_mod.attributs_serie(vue))
             await bus.publier_evenement("serie_proposee", id=courante["id"],
                                         repas=len(resultat.repas),
@@ -396,8 +423,9 @@ async def _derouler_serie(contexte: dict[str, Any]) -> None:
         with contextlib.suppress(Exception):
             await series_mod.abandonner_en_cours(base)
     finally:
+        resultat = courante.get("resultat")
         contexte["motifs_series"][courante["id"]] = (
-            courante.get("resultat").motif if courante.get("resultat") else "echec")
+            resultat.diagnostic() if resultat else {"motif": "echec", "complete": False})
         contexte["serie"] = None
 
 
@@ -408,6 +436,7 @@ async def lancer_serie(contexte: dict[str, Any], nb_repas: Any, convives: Any = 
         courante = etat_serie(contexte) or await series_mod.en_cours(contexte["base"])
         raise ErreurMetier("serie_en_cours", "une generation est deja en cours", 409,
                            {"id": courante.get("id")})
+    await ceder_le_fond(contexte, "generation demandee par l'utilisateur")
     if contexte.get("campagne"):
         raise ErreurMetier("campagne_en_cours",
                            "une campagne de collecte tourne, le stock bouge encore", 409,
@@ -604,9 +633,193 @@ async def _republier_courses(request: web.Request) -> web.Response:
                               "a_publier": sum(1 for ligne in restantes if not ligne.publiee)})
 
 
+# ---------------------------------------------------------------------------
+# Reglages, convives et appareils (T071, T072, T073)
+# ---------------------------------------------------------------------------
+
+def _liste_de_slugs(corps: dict[str, Any], champ: str,
+                    contexte: dict[str, Any]) -> list[str]:
+    """Valide une liste de slugs d'ingredients canoniques. Un slug inconnu est un 400 nomme.
+
+    Les identifiants echanges sont toujours des slugs canoniques, jamais du texte libre : c'est
+    l'invariant 3 du contrat, et c'est ce qui evite qu'une faute de frappe devienne une preference.
+    """
+    valeurs = corps.get(champ) or []
+    if not isinstance(valeurs, list) or any(not isinstance(v, str) for v in valeurs):
+        raise ErreurMetier("requete_invalide", f"{champ} attendu sous forme de liste de slugs",
+                           400)
+    propres = [v.strip() for v in valeurs if v.strip()]
+    rejetes = [v for v in propres if v not in contexte["vocabulaire"].ingredients]
+    if rejetes:
+        raise ErreurMetier("ingredient_inconnu",
+                           "slugs inconnus du vocabulaire : " + ", ".join(rejetes), 400,
+                           {"rejetes": rejetes, "champ": champ})
+    return propres
+
+
+async def _reglages_effectifs(contexte: dict[str, Any]) -> dict[str, Any]:
+    """Options de l'add-on, completees par ce que l'interface a change.
+
+    `options` porte les valeurs de `config.yaml`, qui servent de defaut ; la base ne contient que
+    les reglages explicitement modifies. Une option jamais touchee dans l'interface continue donc
+    de suivre la configuration de l'add-on, ce qui est le comportement attendu d'un add-on HA.
+    """
+    defauts = contexte.get("options") or contexte.get("reglages") or {}
+    persistes = await stockage.reglages_persistes(contexte["base"])
+    return stockage.fusionner_reglages(defauts, persistes)
+
+
+async def _rafraichir_reglages(contexte: dict[str, Any]) -> dict[str, Any]:
+    """Recharge les reglages effectifs dans le contexte, apres une ecriture."""
+    contexte["reglages"] = await _reglages_effectifs(contexte)
+    return contexte["reglages"]
+
+
+async def _lire_reglages(request: web.Request) -> web.Response:
+    contexte = request.app[CONTEXTE]
+    reglages = await _reglages_effectifs(contexte)
+    return web.json_response({
+        **reglages,
+        "types_plat_eligibles": list(reglages.get("types_plat_eligibles")
+                                     or stockage.TYPES_PLAT_ELIGIBLES),
+        "bornes": {cle: list(bornes) for cle, bornes in stockage.BORNES_REGLAGES.items()},
+    })
+
+
+async def _ecrire_reglages(request: web.Request) -> web.Response:
+    contexte = request.app[CONTEXTE]
+    corps = await _corps(request)
+    # Les plafonds arrivent groupes dans le contrat, mais se rangent a plat en base.
+    valeurs = {cle: valeur for cle, valeur in corps.items() if cle != "plafonds"}
+    valeurs.update(corps.get("plafonds") or {})
+
+    for cle, valeur in list(valeurs.items()):
+        if cle in stockage.BORNES_REGLAGES:
+            mini, maxi = stockage.BORNES_REGLAGES[cle]
+            valeurs[cle] = _reel(valeur, cle, mini, maxi, float(mini))
+            if cle != "marge_restes" and float(valeurs[cle]).is_integer():
+                valeurs[cle] = int(valeurs[cle])
+    if "todo_entity_id" in valeurs:
+        entite = str(valeurs["todo_entity_id"]).strip()
+        if not entite.startswith("todo."):
+            raise ErreurMetier("requete_invalide",
+                               "todo_entity_id doit designer une entite du domaine todo", 400,
+                               {"recu": entite})
+        valeurs["todo_entity_id"] = entite
+    if "types_plat_eligibles" in valeurs:
+        types = valeurs["types_plat_eligibles"]
+        if (not isinstance(types, list) or not types
+                or any(t not in stockage.TYPES_PLAT for t in types)):
+            raise ErreurMetier("requete_invalide",
+                               "types_plat_eligibles doit etre un sous-ensemble non vide", 400,
+                               {"admis": list(stockage.TYPES_PLAT)})
+
+    try:
+        await stockage.ecrire_reglages(contexte["base"], valeurs)
+    except ValueError as e:
+        raise ErreurMetier("requete_invalide", str(e), 400) from e
+    reglages = await _rafraichir_reglages(contexte)
+    _log.info("Reglages mis a jour : %s", ", ".join(sorted(valeurs)))
+    return web.json_response(reglages)
+
+
+async def _chercher_ingredients(request: web.Request) -> web.Response:
+    """Autocompletion du vocabulaire, pour que l'ecran Preferences n'echange que des slugs.
+
+    La recherche porte sur les formulations autant que sur le libelle : taper « escalope » doit
+    trouver le blanc de poulet, puisque c'est une de ses formulations.
+    """
+    contexte = request.app[CONTEXTE]
+    terme = normaliser_terme(request.query.get("q") or "")
+    limite = _entier(request.query.get("limit"), "limit", 1, 50, defaut=15)
+    if not terme:
+        return web.json_response([])
+    trouves = []
+    for ingredient in contexte["vocabulaire"].ingredients.values():
+        formes = (ingredient.slug, normaliser_terme(ingredient.libelle), *ingredient.formulations)
+        rang = next((i for i, forme in enumerate(formes) if terme in forme), None)
+        if rang is None:
+            continue
+        trouves.append((0 if any(forme.startswith(terme) for forme in formes) else 1,
+                        len(ingredient.libelle), ingredient))
+    trouves.sort(key=lambda entree: (entree[0], entree[1], entree[2].slug))
+    return web.json_response([
+        {"slug": ingredient.slug, "libelle": ingredient.libelle,
+         "categorie": ingredient.categorie, "rayon": ingredient.rayon}
+        for _, _, ingredient in trouves[:limite]])
+
+
+async def _lire_appareils(request: web.Request) -> web.Response:
+    contexte = request.app[CONTEXTE]
+    return web.json_response(await stockage.appareils(contexte["base"]))
+
+
+async def _ecrire_appareils(request: web.Request) -> web.Response:
+    contexte = request.app[CONTEXTE]
+    if not request.can_read_body:
+        raise ErreurMetier("requete_invalide", "corps attendu : une liste d'appareils", 400)
+    try:
+        corps = await request.json()
+    except ValueError as e:
+        raise ErreurMetier("requete_invalide", f"corps JSON illisible : {e}", 400) from e
+    if not isinstance(corps, list) or not corps:
+        raise ErreurMetier("requete_invalide", "corps attendu : une liste d'appareils", 400)
+    try:
+        await stockage.ecrire_appareils(contexte["base"], corps)
+    except ValueError as e:
+        # La somme des parts cibles est une contrainte metier, pas une faute de syntaxe.
+        statut = 422 if "somme des parts" in str(e) else 400
+        raise ErreurMetier("parts_cibles" if statut == 422 else "requete_invalide",
+                           str(e), statut) from e
+    return web.json_response(await stockage.appareils(contexte["base"]))
+
+
+async def _ecrire_convive(request: web.Request) -> web.Response:
+    """Cree ou met a jour un convive. Hors contrat d'origine, mais declarer le foyer l'exige."""
+    contexte = request.app[CONTEXTE]
+    corps = await _corps(request)
+    slug = request.match_info["slug"].strip()
+    if not slug or not slug.replace("_", "").replace("-", "").isalnum():
+        raise ErreurMetier("requete_invalide",
+                           "slug de convive attendu en minuscules sans espace", 400,
+                           {"recu": slug})
+    libelle = (corps.get("libelle") or slug).strip()
+    entite = (corps.get("person_entity") or "").strip() or None
+    if entite and not entite.startswith("person."):
+        raise ErreurMetier("requete_invalide",
+                           "person_entity doit designer une entite du domaine person", 400,
+                           {"recu": entite})
+    await stockage.ecrire_convive(contexte["base"], slug, libelle,
+                                  bool(corps.get("actif", True)), entite)
+    return web.json_response({"slug": slug, "libelle": libelle, "actif":
+                              1 if corps.get("actif", True) else 0,
+                              "person_entity": entite})
+
+
+async def _ecrire_preferences(request: web.Request) -> web.Response:
+    contexte = request.app[CONTEXTE]
+    corps = await _corps(request)
+    slug = request.match_info["slug"]
+    if await series_mod.convives_inconnus(contexte["base"], [slug]):
+        async with contexte["base"].execute(
+            "SELECT 1 FROM convive WHERE slug = ?", (slug,)) as cur:
+            existe = await cur.fetchone() is not None
+        raise ErreurMetier("introuvable" if not existe else "convive_inactif",
+                           f"convive inconnu ou inactif : {slug}", 404 if not existe else 400)
+    aime = _liste_de_slugs(corps, "aime", contexte)
+    exclut = _liste_de_slugs(corps, "exclut", contexte)
+    try:
+        await stockage.ecrire_preferences(contexte["base"], slug, aime, exclut)
+    except ValueError as e:
+        raise ErreurMetier("requete_invalide", str(e), 400,
+                           {"doublons": sorted(set(aime) & set(exclut))}) from e
+    _log.info("Preferences de '%s' : %d aimes, %d exclus", slug, len(aime), len(exclut))
+    return web.json_response({"convive_slug": slug, "aime": aime, "exclut": exclut,
+                              "origine": "saisie"})
+
+
 async def _lister_convives(request: web.Request) -> web.Response:
-    """Convives et leurs preferences. L'ecran Generation en a besoin des maintenant ; le PUT des
-    preferences arrive avec les reglages (T072)."""
+    """Convives et leurs preferences, en slugs canoniques."""
     contexte = request.app[CONTEXTE]
     async with contexte["base"].execute(
         "SELECT slug, libelle, person_entity, actif FROM convive ORDER BY slug") as cur:
@@ -693,6 +906,82 @@ async def _ecarter_recette(request: web.Request) -> web.Response:
 
 
 # ---------------------------------------------------------------------------
+# Consolidation (T082)
+# ---------------------------------------------------------------------------
+
+def _dossier_consolidation(contexte: dict[str, Any]) -> Path:
+    chemin = Path(os.environ.get("COOK_MISSION_CONSOLIDATION", "/data/consolidation"))
+    chemin.mkdir(parents=True, exist_ok=True)
+    _ = contexte
+    return chemin
+
+
+def _dossier_vocabulaire() -> Path:
+    defaut = Path(__file__).resolve().parent.parent / "vocabulaire"
+    return Path(os.environ.get("COOK_MISSION_VOCABULAIRE", str(defaut)))
+
+
+async def _exporter_lot(request: web.Request) -> web.Response:
+    contexte = request.app[CONTEXTE]
+    lot = await consolidation.exporter(contexte["base"], contexte["vocabulaire"])
+    if not lot["lignes"] and not lot["tags_manquants"]:
+        raise ErreurMetier("rien_a_consolider",
+                           "aucune ligne ni tag en attente de consolidation", 422)
+    await consolidation.enregistrer_lot(contexte["base"], lot)
+    fichier = _dossier_consolidation(contexte) / f"{lot['lot']}.json"
+    fichier.write_text(json.dumps(lot, ensure_ascii=False, indent=2), encoding="utf-8")
+    _log.info("Lot %s exporte : %d lignes, %d tags manquants, %s",
+              lot["lot"], len(lot["lignes"]), len(lot["tags_manquants"]), fichier)
+    return web.json_response({
+        "id": lot["lot"], "nb_lignes": len(lot["lignes"]),
+        "nb_tags_manquants": len(lot["tags_manquants"]),
+        "url": f"/api/consolidation/lots/{lot['lot']}/fichier",
+    })
+
+
+async def _lister_lots(request: web.Request) -> web.Response:
+    contexte = request.app[CONTEXTE]
+    return web.json_response(await consolidation.lots(contexte["base"]))
+
+
+async def _fichier_du_lot(request: web.Request) -> web.StreamResponse:
+    contexte = request.app[CONTEXTE]
+    identifiant = request.match_info["id"]
+    fichier = _dossier_consolidation(contexte) / f"{identifiant}.json"
+    if not fichier.exists():
+        raise ErreurMetier("introuvable", f"lot {identifiant} introuvable sur disque", 404)
+    return web.FileResponse(fichier, headers={
+        "Content-Disposition": f'attachment; filename="{identifiant}.json"'})
+
+
+async def _importer_lot(request: web.Request) -> web.Response:
+    contexte = request.app[CONTEXTE]
+    corps = await _corps(request)
+    identifiant = request.match_info["id"]
+    if corps.get("lot") and corps["lot"] != identifiant:
+        raise ErreurMetier("requete_invalide",
+                           f"le fichier porte le lot {corps['lot']}, pas {identifiant}", 400)
+    corps.setdefault("lot", identifiant)
+    resultat, vocabulaire_modifie = await consolidation.importer(
+        contexte["base"], corps, _dossier_vocabulaire(), contexte["vocabulaire"])
+    if vocabulaire_modifie:
+        # Le vocabulaire du processus est remplace : les prochaines analyses doivent voir les
+        # entrees tout juste ecrites, sans attendre un redemarrage de l'add-on.
+        contexte["vocabulaire"] = ingredients_mod.charger(_dossier_vocabulaire())
+        _log.info("Vocabulaire recharge : %d ingredients",
+                  len(contexte["vocabulaire"].ingredients))
+    bus = contexte.get("bus")
+    if bus is not None:
+        with contextlib.suppress(Exception):
+            compteurs = await stockage.compteurs_stock(contexte["base"])
+            await bus.publier_etat("consolidation", compteurs["lignes_en_attente"],
+                                   {"dernier_lot": identifiant,
+                                    "dernier_lot_le": stockage.maintenant()})
+    return web.json_response({**resultat.en_dict(),
+                              "vocabulaire_recharge": vocabulaire_modifie})
+
+
+# ---------------------------------------------------------------------------
 # Etat general (T039)
 # ---------------------------------------------------------------------------
 
@@ -759,6 +1048,17 @@ def construire(contexte: dict[str, Any]) -> web.Application:
     app.router.add_get("/api/recettes/{id}", _lire_recette)
     app.router.add_post("/api/recettes/{id}/ecarter", _ecarter_recette)
     app.router.add_get("/api/convives", _lister_convives)
+    app.router.add_put("/api/convives/{slug}", _ecrire_convive)
+    app.router.add_put("/api/convives/{slug}/preferences", _ecrire_preferences)
+    app.router.add_get("/api/ingredients", _chercher_ingredients)
+    app.router.add_get("/api/appareils", _lire_appareils)
+    app.router.add_put("/api/appareils", _ecrire_appareils)
+    app.router.add_post("/api/consolidation/export", _exporter_lot)
+    app.router.add_get("/api/consolidation/lots", _lister_lots)
+    app.router.add_get("/api/consolidation/lots/{id}/fichier", _fichier_du_lot)
+    app.router.add_post("/api/consolidation/lots/{id}/import", _importer_lot)
+    app.router.add_get("/api/reglages", _lire_reglages)
+    app.router.add_put("/api/reglages", _ecrire_reglages)
     app.router.add_post("/api/series", _poster_serie)
     app.router.add_get("/api/series/{id}", _lire_serie)
     app.router.add_post("/api/series/{id}/repas/{rang}/refus", _refuser_repas)

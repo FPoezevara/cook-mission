@@ -1,5 +1,58 @@
 # Journal des versions
 
+## 0.6.0
+
+Entretien du stock, et finitions.
+
+- Boucle de consolidation : export d'un lot des lignes que les règles n'ont pas comprises, avec
+  les lignes identiques regroupées en une entrée portant toutes leurs références. C'est ce qui fait
+  décroître la charge : une formulation ne se traite qu'une fois pour toutes les recettes qui
+  l'emploient.
+- Réimport d'un lot traité : les nouvelles entrées sont écrites dans les fichiers de
+  `cook_mission/vocabulaire/`, donc commitables et survivant à une réinstallation. Un lot dont une
+  entrée est invalide est appliqué partiellement, les autres passent. Une formulation déjà
+  attribuée à un autre ingrédient est rejetée sans arbitrage. Le rejeu du même fichier ne crée ni
+  doublon ni seconde résolution. Un tag humain porte une confiance pleine.
+- Préchauffage de fond : complète le stock entre deux usages, seulement quand le stock éligible est
+  sous le confort, et **cède la main** à toute action. Une génération demandée pendant un
+  préchauffage l'interrompt au lieu de recevoir un 409.
+- Alerte de stock : l'événement `alerte_stock` part quand le stock passe sous le seuil, au moment
+  où le stock bouge, et pas à chaque reconnexion MQTT.
+- Écran Consolidation : compteurs en attente, export, téléchargement, dépôt du fichier complété,
+  compte rendu des rejets.
+- Test de non-régression hors ligne : la résolution de noms est coupée pendant une génération, une
+  validation et une publication. Une seule tentative de sortie fait échouer le test.
+- Test d'absence de secret : un motif de clé dans un fichier versionné fait échouer la suite.
+- `docs/mesures.md` : génération de 7 repas sur 250 recettes en 2 ms, add-on sous 80 Mo tout
+  chargé. Les cibles de 30 s et de 256 Mo sont dépassées de deux ordres de grandeur.
+- README complété : installation pas à pas, usage par écran, prérequis.
+
+## 0.5.0
+
+Réglages, convives et pilotage depuis Home Assistant.
+
+- Préférences par convive en slugs canoniques, avec autocomplétion sur le vocabulaire : taper
+  « escalope » trouve le blanc de poulet. Un slug inconnu est rejeté et nommé, et rien n'est écrit
+  quand une partie de la saisie est rejetée. Un même ingrédient ne peut être à la fois aimé et
+  exclu, et une saisie remplace une préférence issue d'un refus.
+- Déclaration des convives : `PUT /api/convives/{slug}`, hors contrat d'origine mais nécessaire
+  pour qu'il y ait des convives dont régler les goûts.
+- Parts cibles des appareils modifiables, avec refus en 422 si la somme des actifs ne vaut pas 1.
+  Un refus ne laisse pas la base à moitié modifiée.
+- Réglages persistés : les options de `config.yaml` servent de valeur initiale, la base ne porte
+  que ce qui a été changé dans l'interface, et une option jamais touchée continue de suivre la
+  configuration de l'add-on. Schéma de base en version 5.
+- Diagnostic des exclusions bloquantes : quand la série n'aboutit pas, l'add-on nomme les
+  exclusions responsables et combien de recettes chacune écarte, au lieu de dire « stock
+  insuffisant » (FR-015).
+- Écran Préférences : convives, goûts, parts cibles, réglages généraux.
+- `homeassistant/packages/cook-mission.yaml` : aides de réglage synchronisées vers l'add-on par
+  le sujet de commande, script de génération, et une automatisation qui notifie Francis sur chaque
+  événement de l'add-on. Le sens des réglages est unique, de Home Assistant vers l'add-on, pour
+  qu'aucune boucle de retour ne s'installe.
+- `homeassistant/dashboard-cook-mission.yaml` : vues État, Menus et Courses, tous les templates
+  traitant `unknown` et `unavailable`.
+
 ## 0.4.0
 
 Liste de courses, de la série validée à la liste cochable dans Home Assistant.
