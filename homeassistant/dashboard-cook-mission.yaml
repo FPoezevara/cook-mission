@@ -140,6 +140,8 @@ views:
             name: Marge de restes
           - entity: input_number.cook_mission_fenetre_jours
             name: Fenetre de non-repetition
+          - entity: input_number.cook_mission_duree_confort
+            name: Duree de confort
 
       - type: markdown
         content: >-

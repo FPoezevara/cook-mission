@@ -22,6 +22,7 @@ PREFIXES_SERVIS = {
     "/api/sante": "/api/sante",
     "/api/etat": "/api/etat",
     "/api/campagnes": "/api/campagnes",
+    "/api/categories": "/api/categories",
     "/api/campagnes/": "/api/campagnes/{id}",
     "/api/recettes": "/api/recettes",
     "/api/recettes/": "/api/recettes/{id}",
@@ -71,6 +72,15 @@ def test_routes_appelees_par_le_script_sont_servies():
         attendue = PREFIXES_SERVIS.get(chemin)
         assert attendue, f"la web UI appelle {chemin}, qui n'est pas une route declaree"
         assert attendue in canoniques, f"{attendue} absente du routeur"
+
+
+def test_la_route_du_garde_manger_est_appelee_et_servie():
+    """Le chemin est concatene dans app.js : l'extraction par prefixe ne le voit pas."""
+    canoniques = {ressource.canonical for ressource in web.construire({
+        "version": "0.1.0", "base": None, "vocabulaire": None, "web": str(WEB),
+    }).router.resources()}
+    assert "/api/series/{id}/courses/garde-manger" in canoniques
+    assert '"/courses/garde-manger"' in _script()
 
 
 def test_aucun_appel_de_cdn_dans_la_page():

@@ -138,7 +138,8 @@ async def test_amorcage_hors_ligne_remplit_le_stock(service):
 
 async def test_quota_du_cookeo_servi_par_sa_source_dediee(service):
     lancee, _ = await _amorcer(service, 10)
-    assert lancee["plan"]["par_appareil"]["cookeo"] == 4
+    parts = {slug: part for slug, _, part, actif in stockage.APPAREILS_DEFAUT if actif}
+    assert lancee["plan"]["par_appareil"]["cookeo"] == round(parts["cookeo"] * 10)
     async with service.get("/api/recettes?appareil=cookeo") as r:
         cookeo = await r.json()
     dediees = [r for r in cookeo["recettes"] if r["source_slug"] == "cookeo"]

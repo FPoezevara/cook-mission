@@ -24,7 +24,7 @@ from .journal import logger
 
 _log = logger("stockage")
 
-VERSION_SCHEMA = 5
+VERSION_SCHEMA = 6
 
 PROTEINES = ("volaille", "viande_rouge", "porc", "poisson", "fruits_de_mer", "oeuf", "vegetal")
 FECULENTS = ("pates", "riz", "pomme_de_terre", "legumineuse", "cereale", "pain", "aucun")
@@ -48,12 +48,14 @@ ORIGINES_PREFERENCE = ("saisie", "refus_motive")
 #: Francis n'a pas declare les personnes (US4), et il ne presume aucun prenom.
 CONVIVE_DEFAUT = ("foyer", "Le foyer")
 
+#: Parts cibles au premier demarrage, telles que Francis les a fixees le 5 decembre. Modifiables
+#: dans l'ecran Preferences ; la somme des appareils actifs doit valoir 1.
 APPAREILS_DEFAUT = [
-    ("cookeo", "Cookeo", 0.40, 1),
+    ("cookeo", "Cookeo", 0.30, 1),
     ("airfryer", "Airfryer", 0.30, 1),
-    ("four", "Four", 0.20, 1),
-    ("poele", "Poele et plaque", 0.10, 1),
-    ("micro_ondes", "Micro-ondes", 0.00, 0),
+    ("poele", "Poele et plaque", 0.15, 1),
+    ("micro_ondes", "Micro-ondes", 0.15, 1),
+    ("four", "Four", 0.10, 1),
 ]
 
 
@@ -131,7 +133,11 @@ DDL = [
         slug          TEXT PRIMARY KEY,
         libelle       TEXT NOT NULL,
         person_entity TEXT,
-        actif         INTEGER NOT NULL DEFAULT 1 CHECK (actif IN (0, 1))
+        actif         INTEGER NOT NULL DEFAULT 1 CHECK (actif IN (0, 1)),
+        -- Decision du 5 decembre : pour les enfants, une exclusion n'est pas une regle stricte.
+        -- A 1, l'exclusion ecarte la recette ; a 0, elle la fait seulement reculer.
+        exclusions_strictes INTEGER NOT NULL DEFAULT 1
+                            CHECK (exclusions_strictes IN (0, 1))
     )
     """,
     """
@@ -295,6 +301,10 @@ MIGRATIONS: dict[int, list[str]] = {
     # La categorie telle que la source l'ecrit, conservee meme quand le vocabulaire ne sait pas la
     # traduire : c'est elle qui part en consolidation, comme `texte_source` d'une ligne.
     4: ["ALTER TABLE recette ADD COLUMN categorie_source TEXT"],
+    # Les exclusions d'un convive peuvent n'etre qu'une forte preference : c'est le cas des
+    # enfants. La valeur par defaut garde le comportement d'avant pour les convives existants.
+    5: ["ALTER TABLE convive ADD COLUMN exclusions_strictes INTEGER NOT NULL DEFAULT 1"
+        " CHECK (exclusions_strictes IN (0, 1))"],
 }
 
 
@@ -501,7 +511,11 @@ def etat_cible(appareil: str | None, proteine: str | None, feculent: str | None,
         return "ecartee", MOTIF_AUCUN_INGREDIENT
     if nb_non_resolues:
         return "en_consolidation", None
-    if parts is None or any(v is None for v in (appareil, proteine, feculent, legume, frit)):
+    # Decision du 5 decembre : seuls l'appareil et la proteine conditionnent la composition, parce
+    # qu'ils portent la repartition par appareil et les regles de succession. Le feculent, le
+    # legume et la friture ne pesent que dans l'ordre de preference : absents, ils ne rapportent
+    # rien, ils n'ecartent plus la recette.
+    if parts is None or any(v is None for v in (appareil, proteine)):
         return "en_consolidation", None
     return "resolue", None
 
@@ -786,6 +800,30 @@ async def categories_en_attente(cx: aiosqlite.Connection,
         return [dict(ligne) async for ligne in cur]
 
 
+async def appliquer_types_plat(cx: aiosqlite.Connection, voc: Any) -> int:
+    """Renseigne `type_plat` des recettes dont la categorie vient d'etre traduite.
+
+    Le vocabulaire reste l'unique juge : chaque categorie en attente lui est resoumise, plutot que
+    de comparer les libelles ici. Un nouveau libelle profite donc aussi aux categories qui le
+    contiennent, « feuilletes aux legumes » suivant « feuilletes ». Rend le nombre de recettes
+    classees.
+    """
+    async with cx.execute(
+        "SELECT id, categorie_source FROM recette"
+        " WHERE type_plat IS NULL AND categorie_source IS NOT NULL AND etat <> 'ecartee'"
+    ) as cur:
+        attente = [(ligne["id"], ligne["categorie_source"]) async for ligne in cur]
+
+    resolues = [(voc.type_plat(categorie), recette_id) for recette_id, categorie in attente]
+    a_ecrire = [(type_plat, recette_id) for type_plat, recette_id in resolues if type_plat]
+    if not a_ecrire:
+        return 0
+    await cx.executemany("UPDATE recette SET type_plat = ? WHERE id = ?", a_ecrire)
+    await cx.commit()
+    _log.info("Types de plat renseignes apres classement : %d recettes", len(a_ecrire))
+    return len(a_ecrire)
+
+
 # ---------------------------------------------------------------------------
 # Reglages persistes (T073)
 # ---------------------------------------------------------------------------
@@ -796,8 +834,11 @@ async def categories_en_attente(cx: aiosqlite.Connection,
 BORNES_REGLAGES: dict[str, tuple[float, float]] = {
     "marge_restes": (1.0, 2.0),
     "fenetre_non_repetition_jours": (0, 180),
+    "fenetre_plancher_jours": (0, 60),
     "cadence_par_source": (0.2, 60.0),
+    "duree_confort_min": (0, 240),
     "poissons_min": (0, 14),
+    "poissons_max": (0, 14),
     "sans_viande_min": (0, 14),
     "frits_max": (0, 14),
     "seuil_application": (1, 14),
@@ -844,7 +885,8 @@ def fusionner_reglages(defauts: dict[str, Any], persistes: dict[str, Any]) -> di
     fusion.update(persistes)
     fusion.setdefault("plafonds", {})
     plafonds = dict(fusion["plafonds"])
-    for cle in ("poissons_min", "sans_viande_min", "frits_max", "seuil_application"):
+    for cle in ("poissons_min", "poissons_max", "sans_viande_min", "frits_max",
+                "seuil_application"):
         if cle in fusion:
             plafonds[cle] = fusion.pop(cle)
     fusion["plafonds"] = plafonds
@@ -906,11 +948,18 @@ async def ecrire_preferences(cx: aiosqlite.Connection, convive_slug: str,
 
 
 async def ecrire_convive(cx: aiosqlite.Connection, slug: str, libelle: str,
-                         actif: bool = True, person_entity: str | None = None) -> None:
-    """Cree ou met a jour un convive. Le slug est l'identite, le libelle est l'affichage."""
+                         actif: bool = True, person_entity: str | None = None,
+                         exclusions_strictes: bool = True) -> None:
+    """Cree ou met a jour un convive. Le slug est l'identite, le libelle est l'affichage.
+
+    `exclusions_strictes` a 0 fait de ses exclusions de fortes preferences : la recette recule
+    beaucoup dans l'ordre, elle n'est pas ecartee. C'est le reglage des enfants.
+    """
     await cx.execute(
-        "INSERT INTO convive (slug, libelle, person_entity, actif) VALUES (?, ?, ?, ?)"
+        "INSERT INTO convive (slug, libelle, person_entity, actif, exclusions_strictes)"
+        " VALUES (?, ?, ?, ?, ?)"
         " ON CONFLICT(slug) DO UPDATE SET libelle = excluded.libelle,"
-        " person_entity = excluded.person_entity, actif = excluded.actif",
-        (slug, libelle, person_entity, 1 if actif else 0))
+        " person_entity = excluded.person_entity, actif = excluded.actif,"
+        " exclusions_strictes = excluded.exclusions_strictes",
+        (slug, libelle, person_entity, 1 if actif else 0, 1 if exclusions_strictes else 0))
     await cx.commit()

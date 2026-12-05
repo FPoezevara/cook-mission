@@ -77,7 +77,7 @@ async def test_charge_utile_de_add_item(voc):
     ((("riz", 1000, "gramme"),), "Riz 1000 g"),
     ((("ail", 3, "gousse"),), "Ail 3 gousses"),
     ((("ail", 1, "gousse"),), "Ail 1 gousse"),
-    ((("huile_olive", 20, "centilitre"),), "Huile d'olive 500 ml"),
+    ((("huile_olive", 20, "centilitre"),), "Huile d'olive 200 ml"),
     ((("oignon", 2, None),), "Oignon 2"),
     ((("sel", None, None),), "Sel"),
 ])
@@ -85,6 +85,48 @@ async def test_libelle_de_l_element(voc, apports, attendu):
     core = CoreDouble()
     await courses.publier(core, TODO, lignes(voc, *apports), voc)
     assert [d["item"] for _, a, d in core.appels if a == "add_item"] == [attendu]
+
+
+# --- garde-manger (decision 1.1 du 5 decembre) ---
+
+async def test_le_garde_manger_est_marque_et_ecarte_de_la_publication(voc):
+    """Les lignes d'epicerie et d'aromate sec ne partent pas dans la liste."""
+    toutes = lignes(voc, ("riz", 1000, "gramme"), ("huile_olive", 20, "centilitre"),
+                    ("sel", 1, "pincee"))
+    a_publier, reserve = courses.partager(toutes)
+    assert [ligne.ingredient_id for ligne in a_publier] == ["riz"]
+    assert sorted(ligne.ingredient_id for ligne in reserve) == ["huile_olive", "sel"]
+    assert all(ligne.garde_manger for ligne in reserve)
+    assert not any(ligne.garde_manger for ligne in a_publier)
+
+
+async def test_une_ligne_de_garde_manger_annonce_le_besoin_reel(voc):
+    """Sans arrondi au conditionnement : 200 ml de besoin ne font pas acheter 500 ml."""
+    ligne = lignes(voc, ("huile_olive", 20, "centilitre"))[0]
+    assert ligne.garde_manger == 1
+    assert ligne.quantite == pytest.approx(200.0)
+
+
+async def test_une_ligne_de_garde_manger_basculee_en_achat_prend_le_conditionnement(voc):
+    ligne = lignes(voc, ("huile_olive", 20, "centilitre"))[0]
+    achat = courses.pour_achat(ligne, voc)
+    assert achat.quantite == pytest.approx(500.0)
+    assert achat.garde_manger == 1, "la ligne reste du garde-manger, elle est juste achetee"
+    assert ligne.quantite == pytest.approx(200.0), "l'original n'est pas modifie"
+
+
+async def test_un_aromate_frais_reste_un_achat(voc):
+    """L'ail et la coriandre fraiche sont des aromates qu'on achete, drapeau explicite."""
+    a_publier, reserve = courses.partager(lignes(voc, ("ail", 3, "gousse"),
+                                                ("coriandre", 1, "bouquet")))
+    assert sorted(ligne.ingredient_id for ligne in a_publier) == ["ail", "coriandre"]
+    assert reserve == []
+
+
+async def test_une_proteine_d_epicerie_reste_un_achat(voc):
+    """Le tofu porte le repas : il est classe epicerie mais doit s'acheter."""
+    a_publier, _ = courses.partager(lignes(voc, ("tofu", 300, "gramme")))
+    assert [ligne.ingredient_id for ligne in a_publier] == ["tofu"]
 
 
 async def test_une_ligne_facultative_est_signalee(voc):

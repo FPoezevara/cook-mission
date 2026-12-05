@@ -385,3 +385,46 @@ async def importer(base: Any, lot: dict[str, Any], dossier_vocabulaire: Path,
               lot.get("lot"), resultat.lignes_rattachees, resultat.tags_appliques,
               resultat.recettes_resolues, len(resultat.rejets))
     return resultat, vocabulaire_modifie
+
+
+# ---------------------------------------------------------------------------
+# Classement des categories de source (decision 1.4 du 5 decembre)
+# ---------------------------------------------------------------------------
+
+class CategorieDejaClassee(RuntimeError):
+    """Le libelle est deja declare pour un autre type de plat."""
+
+
+def classer_categorie(dossier: Path, voc: vocabulaire_mod.Vocabulaire,
+                      categorie_source: str, type_plat: str) -> tuple[str, bool]:
+    """Declare un libelle de categorie de source pour un type de plat.
+
+    Rend (libelle normalise, fichier modifie). Le libelle est ecrit dans `regles_tags.json`, donc
+    le choix vaut pour toutes les recettes a venir et survit a une reinstallation. Rejouer le meme
+    classement ne change rien, le declarer pour un autre type leve `CategorieDejaClassee` : un
+    libelle qui vaudrait deux types rendrait la resolution imprevisible, et le chargement du
+    vocabulaire le refuserait de toute facon.
+    """
+    if type_plat not in vocabulaire_mod.TYPES_PLAT:
+        raise ValueError(f"type de plat '{type_plat}' hors de {list(vocabulaire_mod.TYPES_PLAT)}")
+    libelle = vocabulaire_mod.normaliser(str(categorie_source))
+    if not libelle:
+        raise ValueError("libelle de categorie vide")
+
+    deja = voc.type_plat_declare(libelle)
+    if deja == type_plat:
+        return libelle, False
+    if deja is not None:
+        raise CategorieDejaClassee(
+            f"'{libelle}' est deja declare pour '{deja}'")
+
+    chemin = dossier / "regles_tags.json"
+    donnees = json.loads(chemin.read_text(encoding="utf-8"))
+    table = donnees.setdefault("types_plat", {})
+    libelles = table.setdefault(type_plat, [])
+    if libelle not in libelles:
+        libelles.append(libelle)
+    chemin.write_text(json.dumps(donnees, ensure_ascii=False, indent=2) + "\n",
+                      encoding="utf-8")
+    _log.info("Categorie '%s' classee en '%s'", libelle, type_plat)
+    return libelle, True

@@ -1,5 +1,56 @@
 # Journal des versions
 
+## 0.7.0
+
+Les décisions du 5 décembre, après relecture des règles par Francis.
+
+- **Garde-manger hors de la liste de courses.** Les ingrédients d'épicerie et les aromates ne sont
+  plus publiés : ils apparaissent à part dans l'écran, avec leur besoin réel et un bouton
+  « ajouter » par ligne. La liste demandait 500 ml d'huile d'olive pour un besoin de 200 ml,
+  puisqu'elle arrondissait au conditionnement du magasin un produit déjà dans le placard. Un
+  ingrédient peut contredire sa catégorie par le drapeau `garde_manger` : les aromates frais, le
+  tofu, les laits végétaux et le vin restent des achats.
+- **Un poisson par semaine au maximum.** Le plafond `poissons_max` encadre par le haut ce que
+  `poissons_min` encadrait par le bas. Le repas sans viande garde son minimum et n'a pas de
+  plafond haut, il peut arriver aussi souvent que le stock le permet.
+- **Les plafonds réglés atteignent enfin la composition.** Ils étaient écrits en base et exposés
+  dans l'écran, mais les deux points d'entrée de la génération ne les lisaient pas : une valeur
+  changée dans l'écran ne changeait rien. `_parametres_de_composition` est maintenant la seule
+  source des plafonds, des types de plat admis et de la fenêtre, pour le lancement comme pour le
+  remplacement d'un repas refusé.
+- **Pénalité de durée.** Au delà de la durée de confort (30 min par défaut, réglable, 0 pour
+  désactiver), une recette recule dans l'ordre de préférence, proportionnellement au dépassement
+  et au plus du poids d'une protéine neuve. Contrainte souple et non plafond dur : un plafond
+  aurait vidé le stock éligible sans le dire. Une durée inconnue ne vaut aucune pénalité.
+- **Classement des catégories de source depuis l'écran.** Les libellés que le vocabulaire ne sait
+  pas traduire s'affichent dans l'écran Consolidation avec quatre boutons. Le choix est écrit dans
+  `vocabulaire/regles_tags.json`, le vocabulaire du processus est rechargé, et les recettes qui
+  attendaient cette traduction sont classées sur le champ, sous-chaînes comprises. Un libellé déjà
+  pris par un autre type est refusé, un rejeu ne change rien.
+- **Notifications réduites à deux.** La liste de courses publiée part aux deux parents via
+  `script.notifier_les_parents`, le stock bas à Francis seul. Les autres événements continuent d'alimenter les capteurs sans réveiller
+  personne.
+- **Deux tags structurants au lieu de cinq.** Seuls l'appareil et la protéine conditionnent la
+  composition : ils portent la répartition par appareil et les règles de succession. Le féculent,
+  le légume et la friture ne pèsent que dans l'ordre de préférence, où leur absence ne vaut
+  simplement aucun point. Les exiger mettait en consolidation des recettes parfaitement
+  composables.
+- **Plancher de la fenêtre de non-répétition**, 7 jours par défaut, réglable. La fenêtre de 28
+  jours cède au premier relâchement, le plancher ne cède jamais : « on peut assouplir, mais pas
+  dans la semaine. »
+- **Exclusions non strictes.** Un convive peut porter `exclusions_strictes = 0` : ses exclusions
+  font alors reculer fortement la recette dans l'ordre de préférence sans l'écarter. C'est le
+  réglage des enfants. Une exclusion stricte d'un autre convive sur le même ingrédient reprend le
+  dessus. Schéma en version 6, migration par `ALTER TABLE`, les convives existants restent
+  stricts.
+- **Parts cibles par défaut révisées** : Cookeo 30 %, airfryer 30 %, poêle et plaque 15 %,
+  micro-ondes 15 %, four 10 %. Le micro-ondes devient actif.
+- **Les restes ne sont plus gérés** : `marge_restes` vaut 1,0 par défaut. Le mécanisme reste là,
+  réglable jusqu'à 2,0, mais la liste de courses n'inflate plus les quantités.
+- `docs/initialisation.md` : la mise en route pas à pas, de l'installation à la première liste
+  publiée, avec la vérification de chaque étape.
+- Pilotage HA : `input_number.cook_mission_duree_confort` et son automatisation de réglage.
+
 ## 0.6.0
 
 Entretien du stock, et finitions.

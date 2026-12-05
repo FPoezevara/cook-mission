@@ -189,3 +189,72 @@ async def test_la_liste_des_lots_suit_les_reimports(service):
     async with service.get("/api/consolidation/lots") as r:
         liste = await r.json()
     assert liste[0]["reimporte_le"] is not None
+
+
+# --- classement des categories depuis l'ecran (decision 1.4 du 5 decembre) ---
+
+async def _recette_categorisee(service, identifiant, categorie):
+    extraite = extraction.extraire(
+        {"source_slug": "cuisineaz", "url_canonique": f"https://cuisineaz/{identifiant}",
+         "titre": "Feuillete", "etapes": ["Enfourner 20 min."], "appareil": "four",
+         "parts": 4, "parts_supposees": 0, "categorie_source": categorie,
+         "lignes": [{"texte_source": "200 g de farine"}]},
+        service.contexte["vocabulaire"])
+    await stockage.enregistrer(service.contexte["base"], extraite)
+    return extraite.id
+
+
+async def test_la_file_des_categories_est_lisible(service):
+    await _recette_categorisee(service, "1", "Zorglubs")
+    async with service.get("/api/categories") as r:
+        assert r.status == 200
+        vue = await r.json()
+    assert [c["categorie_source"] for c in vue["en_attente"]] == ["Zorglubs"]
+    assert set(vue["types_plat"]) == {"plat", "entree", "dessert", "accompagnement"}
+
+
+async def test_ranger_une_categorie_classe_les_recettes_et_ecrit_le_vocabulaire(service):
+    await _recette_categorisee(service, "1", "Zorglubs")
+    await _recette_categorisee(service, "2", "Zorglubs farcis")
+
+    async with service.put("/api/categories",
+                           json={"categorie_source": "Zorglubs", "type_plat": "plat"}) as r:
+        assert r.status == 200, await r.text()
+        resultat = await r.json()
+    assert resultat["libelle"] == "zorglubs"
+    assert resultat["recettes_classees"] == 2
+    assert resultat["vocabulaire_recharge"] is True
+    assert resultat["en_attente"] == []
+
+    regles = json.loads((service.dossier / "regles_tags.json").read_text(encoding="utf-8"))
+    assert "zorglubs" in regles["types_plat"]["plat"]
+    assert service.contexte["vocabulaire"].type_plat_declare("Zorglubs") == "plat"
+
+
+async def test_une_categorie_rangee_rend_la_recette_eligible(service):
+    await _recette_categorisee(service, "1", "Zorglubs")
+    async with service.get("/api/etat") as r:
+        avant = await r.json()
+    assert avant["categories_en_attente"] == 1
+
+    async with service.put("/api/categories",
+                           json={"categorie_source": "Zorglubs", "type_plat": "plat"}) as r:
+        assert r.status == 200
+    async with service.get("/api/etat") as r:
+        apres = await r.json()
+    assert apres["categories_en_attente"] == 0
+    assert apres["stock"]["par_type_plat"].get("plat")
+
+
+async def test_ranger_un_libelle_deja_pris_rend_409(service):
+    async with service.put("/api/categories",
+                           json={"categorie_source": "gateau", "type_plat": "plat"}) as r:
+        assert r.status == 409
+
+
+async def test_ranger_sans_champ_ou_avec_un_type_inconnu_rend_400(service):
+    async with service.put("/api/categories", json={"categorie_source": "Zorglubs"}) as r:
+        assert r.status == 400
+    async with service.put("/api/categories",
+                           json={"categorie_source": "Zorglubs", "type_plat": "boisson"}) as r:
+        assert r.status == 400

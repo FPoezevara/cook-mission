@@ -99,7 +99,8 @@
       "pas_achat": 1,
       "cookeo_food_keys": [
         "M_FOOD_6"
-      ]
+      ],
+      "garde_manger": false
     },
     {
       "slug": "aile_de_poulet",
@@ -147,7 +148,8 @@
       "proteine": "vegetal",
       "rayon": "epicerie",
       "unite_achat": "gramme",
-      "pas_achat": 100
+      "pas_achat": 100,
+      "garde_manger": false
     },
     {
       "slug": "amaretto",
@@ -245,7 +247,8 @@
       "proteine": null,
       "rayon": "epicerie",
       "unite_achat": "gramme",
-      "pas_achat": 50
+      "pas_achat": 50,
+      "garde_manger": false
     },
     {
       "slug": "anis",
@@ -438,7 +441,8 @@
       "pas_achat": 1,
       "cookeo_food_keys": [
         "M_FOOD_30"
-      ]
+      ],
+      "garde_manger": false
     },
     {
       "slug": "beaufort",
@@ -970,7 +974,8 @@
       "proteine": "vegetal",
       "rayon": "epicerie",
       "unite_achat": "gramme",
-      "pas_achat": 100
+      "pas_achat": 100,
+      "garde_manger": false
     },
     {
       "slug": "cacao",
@@ -1195,7 +1200,8 @@
       "proteine": null,
       "rayon": "epicerie",
       "unite_achat": "gramme",
-      "pas_achat": 50
+      "pas_achat": 50,
+      "garde_manger": false
     },
     {
       "slug": "cerise",
@@ -1340,7 +1346,8 @@
       "proteine": null,
       "rayon": "epicerie",
       "unite_achat": "gramme",
-      "pas_achat": 100
+      "pas_achat": 100,
+      "garde_manger": false
     },
     {
       "slug": "cheddar",
@@ -1405,7 +1412,8 @@
       "proteine": null,
       "rayon": "epicerie",
       "unite_achat": "gramme",
-      "pas_achat": 100
+      "pas_achat": 100,
+      "garde_manger": false
     },
     {
       "slug": "chocolat_blanc",
@@ -1421,7 +1429,8 @@
       "proteine": null,
       "rayon": "epicerie",
       "unite_achat": "gramme",
-      "pas_achat": 100
+      "pas_achat": 100,
+      "garde_manger": false
     },
     {
       "slug": "chocolat_noir",
@@ -1437,7 +1446,8 @@
       "proteine": null,
       "rayon": "epicerie",
       "unite_achat": "gramme",
-      "pas_achat": 100
+      "pas_achat": 100,
+      "garde_manger": false
     },
     {
       "slug": "chorizo",
@@ -1631,7 +1641,8 @@
       "proteine": null,
       "rayon": "epicerie",
       "unite_achat": "gramme",
-      "pas_achat": 50
+      "pas_achat": 50,
+      "garde_manger": false
     },
     {
       "slug": "cidre",
@@ -1700,7 +1711,8 @@
       "proteine": null,
       "rayon": "epicerie",
       "unite_achat": "gramme",
-      "pas_achat": 50
+      "pas_achat": 50,
+      "garde_manger": false
     },
     {
       "slug": "citrouille",
@@ -1875,7 +1887,8 @@
       "proteine": null,
       "rayon": "epicerie",
       "unite_achat": "gramme",
-      "pas_achat": 100
+      "pas_achat": 100,
+      "garde_manger": false
     },
     {
       "slug": "comte",
@@ -2003,7 +2016,8 @@
       "pas_achat": 1,
       "cookeo_food_keys": [
         "M_FOOD_137"
-      ]
+      ],
+      "garde_manger": false
     },
     {
       "slug": "cornichon",
@@ -2036,7 +2050,8 @@
       "proteine": null,
       "rayon": "epicerie",
       "unite_achat": "gramme",
-      "pas_achat": 100
+      "pas_achat": 100,
+      "garde_manger": false
     },
     {
       "slug": "courge",
@@ -2116,7 +2131,8 @@
       "proteine": null,
       "rayon": "epicerie",
       "unite_achat": "gramme",
-      "pas_achat": 100
+      "pas_achat": 100,
+      "garde_manger": false
     },
     {
       "slug": "creme_fouettee",
@@ -2526,7 +2542,8 @@
       "proteine": null,
       "rayon": "epicerie",
       "unite_achat": "gramme",
-      "pas_achat": 50
+      "pas_achat": 50,
+      "garde_manger": false
     },
     {
       "slug": "farine",
@@ -3107,7 +3124,8 @@
       "proteine": null,
       "rayon": "epicerie",
       "unite_achat": "gramme",
-      "pas_achat": 50
+      "pas_achat": 50,
+      "garde_manger": false
     },
     {
       "slug": "glace_vanille",
@@ -3865,7 +3883,8 @@
       "proteine": null,
       "rayon": "epicerie",
       "unite_achat": "gramme",
-      "pas_achat": 100
+      "pas_achat": 100,
+      "garde_manger": false
     },
     {
       "slug": "lait_de_chevre",
@@ -3898,7 +3917,8 @@
       "cookeo_food_keys": [
         "M_FOOD_267",
         "M_FOOD_507"
-      ]
+      ],
+      "garde_manger": false
     },
     {
       "slug": "lait_de_noisette",
@@ -3914,7 +3934,8 @@
       "proteine": null,
       "rayon": "epicerie",
       "unite_achat": "gramme",
-      "pas_achat": 100
+      "pas_achat": 100,
+      "garde_manger": false
     },
     {
       "slug": "lait_de_soja",
@@ -3930,7 +3951,8 @@
       "proteine": null,
       "rayon": "epicerie",
       "unite_achat": "gramme",
-      "pas_achat": 100
+      "pas_achat": 100,
+      "garde_manger": false
     },
     {
       "slug": "laitue",
@@ -4417,7 +4439,8 @@
       "proteine": null,
       "rayon": "epicerie",
       "unite_achat": "gramme",
-      "pas_achat": 100
+      "pas_achat": 100,
+      "garde_manger": false
     },
     {
       "slug": "mascarpone",
@@ -4481,7 +4504,8 @@
       "proteine": null,
       "rayon": "epicerie",
       "unite_achat": "gramme",
-      "pas_achat": 50
+      "pas_achat": 50,
+      "garde_manger": false
     },
     {
       "slug": "merguez",
@@ -4770,7 +4794,8 @@
       "proteine": "vegetal",
       "rayon": "epicerie",
       "unite_achat": "gramme",
-      "pas_achat": 100
+      "pas_achat": 100,
+      "garde_manger": false
     },
     {
       "slug": "noix",
@@ -4786,7 +4811,8 @@
       "proteine": "vegetal",
       "rayon": "epicerie",
       "unite_achat": "gramme",
-      "pas_achat": 100
+      "pas_achat": 100,
+      "garde_manger": false
     },
     {
       "slug": "noix_de_cajou",
@@ -4802,7 +4828,8 @@
       "proteine": "vegetal",
       "rayon": "epicerie",
       "unite_achat": "gramme",
-      "pas_achat": 100
+      "pas_achat": 100,
+      "garde_manger": false
     },
     {
       "slug": "noix_de_coco",
@@ -4818,7 +4845,8 @@
       "proteine": null,
       "rayon": "epicerie",
       "unite_achat": "gramme",
-      "pas_achat": 100
+      "pas_achat": 100,
+      "garde_manger": false
     },
     {
       "slug": "noix_de_muscade",
@@ -4850,7 +4878,8 @@
       "proteine": "vegetal",
       "rayon": "epicerie",
       "unite_achat": "gramme",
-      "pas_achat": 100
+      "pas_achat": 100,
+      "garde_manger": false
     },
     {
       "slug": "noix_de_veau",
@@ -5420,7 +5449,8 @@
       "pas_achat": 1,
       "cookeo_food_keys": [
         "M_FOOD_369"
-      ]
+      ],
+      "garde_manger": false
     },
     {
       "slug": "pesto",
@@ -5436,7 +5466,8 @@
       "proteine": null,
       "rayon": "epicerie",
       "unite_achat": "gramme",
-      "pas_achat": 100
+      "pas_achat": 100,
+      "garde_manger": false
     },
     {
       "slug": "petit_pois",
@@ -5500,7 +5531,8 @@
       "proteine": "vegetal",
       "rayon": "epicerie",
       "unite_achat": "gramme",
-      "pas_achat": 100
+      "pas_achat": 100,
+      "garde_manger": false
     },
     {
       "slug": "pilon_de_volaille",
@@ -5564,7 +5596,8 @@
       "proteine": "vegetal",
       "rayon": "epicerie",
       "unite_achat": "gramme",
-      "pas_achat": 100
+      "pas_achat": 100,
+      "garde_manger": false
     },
     {
       "slug": "poire",
@@ -5880,7 +5913,8 @@
       "proteine": "vegetal",
       "rayon": "epicerie",
       "unite_achat": "gramme",
-      "pas_achat": 100
+      "pas_achat": 100,
+      "garde_manger": false
     },
     {
       "slug": "poulet",
@@ -6657,7 +6691,8 @@
       "proteine": "vegetal",
       "rayon": "epicerie",
       "unite_achat": "gramme",
-      "pas_achat": 100
+      "pas_achat": 100,
+      "garde_manger": false
     },
     {
       "slug": "saucisson",
@@ -6889,7 +6924,8 @@
       "proteine": null,
       "rayon": "epicerie",
       "unite_achat": "gramme",
-      "pas_achat": 100
+      "pas_achat": 100,
+      "garde_manger": false
     },
     {
       "slug": "soupe_deshydratee",
@@ -7119,7 +7155,8 @@
       "pas_achat": 200,
       "cookeo_food_keys": [
         "M_FOOD_477"
-      ]
+      ],
+      "garde_manger": false
     },
     {
       "slug": "tomate",
@@ -7171,7 +7208,8 @@
       "pas_achat": 1,
       "cookeo_food_keys": [
         "M_FOOD_144"
-      ]
+      ],
+      "garde_manger": false
     },
     {
       "slug": "tomate_sechee",
@@ -7251,7 +7289,8 @@
       "proteine": null,
       "rayon": "epicerie",
       "unite_achat": "gramme",
-      "pas_achat": 100
+      "pas_achat": 100,
+      "garde_manger": false
     },
     {
       "slug": "truite",
@@ -7363,7 +7402,8 @@
       "proteine": null,
       "rayon": "epicerie",
       "unite_achat": "gramme",
-      "pas_achat": 50
+      "pas_achat": 50,
+      "garde_manger": false
     },
     {
       "slug": "vin_blanc",
@@ -7379,7 +7419,8 @@
       "pas_achat": 750,
       "cookeo_food_keys": [
         "M_FOOD_489"
-      ]
+      ],
+      "garde_manger": false
     },
     {
       "slug": "vin_rouge",

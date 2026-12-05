@@ -398,6 +398,25 @@ def _reel(valeur: Any, nom: str, mini: float, maxi: float, defaut: float) -> flo
     return float(valeur)
 
 
+def _parametres_de_composition(contexte: dict[str, Any]) -> dict[str, Any]:
+    """Ce que les reglages apportent a une composition : fenetre, plafonds, types de plat admis.
+
+    Les deux entrees de la generation, le lancement et le refus d'un repas, passent par ici : sans
+    ca un remplacant obeirait a d'autres regles que la serie dans laquelle il entre. Une cle
+    absente des reglages reste au defaut de `contraintes.PLAFONDS_DEFAUT`.
+    """
+    reglages = contexte.get("reglages") or {}
+    plafonds = reglages.get("plafonds") or None
+    types = reglages.get("types_plat_eligibles") or None
+    return {
+        "fenetre_jours": int(reglages.get("fenetre_non_repetition_jours", 28)),
+        "plafonds": {cle: int(valeur) for cle, valeur in plafonds.items()} if plafonds else None,
+        "types_eligibles": list(types) if types else None,
+        "duree_confort": reglages.get("duree_confort_min"),
+        "plancher_jours": reglages.get("fenetre_plancher_jours"),
+    }
+
+
 async def _derouler_serie(contexte: dict[str, Any]) -> None:
     """Corps de la tache de generation. La serie finit toujours `proposee`, meme partielle."""
     courante = contexte["serie"]
@@ -405,7 +424,7 @@ async def _derouler_serie(contexte: dict[str, Any]) -> None:
     try:
         reglages = await generateur.reglages_depuis_base(
             base, courante["nb_repas"], courante["convives"],
-            int((contexte.get("reglages") or {}).get("fenetre_non_repetition_jours", 28)))
+            **_parametres_de_composition(contexte))
         candidats = await generateur.candidats_depuis_base(base, reglages)
         resultat = generateur.composer(candidats, reglages, courante["graine"])
         await series_mod.enregistrer_proposition(base, courante["id"], resultat)
@@ -517,7 +536,7 @@ async def _refuser_repas(request: web.Request) -> web.Response:
 
     reglages = await generateur.reglages_depuis_base(
         contexte["base"], serie["nb_repas_demande"], serie["convives"],
-        int((contexte.get("reglages") or {}).get("fenetre_non_repetition_jours", 28)))
+        **_parametres_de_composition(contexte))
     candidats = await generateur.candidats_depuis_base(contexte["base"], reglages)
     try:
         repas = await series_mod.refuser(
@@ -544,7 +563,7 @@ def _entite_todo(contexte: dict[str, Any]) -> str:
 
 
 async def _publier_courses(contexte: dict[str, Any], serie_id: str,
-                           lignes: list[Any]) -> dict[str, Any]:
+                           lignes: list[Any], evenement: bool = True) -> dict[str, Any]:
     """Publie dans l'entite todo si le Core est joignable. Sans Core, les lignes restent en base.
 
     C'est le cas d'un add-on demarre hors Superviseur, et celui des tests : la liste existe, elle
@@ -560,7 +579,7 @@ async def _publier_courses(contexte: dict[str, Any], serie_id: str,
                                         contexte["vocabulaire"])
     await courses_mod.marquer_publiees(contexte["base"], serie_id, lignes)
     bus = contexte.get("bus")
-    if bus is not None:
+    if bus is not None and evenement:
         with contextlib.suppress(Exception):
             await bus.publier_evenement("courses_publiees", serie=serie_id,
                                         publiees=resultat.publiees,
@@ -591,10 +610,12 @@ async def _valider_serie(request: web.Request) -> web.Response:
             vue = await series_mod.lire(contexte["base"], identifiant)
             await bus.publier_etat("serie", "validee", bus_mod.attributs_serie(vue))
 
-    publication = await _publier_courses(contexte, identifiant, lignes)
+    a_publier, reserve = courses_mod.partager(lignes)
+    publication = await _publier_courses(contexte, identifiant, a_publier)
     return web.json_response({
         "etat": "validee", "repas": len(recettes),
-        "courses": [ligne.en_dict() for ligne in lignes],
+        "courses": [ligne.en_dict() for ligne in a_publier],
+        "garde_manger": [ligne.en_dict() for ligne in reserve],
         **publication,
     })
 
@@ -608,10 +629,12 @@ async def _lire_courses(request: web.Request) -> web.Response:
             raise ErreurMetier("introuvable", f"serie {identifiant} inconnue", 404)
     lignes = await courses_mod.lignes_de_la_serie(contexte["base"], identifiant,
                                                  contexte["vocabulaire"])
+    liste, reserve = courses_mod.partager(lignes)
     return web.json_response({
         "serie": identifiant, "entite": _entite_todo(contexte),
-        "a_publier": sum(1 for ligne in lignes if not ligne.publiee),
-        "courses": [ligne.en_dict() for ligne in lignes],
+        "a_publier": sum(1 for ligne in liste if not ligne.publiee),
+        "courses": [ligne.en_dict() for ligne in liste],
+        "garde_manger": [ligne.en_dict() for ligne in reserve],
     })
 
 
@@ -624,13 +647,49 @@ async def _republier_courses(request: web.Request) -> web.Response:
     if not lignes:
         raise ErreurMetier("introuvable",
                            f"aucune liste de courses pour la serie {identifiant}", 404)
-    restantes = [ligne for ligne in lignes if not ligne.publiee]
+    liste, _ = courses_mod.partager(lignes)
+    restantes = [ligne for ligne in liste if not ligne.publiee]
     if not restantes:
-        return web.json_response({"publiees": 0, "deja_presentes": len(lignes), "echecs": [],
+        return web.json_response({"publiees": 0, "deja_presentes": len(liste), "echecs": [],
                                   "a_publier": 0})
     publication = await _publier_courses(contexte, identifiant, restantes)
     return web.json_response({**publication,
                               "a_publier": sum(1 for ligne in restantes if not ligne.publiee)})
+
+
+async def _ajouter_garde_manger(request: web.Request) -> web.Response:
+    """Bascule une ligne de garde-manger en achat (decision 1.1).
+
+    Le corps nomme l'ingredient et, s'il y en a plusieurs unites, laquelle. La quantite publiee
+    est celle du conditionnement : qui clique ici n'en a plus.
+    """
+    contexte = request.app[CONTEXTE]
+    identifiant = request.match_info["id"]
+    corps = await _corps(request)
+    ingredient_id = str(corps.get("ingredient_id") or "").strip()
+    if not ingredient_id:
+        raise ErreurMetier("champ_manquant", "'ingredient_id' est obligatoire", 400)
+    unite = corps.get("unite")
+    unite = str(unite) if unite else None
+
+    lignes = await courses_mod.lignes_de_la_serie(contexte["base"], identifiant,
+                                                 contexte["vocabulaire"])
+    _, reserve = courses_mod.partager(lignes)
+    trouvees = [ligne for ligne in reserve if ligne.ingredient_id == ingredient_id
+                and (unite is None or ligne.unite == unite)]
+    if not trouvees:
+        raise ErreurMetier("introuvable",
+                           f"aucune ligne de garde-manger '{ingredient_id}'"
+                           f" dans la serie {identifiant}", 404)
+    if len(trouvees) > 1:
+        raise ErreurMetier("ambigu",
+                           f"'{ingredient_id}' porte {len(trouvees)} unites,"
+                           " precisez 'unite'", 409)
+
+    ligne = courses_mod.pour_achat(trouvees[0], contexte["vocabulaire"])
+    publication = await _publier_courses(contexte, identifiant, [ligne], evenement=False)
+    await courses_mod.enregistrer_achat(contexte["base"], identifiant, ligne)
+    return web.json_response({"ligne": ligne.en_dict(), **publication})
 
 
 # ---------------------------------------------------------------------------
@@ -789,11 +848,13 @@ async def _ecrire_convive(request: web.Request) -> web.Response:
         raise ErreurMetier("requete_invalide",
                            "person_entity doit designer une entite du domaine person", 400,
                            {"recu": entite})
+    strictes = bool(corps.get("exclusions_strictes", True))
     await stockage.ecrire_convive(contexte["base"], slug, libelle,
-                                  bool(corps.get("actif", True)), entite)
+                                  bool(corps.get("actif", True)), entite, strictes)
     return web.json_response({"slug": slug, "libelle": libelle, "actif":
                               1 if corps.get("actif", True) else 0,
-                              "person_entity": entite})
+                              "person_entity": entite,
+                              "exclusions_strictes": 1 if strictes else 0})
 
 
 async def _ecrire_preferences(request: web.Request) -> web.Response:
@@ -822,7 +883,8 @@ async def _lister_convives(request: web.Request) -> web.Response:
     """Convives et leurs preferences, en slugs canoniques."""
     contexte = request.app[CONTEXTE]
     async with contexte["base"].execute(
-        "SELECT slug, libelle, person_entity, actif FROM convive ORDER BY slug") as cur:
+        "SELECT slug, libelle, person_entity, actif, exclusions_strictes"
+        " FROM convive ORDER BY slug") as cur:
         convives = [dict(ligne) async for ligne in cur]
     par_slug = {convive["slug"]: {**convive, "aime": [], "exclut": []}
                 for convive in convives}
@@ -919,6 +981,53 @@ def _dossier_consolidation(contexte: dict[str, Any]) -> Path:
 def _dossier_vocabulaire() -> Path:
     defaut = Path(__file__).resolve().parent.parent / "vocabulaire"
     return Path(os.environ.get("COOK_MISSION_VOCABULAIRE", str(defaut)))
+
+
+async def _lister_categories(request: web.Request) -> web.Response:
+    """File des categories de source que le vocabulaire ne sait pas encore traduire."""
+    contexte = request.app[CONTEXTE]
+    attente = await stockage.categories_en_attente(contexte["base"])
+    return web.json_response({
+        "en_attente": attente,
+        "types_plat": list(ingredients_mod.TYPES_PLAT),
+    })
+
+
+async def _classer_categorie(request: web.Request) -> web.Response:
+    """Range un libelle de categorie dans un type de plat (decision 1.4).
+
+    Le choix est ecrit dans le vocabulaire du depot, le vocabulaire du processus est recharge, et
+    les recettes qui attendaient cette traduction sont classees sur le champ.
+    """
+    contexte = request.app[CONTEXTE]
+    corps = await _corps(request)
+    categorie = str(corps.get("categorie_source") or "").strip()
+    type_plat = str(corps.get("type_plat") or "").strip()
+    if not categorie or not type_plat:
+        raise ErreurMetier("champ_manquant",
+                           "'categorie_source' et 'type_plat' sont obligatoires", 400)
+    try:
+        libelle, modifie = consolidation.classer_categorie(
+            _dossier_vocabulaire(), contexte["vocabulaire"], categorie, type_plat)
+    except consolidation.CategorieDejaClassee as e:
+        raise ErreurMetier("deja_classee", str(e), 409) from e
+    except ValueError as e:
+        raise ErreurMetier("requete_invalide", str(e), 400,
+                           {"admis": list(ingredients_mod.TYPES_PLAT)}) from e
+
+    if modifie:
+        contexte["vocabulaire"] = ingredients_mod.charger(_dossier_vocabulaire())
+    classees = await stockage.appliquer_types_plat(contexte["base"], contexte["vocabulaire"])
+    attente = await stockage.categories_en_attente(contexte["base"])
+
+    bus = contexte.get("bus")
+    if bus is not None and classees:
+        with contextlib.suppress(Exception):
+            await bus.publier_evenement("categorie_classee", libelle=libelle,
+                                        type_plat=type_plat, recettes=classees)
+    return web.json_response({"libelle": libelle, "type_plat": type_plat,
+                              "vocabulaire_recharge": modifie,
+                              "recettes_classees": classees, "en_attente": attente})
 
 
 async def _exporter_lot(request: web.Request) -> web.Response:
@@ -1054,6 +1163,8 @@ def construire(contexte: dict[str, Any]) -> web.Application:
     app.router.add_get("/api/appareils", _lire_appareils)
     app.router.add_put("/api/appareils", _ecrire_appareils)
     app.router.add_post("/api/consolidation/export", _exporter_lot)
+    app.router.add_get("/api/categories", _lister_categories)
+    app.router.add_put("/api/categories", _classer_categorie)
     app.router.add_get("/api/consolidation/lots", _lister_lots)
     app.router.add_get("/api/consolidation/lots/{id}/fichier", _fichier_du_lot)
     app.router.add_post("/api/consolidation/lots/{id}/import", _importer_lot)
@@ -1066,6 +1177,7 @@ def construire(contexte: dict[str, Any]) -> web.Application:
     app.router.add_post("/api/series/{id}/valider", _valider_serie)
     app.router.add_get("/api/series/{id}/courses", _lire_courses)
     app.router.add_post("/api/series/{id}/courses/publier", _republier_courses)
+    app.router.add_post("/api/series/{id}/courses/garde-manger", _ajouter_garde_manger)
     # L'attrape-tout d'API precede le service statique : l'ordre d'enregistrement decide.
     app.router.add_route("*", "/api/{reste:.*}", _api_introuvable)
     app.router.add_get("/", _index)

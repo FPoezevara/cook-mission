@@ -13,7 +13,7 @@ import json
 from pathlib import Path
 
 import pytest
-from app import contraintes, extraction, generateur
+from app import contraintes, extraction, generateur, stockage
 from app.contraintes import Reglages
 from app.ingredients import charger
 
@@ -302,9 +302,17 @@ async def test_la_fenetre_de_non_repetition_vient_de_l_historique(base):
 
 async def test_les_cibles_viennent_des_appareils_actifs(base):
     r = await generateur.reglages_depuis_base(base, 7, ["francis"], 28)
-    assert r.cibles["cookeo"] == pytest.approx(0.40)
-    assert "micro_ondes" not in r.cibles, "un appareil inactif n'a pas de cible"
+    defaut = {slug: part for slug, _, part, actif in stockage.APPAREILS_DEFAUT if actif}
+    assert r.cibles == pytest.approx(defaut)
     assert sum(r.cibles.values()) == pytest.approx(1.0, abs=0.01)
+
+
+async def test_un_appareil_inactif_n_a_pas_de_cible(base):
+    await base.execute("UPDATE appareil SET actif = 0, part_cible = 0"
+                       " WHERE slug = 'micro_ondes'")
+    await base.commit()
+    r = await generateur.reglages_depuis_base(base, 7, ["francis"], 28)
+    assert "micro_ondes" not in r.cibles
 
 
 async def test_composer_depuis_la_base_de_bout_en_bout(base):

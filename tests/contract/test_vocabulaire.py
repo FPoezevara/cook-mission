@@ -130,6 +130,29 @@ def test_categorie_inconnue_bloque(dossier):
         charger(dossier)
 
 
+def test_garde_manger_suit_la_categorie_par_defaut():
+    """Decision 1.1 : l'epicerie et les aromates sont du placard, sauf drapeau contraire."""
+    voc = charger(VOCABULAIRE)
+    assert voc.ingredients["huile_olive"].garde_manger
+    assert voc.ingredients["poivre"].garde_manger
+    assert not voc.ingredients["poulet"].garde_manger
+    assert not voc.ingredients["tomate"].garde_manger
+
+
+def test_un_drapeau_explicite_contredit_la_categorie():
+    """Les aromates frais et les epiceries qui portent le repas s'achetent."""
+    voc = charger(VOCABULAIRE)
+    for slug in ("ail", "basilic", "coriandre", "persil", "tofu", "lait_de_coco"):
+        assert not voc.ingredients[slug].garde_manger, slug
+
+
+def test_garde_manger_non_booleen_bloque(dossier):
+    _modifier(dossier, "ingredients.json",
+              lambda d: d["ingredients"][0].update({"garde_manger": "oui"}))
+    with pytest.raises(VocabulaireInvalide, match="garde_manger"):
+        charger(dossier)
+
+
 def test_feculent_referencant_un_ingredient_inconnu_bloque(dossier):
     _modifier(dossier, "regles_tags.json",
               lambda d: d["feculent"][0]["ingredients"].append("ingredient_fantome"))

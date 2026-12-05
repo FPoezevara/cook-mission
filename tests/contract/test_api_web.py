@@ -127,6 +127,21 @@ async def test_exception_inattendue_rend_500_au_format():
 
 # --- accord de version (T052, la mise a jour du Superviseur en depend) ---
 
+def test_les_options_de_l_add_on_couvrent_les_reglages_bornes():
+    """Un reglage sans option ni schema ne serait pilotable que depuis l'ecran."""
+    import yaml
+    from app import stockage
+    config = yaml.safe_load((RACINE / "cook_mission" / "config.yaml").read_text("utf-8"))
+    pilotables = {"marge_restes", "fenetre_non_repetition_jours", "cadence_par_source",
+                  "duree_confort_min", "fenetre_plancher_jours"}
+    # Decision du 5 decembre : les restes ne sont pas geres, la marge est neutre par defaut.
+    assert config["options"]["marge_restes"] == 1.0
+    assert pilotables <= set(stockage.BORNES_REGLAGES)
+    manquantes = sorted(pilotables - set(config["options"]))
+    assert not manquantes, f"options absentes de config.yaml : {manquantes}"
+    assert not sorted(pilotables - set(config["schema"])), "schema incomplet"
+
+
 def test_la_version_du_code_et_celle_de_config_yaml_concordent():
     """Un `config.yaml` en retard et le Superviseur ne propose aucune mise a jour."""
     from app.version import VERSION
@@ -135,7 +150,13 @@ def test_la_version_du_code_et_celle_de_config_yaml_concordent():
         f"config.yaml ne declare pas la version {VERSION}")
 
 
-def test_le_changelog_documente_la_version_en_cours():
+@pytest.mark.parametrize("chemin", ["CHANGELOG.md", "cook_mission/CHANGELOG.md"])
+def test_le_changelog_documente_la_version_en_cours(chemin):
+    """Celui de `cook_mission/` est le texte que le Superviseur affiche a la mise a jour.
+
+    Il etait reste a la 0.1.0 pendant six versions : une mise a jour montrait le journal de la
+    premiere installation.
+    """
     from app.version import VERSION
-    journal = (RACINE / "CHANGELOG.md").read_text(encoding="utf-8")
+    journal = (RACINE / chemin).read_text(encoding="utf-8")
     assert f"## {VERSION}" in journal

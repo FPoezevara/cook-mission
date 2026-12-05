@@ -1,5 +1,5 @@
 name: Cook Mission
-version: "0.6.0"
+version: "0.7.0"
 slug: cook_mission
 description: Compose les menus de la semaine et produit la liste de courses
 url: https://github.com/FPoezevara/cook-mission
@@ -17,9 +17,11 @@ services:
 options:
   cookeo_apikey: ""
   todo_entity_id: todo.liste_dachats
-  marge_restes: 1.25
+  marge_restes: 1.0
   fenetre_non_repetition_jours: 28
   cadence_par_source: 3.0
+  fenetre_plancher_jours: 7
+  duree_confort_min: 30
   log_level: info
 schema:
   cookeo_apikey: password?
@@ -27,4 +29,6 @@ schema:
   marge_restes: float(1.0,2.0)
   fenetre_non_repetition_jours: int(0,180)
   cadence_par_source: float(0.3,60.0)
+  fenetre_plancher_jours: int(0,60)
+  duree_confort_min: int(0,240)
   log_level: list(debug|info|warning|error)

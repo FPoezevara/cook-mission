@@ -23,8 +23,13 @@ ORDRE_RELACHEMENT = ("fenetre_non_repetition", "plafonds_equilibre", "quotas_app
 #: `sans_viande_min` compte les repas dont la proteine est vegetale ou l'oeuf, et non le poisson.
 #: Compter le poisson comme « sans viande » rendrait la regle redondante avec `poissons_min` : un
 #: seul repas de poisson satisferait les deux, et la variete visee par FR-019 serait perdue.
+#:
+#: `poissons_max` encadre par le haut ce que `poissons_min` encadre par le bas : a 1 et 1, c'est
+#: « exactement un poisson par semaine » (decision 1.2 du 5 decembre). Le repas sans viande n'a
+#: pas de plafond haut, il peut arriver aussi souvent que le stock le permet.
 PLAFONDS_DEFAUT: dict[str, int] = {
     "poissons_min": 1,
+    "poissons_max": 1,
     "sans_viande_min": 1,
     "frits_max": 2,
     # En dessous de cinq repas, exiger un poisson et un repas sans viande n'a pas de sens.
@@ -35,6 +40,16 @@ PROTEINES_MER = ("poisson", "fruits_de_mer")
 PROTEINES_SANS_VIANDE = ("vegetal", "oeuf")
 
 TYPES_PLAT_ELIGIBLES_DEFAUT = ("plat", "accompagnement")
+
+#: Duree a partir de laquelle une recette commence a reculer dans l'ordre de preference
+#: (decision 1.5 du 5 decembre). Contrainte souple et non plafond dur : un plafond viderait le
+#: stock eligible sans le dire, alors qu'une penalite laisse la recette longue passer quand il n'y
+#: a rien de plus court. A 0, la penalite est desactivee.
+DUREE_CONFORT_DEFAUT = 30
+
+#: Plancher de la fenetre de non-repetition : une recette servie dans ces derniers jours n'est
+#: jamais reproposee, meme quand le relachement ouvre la fenetre.
+PLANCHER_DEFAUT = 7
 
 
 @dataclass(frozen=True)
@@ -61,13 +76,21 @@ class Reglages:
     nb_repas: int
     cibles: Mapping[str, float]
     exclusions: frozenset[str] = field(default_factory=frozenset)
+    #: Exclusions des convives non stricts : elles font reculer la recette, elles ne l'ecartent
+    #: pas. « Pour les enfants ce n'est pas une regle stricte » (decision du 5 decembre).
+    evitements: frozenset[str] = field(default_factory=frozenset)
     aimes: frozenset[str] = field(default_factory=frozenset)
     #: Identifiants de recettes retenues dans la fenetre de non-repetition.
     recentes: frozenset[str] = field(default_factory=frozenset)
+    #: Recettes servies dans le plancher de la fenetre. Jamais reproposees, meme fenetre relachee :
+    #: « on peut assouplir, mais pas dans la semaine » (decision du 5 decembre).
+    plancher: frozenset[str] = field(default_factory=frozenset)
     plafonds: Mapping[str, int] = field(default_factory=lambda: dict(PLAFONDS_DEFAUT))
     types_eligibles: tuple[str, ...] = TYPES_PLAT_ELIGIBLES_DEFAUT
     #: FR-010c : une recette d'appareil a source dediee venue d'un generaliste reste en reserve.
     secondaires_autorises: bool = False
+    #: Duree au dela de laquelle la penalite de duree s'applique. 0 la desactive.
+    duree_confort: int = DUREE_CONFORT_DEFAUT
 
     def plafond(self, nom: str) -> int:
         return int(self.plafonds.get(nom, PLAFONDS_DEFAUT[nom]))
@@ -79,7 +102,12 @@ class Reglages:
 
 #: Tags exiges pour qu'une recette soit composable. L'etat `resolue` les garantit deja en base,
 #: mais le generateur ne depend pas de cette garantie : il la verifie.
-TAGS_REQUIS = ("appareil", "proteine", "feculent", "legume", "frit")
+#:
+#: Deux tags seulement depuis le 5 decembre : l'appareil porte la repartition, la proteine porte
+#: les regles de succession et les plafonds. Le feculent, le legume et la friture ne pesent que
+#: dans l'ordre de preference, ou leur absence ne vaut simplement aucun point. Les exiger mettait
+#: en consolidation des recettes parfaitement composables.
+TAGS_REQUIS = ("appareil", "proteine")
 
 
 def eligible(candidat: Candidat, reglages: Reglages,
@@ -97,6 +125,9 @@ def eligible(candidat: Candidat, reglages: Reglages,
         return "exclusion"
     if candidat.appareil_secondaire and not reglages.secondaires_autorises:
         return "appareil_secondaire"
+    # Le plancher passe avant la fenetre : il tient meme quand celle-ci est relachee.
+    if candidat.id in reglages.plancher:
+        return "fenetre_plancher"
     if candidat.id in reglages.recentes and not fenetre_relachee:
         return "fenetre_non_repetition"
     return None
@@ -144,6 +175,7 @@ def equilibre_respecte(serie: Sequence[Candidat], reglages: Reglages) -> bool:
         return True
     mesure = equilibre(serie)
     return (mesure["poissons"] >= reglages.plafond("poissons_min")
+            and mesure["poissons"] <= reglages.plafond("poissons_max")
             and mesure["sans_viande"] >= reglages.plafond("sans_viande_min")
             and mesure["frits"] <= reglages.plafond("frits_max"))
 
@@ -161,6 +193,8 @@ def equilibre_encore_atteignable(serie: Sequence[Candidat], reglages: Reglages) 
     mesure = equilibre(serie)
     restants = reglages.nb_repas - len(serie)
     if mesure["frits"] > reglages.plafond("frits_max"):
+        return False
+    if mesure["poissons"] > reglages.plafond("poissons_max"):
         return False
     manques = (max(0, reglages.plafond("poissons_min") - mesure["poissons"])
                + max(0, reglages.plafond("sans_viande_min") - mesure["sans_viande"]))
@@ -188,6 +222,26 @@ POIDS_LEGUME = 1.0
 POIDS_AIME = 2.0
 POIDS_SECONDAIRE = -4.0
 POIDS_EQUILIBRE = 2.5
+#: Penalite maximale d'une recette longue, atteinte au double de la duree de confort. Du meme
+#: ordre que la nouveaute d'une proteine : elle fait reculer, elle n'ecarte pas.
+POIDS_DUREE = -3.0
+#: Penalite par ingredient evite, c'est-a-dire exclu par un convive non strict. Plus lourde que
+#: tous les bonus reunis sauf le retard d'appareil : la recette passe derriere, elle reste
+#: possible quand il n'y a rien d'autre.
+POIDS_EVITEMENT = -6.0
+
+
+def penalite_duree(candidat: Candidat, reglages: Reglages) -> float:
+    """Penalite de duree, nulle en dessous du seuil et bornee au double de celui-ci.
+
+    Une duree inconnue ne vaut aucune penalite : on ne reproche pas a une recette ce que la source
+    n'a pas publie.
+    """
+    confort = reglages.duree_confort
+    if not confort or candidat.duree_min is None or candidat.duree_min <= confort:
+        return 0.0
+    depassement = (candidat.duree_min - confort) / confort
+    return POIDS_DUREE * min(1.0, depassement)
 
 
 def score(serie: Sequence[Candidat], candidat: Candidat, reglages: Reglages,
@@ -212,8 +266,10 @@ def score(serie: Sequence[Candidat], candidat: Candidat, reglages: Reglages,
     if candidat.legume:
         total += POIDS_LEGUME
     total += POIDS_AIME * len(candidat.ingredients & reglages.aimes)
+    total += POIDS_EVITEMENT * len(candidat.ingredients & reglages.evitements)
     if candidat.appareil_secondaire:
         total += POIDS_SECONDAIRE
+    total += penalite_duree(candidat, reglages)
 
     # Progression vers les minimas d'equilibre, tant qu'ils ne sont pas atteints.
     if not ignorer_plafonds and plafonds_applicables(reglages):
@@ -225,6 +281,9 @@ def score(serie: Sequence[Candidat], candidat: Candidat, reglages: Reglages,
                 and mesure["sans_viande"] < reglages.plafond("sans_viande_min")):
             total += POIDS_EQUILIBRE
         if candidat.frit and mesure["frits"] >= reglages.plafond("frits_max"):
+            total -= POIDS_EQUILIBRE
+        if (candidat.proteine in PROTEINES_MER
+                and mesure["poissons"] >= reglages.plafond("poissons_max")):
             total -= POIDS_EQUILIBRE
     return total
 

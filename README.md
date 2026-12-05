@@ -7,6 +7,9 @@ alimente une liste de courses cochable de Home Assistant.
 
 ## Installation
 
+`docs/initialisation.md` deroule la mise en route pas a pas, de l'installation a la premiere liste
+de courses publiee, avec la verification de chaque etape. Le resume :
+
 1. Ajouter ce depot comme depot d'add-ons dans la Boutique de Home Assistant, puis installer
    Cook Mission.
 2. Renseigner `cookeo_apikey` dans les options. Sans elle, le catalogue Cookeo est inaccessible et
@@ -29,7 +32,7 @@ type `todo`. L'add-on n'en cree pas : il utilise celle qui existe.
 | Stock | liste filtrable des recettes, fiche detaillee, ecart manuel |
 | Generation | choix du nombre de repas et des convives, refus motive par repas, validation, liste de courses |
 | Preferences | convives, gouts par convive, parts cibles des appareils, reglages generaux |
-| Consolidation | export d'un lot de lignes non comprises, reimport du lot traite |
+| Consolidation | categories de source a ranger, export d'un lot de lignes non comprises, reimport du lot traite |
 
 La boucle de consolidation est le seul endroit ou une interpretation exterieure entre dans le
 vocabulaire : l'add-on exporte un fichier, vous le traitez dans une session Claude, vous le
@@ -42,9 +45,11 @@ commitables.
 |---|---|
 | `cookeo_apikey` | Cle d'acces au catalogue Cookeo. Voir `docs/api-cookeo-seb.md`. Jamais dans le depot. |
 | `todo_entity_id` | Liste de courses cible. Defaut `todo.liste_dachats`, l'entite existante de l'instance. |
-| `marge_restes` | Facteur applique aux quantites pour prevoir des restes. Entre 1,0 et 2,0. |
+| `marge_restes` | Facteur applique aux quantites pour prevoir des restes. Entre 1,0 et 2,0. Defaut 1,0 : les restes ne sont pas geres. |
 | `fenetre_non_repetition_jours` | Duree pendant laquelle une recette retenue n'est pas reproposee. |
+| `fenetre_plancher_jours` | Plancher de cette fenetre, jamais relache. Defaut 7 jours. |
 | `cadence_par_source` | Delai minimal entre deux requetes d'une meme source, en secondes. |
+| `duree_confort_min` | Duree au dela de laquelle une recette recule dans l'ordre de preference. 0 desactive la penalite. |
 | `log_level` | `debug`, `info`, `warning` ou `error`. |
 
 La cle Cookeo ne figure jamais dans le depot, qui est public. Elle vit dans les options de l'add-on,

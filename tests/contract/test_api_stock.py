@@ -113,12 +113,15 @@ async def test_campagne_acceptee_et_routee_par_appareil(service):
     assert corps["plan"]["dediees"] == {"cookeo": "cookeo"}
     assert corps["plan"]["generalistes"] == ["marmiton"]
     assert sum(corps["plan"]["par_appareil"].values()) == 10
-    assert corps["plan"]["par_appareil"]["cookeo"] == 4
+    # Le quota du Cookeo suit sa part cible, 30 % depuis le 5 decembre.
+    attendu = round(dict((s, p) for s, _, p, a in stockage.APPAREILS_DEFAUT
+                         if a)["cookeo"] * 10)
+    assert corps["plan"]["par_appareil"]["cookeo"] == attendu
     await _attendre_fin(service.contexte)
     async with service.get("/api/campagnes/" + corps["id"]) as r:
         fin = await r.json()
     assert fin["etat"] == "terminee"
-    assert fin["recuperees"] >= 4
+    assert fin["recuperees"] >= attendu
 
 
 async def test_409_si_une_campagne_tourne_deja(service):

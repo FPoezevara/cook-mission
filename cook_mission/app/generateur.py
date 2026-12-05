@@ -186,7 +186,9 @@ def exclusions_bloquantes(candidats: Sequence[Candidat],
         # ou d'un type de plat non eligible n'est pas la faute d'une exclusion.
         sans_exclusion = contraintes.Reglages(
             nb_repas=reglages.nb_repas, cibles=reglages.cibles, exclusions=frozenset(),
-            aimes=reglages.aimes, recentes=reglages.recentes, plafonds=reglages.plafonds,
+            evitements=reglages.evitements, aimes=reglages.aimes,
+            recentes=reglages.recentes, plafonds=reglages.plafonds,
+            plancher=reglages.plancher, duree_confort=reglages.duree_confort,
             types_eligibles=reglages.types_eligibles,
             secondaires_autorises=reglages.secondaires_autorises)
         if contraintes.eligible(candidat, sans_exclusion, fenetre_relachee=True) is not None:
@@ -318,7 +320,9 @@ async def reglages_depuis_base(cx: Any, nb_repas: int, convives: Sequence[str],
                                fenetre_jours: int,
                                plafonds: dict[str, int] | None = None,
                                types_eligibles: Sequence[str] | None = None,
-                               secondaires_autorises: bool = False) -> Reglages:
+                               secondaires_autorises: bool = False,
+                               duree_confort: int | None = None,
+                               plancher_jours: int | None = None) -> Reglages:
     """Assemble les reglages d'une generation depuis la base.
 
     Les exclusions ne retiennent que les convives **declares pour cette serie** : une exclusion
@@ -328,33 +332,53 @@ async def reglages_depuis_base(cx: Any, nb_repas: int, convives: Sequence[str],
 
     cibles = await stockage.parts_cibles(cx)
     exclusions: set[str] = set()
+    evitements: set[str] = set()
     aimes: set[str] = set()
     if convives:
         trous = ", ".join("?" * len(convives))
+        # La force de l'exclusion vient du convive : stricte pour un adulte, simple evitement pour
+        # un enfant. La jointure la lit ici plutot que de la supposer ailleurs.
         async with cx.execute(
-            f"SELECT ingredient_id, sens FROM preference_convive"
-            f" WHERE convive_slug IN ({trous})", tuple(convives)) as cur:
-            async for ingredient_id, sens in cur:
-                (exclusions if sens == "exclut" else aimes).add(ingredient_id)
-    # Une exclusion l'emporte sur un gout : si l'un exclut ce que l'autre aime, le plat sort.
+            f"SELECT p.ingredient_id, p.sens, c.exclusions_strictes FROM preference_convive p"
+            f" JOIN convive c ON c.slug = p.convive_slug"
+            f" WHERE p.convive_slug IN ({trous})", tuple(convives)) as cur:
+            async for ingredient_id, sens, strictes in cur:
+                if sens != "exclut":
+                    aimes.add(ingredient_id)
+                elif strictes:
+                    exclusions.add(ingredient_id)
+                else:
+                    evitements.add(ingredient_id)
+    # Une exclusion l'emporte sur un gout : si l'un exclut ce que l'autre aime, le plat sort. Un
+    # evitement, lui, ne fait que s'opposer au gout dans le score.
     aimes -= exclusions
+    evitements -= exclusions
 
-    recentes: set[str] = set()
-    if fenetre_jours > 0:
+    async def servies_depuis(jours: int) -> set[str]:
+        if jours <= 0:
+            return set()
         async with cx.execute(
             "SELECT DISTINCT recette_id FROM historique_repas"
-            " WHERE retenu_le >= datetime('now', ?)", (f"-{int(fenetre_jours)} days",)) as cur:
-            recentes = {ligne[0] async for ligne in cur}
+            " WHERE retenu_le >= datetime('now', ?)", (f"-{int(jours)} days",)) as cur:
+            return {ligne[0] async for ligne in cur}
+
+    recentes = await servies_depuis(int(fenetre_jours))
+    plancher = await servies_depuis(
+        contraintes.PLANCHER_DEFAUT if plancher_jours is None else int(plancher_jours))
 
     return Reglages(
         nb_repas=nb_repas,
         cibles=cibles,
         exclusions=frozenset(exclusions),
+        evitements=frozenset(evitements),
         aimes=frozenset(aimes),
         recentes=frozenset(recentes),
+        plancher=frozenset(plancher),
         plafonds=dict(plafonds or contraintes.PLAFONDS_DEFAUT),
         types_eligibles=tuple(types_eligibles or contraintes.TYPES_PLAT_ELIGIBLES_DEFAUT),
         secondaires_autorises=secondaires_autorises,
+        duree_confort=(contraintes.DUREE_CONFORT_DEFAUT if duree_confort is None
+                       else int(duree_confort)),
     )
 
 

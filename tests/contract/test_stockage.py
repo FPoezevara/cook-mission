@@ -308,6 +308,29 @@ async def test_migration_d_une_base_en_service(tmp_path):
     await cx.close()
 
 
+async def test_migration_ajoute_la_force_des_exclusions_a_une_base_en_service(tmp_path):
+    """Un convive deja declare garde le comportement d'avant : exclusions strictes."""
+    import aiosqlite
+
+    cx = await aiosqlite.connect(str(tmp_path / "convives.db"))
+    # Les migrations ne s'appliquent qu'a une base en service, reconnue par la table `recette` :
+    # la base du test en porte une, a jour, et un `convive` de la forme d'avant.
+    await cx.execute(stockage.DDL[0].replace("IF NOT EXISTS ", ""))
+    await cx.execute(
+        "CREATE TABLE convive (slug TEXT PRIMARY KEY, libelle TEXT NOT NULL,"
+        " person_entity TEXT,"
+        " actif INTEGER NOT NULL DEFAULT 1 CHECK (actif IN (0, 1)))")
+    await cx.execute("INSERT INTO convive (slug, libelle) VALUES ('francis', 'Francis')")
+    await cx.execute("PRAGMA user_version = 4")
+    await cx.commit()
+
+    assert await stockage.migrer(cx) == stockage.VERSION_SCHEMA
+    async with cx.execute(
+        "SELECT exclusions_strictes FROM convive WHERE slug = 'francis'") as cur:
+        assert (await cur.fetchone())[0] == 1
+    await cx.close()
+
+
 async def test_migration_rejouee_ne_casse_rien(tmp_path):
     import aiosqlite
 

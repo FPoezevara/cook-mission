@@ -266,3 +266,70 @@ async def test_le_lot_vide_ne_fait_rien(base, dossier):
     resultat, modifie = await consolidation.importer(base, {"lot": "l"}, dossier, base.voc)
     assert resultat.en_dict()["lignes_rattachees"] == 0
     assert modifie is False
+
+
+# --- classement des categories de source (decision 1.4 du 5 decembre) ---
+
+async def _recette_categorisee(base, identifiant, categorie):
+    brute = {"source_slug": "cuisineaz", "url_canonique": f"https://cuisineaz/{identifiant}",
+             "titre": "Feuillete", "etapes": ["Enfourner 20 min."], "appareil": "four",
+             "parts": 4, "parts_supposees": 0, "categorie_source": categorie,
+             "lignes": [{"texte_source": "200 g de farine"}]}
+    extraite = extraction.extraire(brute, base.voc)
+    await stockage.enregistrer(base, extraite)
+    return extraite.id
+
+
+async def test_une_categorie_inconnue_laisse_la_recette_hors_menus(base):
+    identifiant = await _recette_categorisee(base, "1", "Zorglubs")
+    async with base.execute("SELECT type_plat, categorie_source FROM recette WHERE id = ?",
+                            (identifiant,)) as cur:
+        ligne = await cur.fetchone()
+    assert ligne["type_plat"] is None
+    assert ligne["categorie_source"] == "Zorglubs"
+    attente = await stockage.categories_en_attente(base)
+    assert [(c["categorie_source"], c["n"]) for c in attente] == [("Zorglubs", 1)]
+
+
+def test_classer_ecrit_le_libelle_dans_le_vocabulaire(dossier):
+    voc = charger(dossier)
+    libelle, modifie = consolidation.classer_categorie(dossier, voc, "Zorglubs", "entree")
+    assert (libelle, modifie) == ("zorglubs", True)
+    relu = charger(dossier)
+    assert relu.type_plat_declare("Zorglubs") == "entree"
+    assert relu.type_plat("Zorglubs farcis") == "entree", "la sous-chaine en profite aussi"
+
+
+def test_classer_deux_fois_le_meme_libelle_ne_change_rien(dossier):
+    voc = charger(dossier)
+    consolidation.classer_categorie(dossier, voc, "Zorglubs", "entree")
+    voc = charger(dossier)
+    assert consolidation.classer_categorie(dossier, voc, "zorglubs", "entree") == ("zorglubs",
+                                                                                   False)
+
+
+def test_classer_un_libelle_deja_pris_par_un_autre_type_est_refuse(dossier):
+    voc = charger(dossier)
+    with pytest.raises(consolidation.CategorieDejaClassee, match="dessert"):
+        consolidation.classer_categorie(dossier, voc, "gateau", "plat")
+
+
+def test_type_de_plat_inconnu_refuse(dossier):
+    voc = charger(dossier)
+    with pytest.raises(ValueError, match="type de plat"):
+        consolidation.classer_categorie(dossier, voc, "Zorglubs", "boisson")
+
+
+async def test_le_classement_rattrape_les_recettes_en_attente(base, dossier):
+    await _recette_categorisee(base, "1", "Zorglubs")
+    await _recette_categorisee(base, "2", "Zorglubs farcis")
+    await _recette_categorisee(base, "3", "Machins")
+    consolidation.classer_categorie(dossier, base.voc, "Zorglubs", "plat")
+    voc = charger(dossier)
+
+    assert await stockage.appliquer_types_plat(base, voc) == 2
+    async with base.execute("SELECT count(*) FROM recette WHERE type_plat = 'plat'") as cur:
+        assert (await cur.fetchone())[0] == 2
+    attente = await stockage.categories_en_attente(base)
+    assert [c["categorie_source"] for c in attente] == ["Machins"]
+    assert await stockage.appliquer_types_plat(base, voc) == 0, "rejouable sans effet"

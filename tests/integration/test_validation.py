@@ -204,3 +204,70 @@ async def test_sans_core_les_lignes_restent_a_publier(service):
     assert resultat["echecs"]
     async with service.get(f"/api/series/{serie_id}/courses") as r:
         assert (await r.json())["a_publier"] == len(resultat["courses"])
+
+
+# --- garde-manger (decision 1.1 du 5 decembre) ---
+
+async def test_le_garde_manger_n_est_pas_publie(service):
+    """Les lignes d'epicerie sortent de la liste todo, mais pas de la reponse."""
+    serie_id = await _serie(service)
+    async with service.post(f"/api/series/{serie_id}/valider", json={}) as r:
+        resultat = await r.json()
+    core = service.contexte["core"]
+    assert resultat["garde_manger"], "la fixture contient de l'epicerie"
+    assert all(ligne["garde_manger"] for ligne in resultat["garde_manger"])
+    assert not any(ligne["garde_manger"] for ligne in resultat["courses"])
+    assert len(core.ajouts) == len(resultat["courses"])
+    reserves = {ligne["libelle"] for ligne in resultat["garde_manger"]}
+    assert not (reserves & {ajout.split(" ")[0] for ajout in core.ajouts})
+
+
+async def test_la_republication_ignore_le_garde_manger(service):
+    """Un rejeu ne doit pas faire entrer par la fenetre ce que la decision 1.1 a sorti."""
+    serie_id = await _serie(service)
+    async with service.post(f"/api/series/{serie_id}/valider", json={}) as r:
+        assert r.status == 200
+    core = service.contexte["core"]
+    avant = len(core.ajouts)
+    async with service.post(f"/api/series/{serie_id}/courses/publier", json={}) as r:
+        assert r.status == 200
+        assert (await r.json())["publiees"] == 0
+    assert len(core.ajouts) == avant
+
+
+async def test_une_ligne_de_garde_manger_s_ajoute_a_la_demande(service):
+    """Le bouton « ajouter » publie la ligne au conditionnement et la fige en base."""
+    serie_id = await _serie(service)
+    async with service.post(f"/api/series/{serie_id}/valider", json={}) as r:
+        resultat = await r.json()
+    cible = resultat["garde_manger"][0]
+    core = service.contexte["core"]
+    avant = len(core.ajouts)
+
+    async with service.post(f"/api/series/{serie_id}/courses/garde-manger",
+                            json={"ingredient_id": cible["ingredient_id"],
+                                  "unite": cible["unite"]}) as r:
+        assert r.status == 200, await r.text()
+        reponse = await r.json()
+    assert reponse["publiees"] == 1
+    assert reponse["ligne"]["quantite"] >= cible["quantite"], \
+        "le conditionnement ne peut pas etre inferieur au besoin"
+    assert len(core.ajouts) == avant + 1
+
+    async with service.get(f"/api/series/{serie_id}/courses") as r:
+        vue = await r.json()
+    relue = [ligne for ligne in vue["garde_manger"]
+             if ligne["ingredient_id"] == cible["ingredient_id"]][0]
+    assert relue["publiee"] == 1
+    assert relue["quantite"] == reponse["ligne"]["quantite"]
+
+
+async def test_une_ligne_de_garde_manger_inconnue_rend_404(service):
+    serie_id = await _serie(service)
+    async with service.post(f"/api/series/{serie_id}/valider", json={}):
+        pass
+    async with service.post(f"/api/series/{serie_id}/courses/garde-manger",
+                            json={"ingredient_id": "zorglub"}) as r:
+        assert r.status == 404
+    async with service.post(f"/api/series/{serie_id}/courses/garde-manger", json={}) as r:
+        assert r.status == 400

@@ -164,11 +164,53 @@ def test_le_package_est_un_yaml_valide_et_complet():
         "un id stable, sinon une automatisation renommee perd son historique"
 
 
+def test_le_package_ne_notifie_que_deux_evenements():
+    """Decision 1.3 : liste de courses publiee et stock bas, rien d'autre ne reveille un telephone.
+
+    Les autres evenements continuent de partir sur le sujet MQTT, ils ne declenchent plus de
+    notification. Le test lit les conditions des automatisations, c'est la ou le filtre vit.
+    """
+    package = _charger_yaml("homeassistant/packages/cook-mission.yaml")
+    source = _source("homeassistant/packages/cook-mission.yaml")
+    notifiantes = [a for a in package["automation"]
+                   if any(str(action.get("action", "")).startswith(("notify.", "script.notifier"))
+                          for action in a["actions"])]
+    assert len(notifiantes) == 2, [a["id"] for a in notifiantes]
+    filtres = set(re.findall(r"charge\.type \| default\('\'\) == '(\w+)'", source))
+    assert filtres == {"courses_publiees", "alerte_stock"}, filtres
+    assert filtres <= set(EVENEMENTS)
+
+
+def test_la_liste_de_courses_passe_par_le_script_des_parents():
+    """La liste des destinataires vit dans le script de Francis, pas dans ce package."""
+    package = _charger_yaml("homeassistant/packages/cook-mission.yaml")
+    courses = [a for a in package["automation"] if a["id"] == "cook_mission_notifier_courses"][0]
+    assert [action["action"] for action in courses["actions"]] == \
+        ["script.notifier_les_parents"]
+    assert set(courses["actions"][0]["data"]) == {"title", "message"}
+
+
+def test_l_alerte_de_stock_ne_notifie_que_francis():
+    package = _charger_yaml("homeassistant/packages/cook-mission.yaml")
+    stock = [a for a in package["automation"] if a["id"] == "cook_mission_notifier_stock"][0]
+    assert len(stock["actions"]) == 1
+
+
 def test_les_entites_du_tableau_de_bord_existent_cote_add_on():
     """Chaque sensor.cook_mission_* du tableau de bord doit etre publie par la decouverte."""
     source = _source("homeassistant/dashboard-cook-mission.yaml")
     citees = set(re.findall(r"(?:sensor|binary_sensor|button)\.cook_mission_(\w+)", source))
     assert citees <= set(ENTITES), citees - set(ENTITES)
+
+
+def test_les_aides_citees_par_le_tableau_de_bord_sont_declarees_par_le_package():
+    """Un input_number cite sans etre declare donne une carte vide, et rien ne le signale."""
+    package = _charger_yaml("homeassistant/packages/cook-mission.yaml")
+    source = _source("homeassistant/dashboard-cook-mission.yaml")
+    citees = set(re.findall(r"(input_number|input_text)\.(\w+)", source))
+    declarees = {(domaine, nom) for domaine in ("input_number", "input_text")
+                 for nom in package.get(domaine, {})}
+    assert citees <= declarees, citees - declarees
 
 
 def test_le_tableau_de_bord_a_ses_trois_vues():

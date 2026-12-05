@@ -117,6 +117,61 @@ async def test_declaration_d_un_convive(service):
     assert "ilona" in slugs
 
 
+async def test_un_convive_non_strict_evite_au_lieu_d_exclure(service):
+    """Les exclusions d'un enfant font reculer la recette, elles ne l'ecartent pas."""
+    from app import generateur
+
+    async with service.put("/api/convives/elisa",
+                           json={"libelle": "Elisa", "actif": True,
+                                 "exclusions_strictes": False}) as r:
+        assert r.status == 200
+        assert (await r.json())["exclusions_strictes"] == 0
+    async with service.put("/api/convives/elisa/preferences",
+                           json={"aime": [], "exclut": ["coriandre"]}) as r:
+        assert r.status == 200
+
+    reglages = await generateur.reglages_depuis_base(
+        service.contexte["base"], 7, ["elisa"], 28)
+    assert reglages.evitements == frozenset({"coriandre"})
+    assert reglages.exclusions == frozenset()
+
+
+async def test_un_convive_strict_exclut_vraiment(service):
+    from app import generateur
+
+    async with service.put("/api/convives/francis/preferences",
+                           json={"aime": [], "exclut": ["coriandre"]}) as r:
+        assert r.status == 200
+    reglages = await generateur.reglages_depuis_base(
+        service.contexte["base"], 7, ["francis"], 28)
+    assert reglages.exclusions == frozenset({"coriandre"})
+    assert reglages.evitements == frozenset()
+
+
+async def test_une_exclusion_stricte_couvre_un_evitement(service):
+    """Si un adulte exclut ce qu'un enfant evite, c'est l'exclusion qui s'applique."""
+    from app import generateur
+
+    async with service.put("/api/convives/elisa",
+                           json={"libelle": "Elisa", "actif": True,
+                                 "exclusions_strictes": False}) as r:
+        assert r.status == 200
+    for slug in ("francis", "elisa"):
+        async with service.put(f"/api/convives/{slug}/preferences",
+                               json={"aime": [], "exclut": ["coriandre"]}) as r:
+            assert r.status == 200
+    reglages = await generateur.reglages_depuis_base(
+        service.contexte["base"], 7, ["francis", "elisa"], 28)
+    assert reglages.exclusions == frozenset({"coriandre"})
+    assert reglages.evitements == frozenset()
+
+
+async def test_les_convives_annoncent_la_force_de_leurs_exclusions(service):
+    async with service.get("/api/convives") as r:
+        convives = {c["slug"]: c for c in await r.json()}
+    assert convives["francis"]["exclusions_strictes"] == 1, "strict par defaut"
+
+
 async def test_desactivation_d_un_convive(service):
     async with service.put("/api/convives/francis",
                            json={"libelle": "Francis", "actif": False}) as r:
@@ -141,11 +196,13 @@ async def test_entite_person_mal_formee(service):
 # --- appareils ---
 
 async def test_lecture_des_appareils_par_defaut(service):
+    """Les parts semees sont celles de `APPAREILS_DEFAUT`, et les actives somment a 1."""
     async with service.get("/api/appareils") as r:
         appareils = await r.json()
     par_slug = {a["slug"]: a for a in appareils}
-    assert par_slug["cookeo"]["part_cible"] == pytest.approx(0.40)
-    assert par_slug["micro_ondes"]["actif"] == 0
+    for slug, _, part, actif in stockage.APPAREILS_DEFAUT:
+        assert par_slug[slug]["part_cible"] == pytest.approx(part), slug
+        assert par_slug[slug]["actif"] == actif, slug
     actifs = sum(a["part_cible"] for a in appareils if a["actif"])
     assert actifs == pytest.approx(1.0, abs=0.01)
 
@@ -156,6 +213,7 @@ async def test_parts_cibles_modifiables(service):
         {"slug": "airfryer", "part_cible": 0.3, "actif": True},
         {"slug": "four", "part_cible": 0.2, "actif": True},
         {"slug": "poele", "part_cible": 0.0, "actif": False},
+        {"slug": "micro_ondes", "part_cible": 0.0, "actif": False},
     ]) as r:
         assert r.status == 200, await r.text()
         par_slug = {a["slug"]: a for a in await r.json()}
@@ -164,6 +222,7 @@ async def test_parts_cibles_modifiables(service):
 
 
 async def test_422_si_la_somme_des_parts_actives_ne_vaut_pas_un(service):
+    defaut = {slug: part for slug, _, part, _ in stockage.APPAREILS_DEFAUT}
     async with service.put("/api/appareils", json=[
         {"slug": "cookeo", "part_cible": 0.5, "actif": True},
         {"slug": "airfryer", "part_cible": 0.3, "actif": True},
@@ -174,14 +233,23 @@ async def test_422_si_la_somme_des_parts_actives_ne_vaut_pas_un(service):
         assert "1,00" in (await r.json())["message"]
     async with service.get("/api/appareils") as r:
         par_slug = {a["slug"]: a for a in await r.json()}
-    assert par_slug["cookeo"]["part_cible"] == pytest.approx(0.40), \
+    assert par_slug["cookeo"]["part_cible"] == pytest.approx(defaut["cookeo"]), \
         "un refus ne laisse pas la base a moitie modifiee"
 
 
 async def test_un_appareil_inactif_peut_garder_une_part_nulle(service):
+    """Desactiver un appareil exige de rendre sa part aux autres, la somme restant a 1."""
     async with service.put("/api/appareils", json=[
-        {"slug": "micro_ondes", "part_cible": 0.0, "actif": False}]) as r:
-        assert r.status == 200
+        {"slug": "micro_ondes", "part_cible": 0.0, "actif": False},
+        {"slug": "cookeo", "part_cible": 0.45, "actif": True},
+        {"slug": "airfryer", "part_cible": 0.30, "actif": True},
+        {"slug": "poele", "part_cible": 0.15, "actif": True},
+        {"slug": "four", "part_cible": 0.10, "actif": True},
+    ]) as r:
+        assert r.status == 200, await r.text()
+        par_slug = {a["slug"]: a for a in await r.json()}
+    assert par_slug["micro_ondes"]["actif"] == 0
+    assert par_slug["micro_ondes"]["part_cible"] == pytest.approx(0.0)
 
 
 async def test_appareil_inconnu_refuse(service):
@@ -239,6 +307,59 @@ async def test_les_plafonds_se_rangent_a_plat_et_ressortent_groupes(service):
         assert r.status == 200
         reglages = await r.json()
     assert reglages["plafonds"] == {"frits_max": 3, "seuil_application": 6}
+
+
+async def test_le_plafond_haut_de_poisson_est_reglable(service):
+    """Decision 1.2 : poissons_max est un reglage borne comme les autres."""
+    async with service.get("/api/reglages") as r:
+        bornes = (await r.json())["bornes"]
+    assert bornes["poissons_max"] == [0, 14]
+    async with service.put("/api/reglages", json={"plafonds": {"poissons_max": 2}}) as r:
+        assert r.status == 200
+        assert (await r.json())["plafonds"]["poissons_max"] == 2
+
+
+async def test_les_plafonds_regles_arrivent_a_la_composition(service):
+    """Le defaut silencieux a corriger : les plafonds etaient ecrits puis ignores du generateur."""
+    async with service.put("/api/reglages",
+                           json={"plafonds": {"poissons_max": 2, "frits_max": 0},
+                                 "types_plat_eligibles": ["plat"],
+                                 "fenetre_non_repetition_jours": 7}) as r:
+        assert r.status == 200
+    parametres = web._parametres_de_composition(service.contexte)
+    assert parametres["fenetre_jours"] == 7
+    assert parametres["plafonds"]["poissons_max"] == 2
+    assert parametres["plafonds"]["frits_max"] == 0
+    assert parametres["types_eligibles"] == ["plat"]
+
+
+async def test_le_plancher_de_la_fenetre_est_reglable_et_atteint_la_composition(service):
+    """Decision du 5 decembre : la fenetre s'assouplit, mais pas en dessous du plancher."""
+    async with service.get("/api/reglages") as r:
+        bornes = (await r.json())["bornes"]
+    assert bornes["fenetre_plancher_jours"] == [0, 60]
+    async with service.put("/api/reglages", json={"fenetre_plancher_jours": 10}) as r:
+        assert r.status == 200
+    assert web._parametres_de_composition(service.contexte)["plancher_jours"] == 10
+    async with service.put("/api/reglages", json={"fenetre_plancher_jours": 99}) as r:
+        assert r.status == 400
+
+
+async def test_la_duree_de_confort_est_reglable_et_atteint_la_composition(service):
+    """Decision 1.5 : la penalite de duree se regle depuis l'ecran."""
+    async with service.put("/api/reglages", json={"duree_confort_min": 45}) as r:
+        assert r.status == 200
+        assert (await r.json())["duree_confort_min"] == 45
+    assert web._parametres_de_composition(service.contexte)["duree_confort"] == 45
+    async with service.put("/api/reglages", json={"duree_confort_min": 999}) as r:
+        assert r.status == 400
+
+
+async def test_sans_reglage_la_composition_garde_les_defauts(service):
+    parametres = web._parametres_de_composition(service.contexte)
+    assert parametres["plafonds"] is None, "aucun plafond ecrit, le defaut du module s'applique"
+    assert parametres["types_eligibles"] is None
+    assert parametres["fenetre_jours"] == 28
 
 
 @pytest.mark.parametrize(("charge", "attendu"), [

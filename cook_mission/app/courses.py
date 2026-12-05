@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from .ingredients import Vocabulaire
@@ -69,12 +69,15 @@ class LigneCourses:
     publiee: int = 0
     #: Ingredients dont cette ligne agrege les apports, pour la tracabilite.
     apports: int = 1
+    #: Ligne de garde-manger : hors publication, et quantite non arrondie au conditionnement.
+    garde_manger: int = 0
 
     def en_dict(self) -> dict[str, Any]:
         return {"ingredient_id": self.ingredient_id, "unite": self.unite,
                 "quantite": self.quantite, "quantite_brute": self.quantite_brute,
                 "facultatif": self.facultatif, "libelle": self.libelle, "rayon": self.rayon,
-                "publiee": self.publiee, "apports": self.apports}
+                "publiee": self.publiee, "apports": self.apports,
+                "garde_manger": self.garde_manger}
 
 
 class _Registre:
@@ -135,17 +138,21 @@ def _valeur_dans_la_reference(apport: Apport, voc: Vocabulaire,
 
 
 def _arrondir(quantite: float, unite: str | None, ingredient: Any,
-              voc: Vocabulaire) -> float:
+              voc: Vocabulaire, achat: bool = True) -> float:
     """Arrondit a une quantite achetable (FR-030).
 
     Le pas d'achat n'est applique que si l'unite de la ligne est bien celle dans laquelle on
     achete : arrondir des grammes d'ail a la gousse n'aurait aucun sens. Un denombrement est
     toujours arrondi a l'entier superieur, parce qu'on n'achete pas 1,5 oignon.
+
+    `achat=False` sert les lignes de garde-manger : elles annoncent le besoin reel et non un
+    conditionnement, puisqu'elles ne commandent aucun achat. L'entier superieur reste applique aux
+    denombrements, « 1,5 bouillon cube » ne voulant rien dire non plus.
     """
     if quantite <= 0:
         return 0.0
     pas = ingredient.pas_achat
-    if pas and ingredient.unite_achat == unite:
+    if achat and pas and ingredient.unite_achat == unite:
         return round(math.ceil(quantite / pas) * pas, DECIMALES)
     if unite is None or voc.unites[unite].dimension == "denombrement":
         return float(math.ceil(quantite))
@@ -181,7 +188,8 @@ def agreger(apports: Iterable[Apport], voc: Vocabulaire) -> list[LigneCourses]:
             groupes[cle] = LigneCourses(
                 ingredient_id=cle[0], unite=cle[1], quantite=mise_a_l_echelle,
                 quantite_brute=brute, facultatif=apport.facultatif,
-                libelle=ingredient.libelle, rayon=ingredient.rayon)
+                libelle=ingredient.libelle, rayon=ingredient.rayon,
+                garde_manger=int(ingredient.garde_manger))
         else:
             ligne.quantite += mise_a_l_echelle
             ligne.quantite_brute += brute
@@ -191,7 +199,8 @@ def agreger(apports: Iterable[Apport], voc: Vocabulaire) -> list[LigneCourses]:
     lignes = []
     for (ingredient_id, unite), ligne in groupes.items():
         ingredient = voc.ingredients[ingredient_id]
-        ligne.quantite = _arrondir(ligne.quantite, unite, ingredient, voc)
+        ligne.quantite = _arrondir(ligne.quantite, unite, ingredient, voc,
+                                   achat=not ligne.garde_manger)
         ligne.quantite_brute = round(ligne.quantite_brute, DECIMALES)
         lignes.append(ligne)
     return trier(lignes)
@@ -201,6 +210,29 @@ def trier(lignes: Sequence[LigneCourses]) -> list[LigneCourses]:
     """Ordre de parcours en magasin : rayon, puis libelle. Un rayon absent passe en fin."""
     return sorted(lignes, key=lambda ligne: (ligne.rayon is None, ligne.rayon or "",
                                              ligne.libelle, ligne.unite or ""))
+
+
+def partager(lignes: Sequence[LigneCourses]) -> tuple[list[LigneCourses], list[LigneCourses]]:
+    """Separe ce qui se publie de ce qui attend un geste.
+
+    Decision 1.1 du 5 decembre : le garde-manger ne part pas dans la liste. Il reste visible dans
+    l'ecran, avec son besoin reel, et c'est un bouton par ligne qui le fait basculer en achat.
+    """
+    a_publier = [ligne for ligne in lignes if not ligne.garde_manger]
+    reserve = [ligne for ligne in lignes if ligne.garde_manger]
+    return a_publier, reserve
+
+
+def pour_achat(ligne: LigneCourses, voc: Vocabulaire) -> LigneCourses:
+    """Copie d'une ligne de garde-manger, arrondie au conditionnement du magasin.
+
+    L'arrondi n'est applique qu'ici : une ligne de garde-manger affiche un besoin, mais celui qui
+    clique « ajouter » n'en a plus, donc il achete un conditionnement.
+    """
+    ingredient = voc.ingredients.get(ligne.ingredient_id)
+    if ingredient is None:
+        return ligne
+    return replace(ligne, quantite=_arrondir(ligne.quantite, ligne.unite, ingredient, voc))
 
 
 # ---------------------------------------------------------------------------
@@ -378,8 +410,22 @@ async def lignes_de_la_serie(base: Any, serie_id: str,
             quantite=entree["quantite"], quantite_brute=entree["quantite_brute"],
             facultatif=entree["facultatif"], publiee=entree["publiee"],
             libelle=ingredient.libelle if ingredient else entree["ingredient_id"],
-            rayon=ingredient.rayon if ingredient else None))
+            rayon=ingredient.rayon if ingredient else None,
+            garde_manger=int(bool(ingredient and ingredient.garde_manger))))
     return trier(lignes)
+
+
+async def enregistrer_achat(base: Any, serie_id: str, ligne: LigneCourses) -> None:
+    """Fige une ligne de garde-manger basculee en achat : quantite du conditionnement et drapeau.
+
+    La base garde ce qui a reellement ete demande, pour que l'ecran et la liste todo racontent la
+    meme chose apres un rechargement.
+    """
+    await base.execute(
+        "UPDATE ligne_courses SET quantite = ?, publiee = ? WHERE serie_id = ?"
+        " AND ingredient_id = ? AND coalesce(unite, '') = coalesce(?, '')",
+        (ligne.quantite, ligne.publiee, serie_id, ligne.ingredient_id, ligne.unite))
+    await base.commit()
 
 
 async def marquer_publiees(base: Any, serie_id: str,

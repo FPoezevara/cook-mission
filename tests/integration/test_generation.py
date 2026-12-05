@@ -137,22 +137,45 @@ async def test_l_etat_general_signale_la_serie_et_le_stock(service):
     assert etat["serie_en_cours"] is None, "la serie est proposee, plus en cours"
 
 
-async def test_la_fenetre_de_non_repetition_est_respectee_puis_relachee(service):
-    """Vingt-huit recettes passees en historique : la fenetre doit ceder, et le dire."""
-    base = service.contexte["base"]
+async def _historique(base, jours, limite=28):
+    """Place `limite` recettes en historique, servies il y a `jours` jours."""
     await base.execute(
         "INSERT INTO serie_repas (id, demandee_le, nb_repas_demande, convives, graine, etat,"
         " marge_restes, validee_le) VALUES ('ancienne', '2026-11-25T10:00:00Z', 7,"
-        " '[\"francis\"]', 1, 'validee', 1.25, '2026-11-25T11:00:00Z')")
-    async with base.execute("SELECT id FROM recette ORDER BY id LIMIT 28") as cur:
+        " '[\"francis\"]', 1, 'validee', 1.0, '2026-11-25T11:00:00Z')")
+    async with base.execute("SELECT id FROM recette ORDER BY id LIMIT ?", (limite,)) as cur:
         anciennes = [ligne[0] async for ligne in cur]
     await base.executemany(
         "INSERT INTO historique_repas (recette_id, serie_id, retenu_le)"
-        " VALUES (?, 'ancienne', datetime('now', '-5 days'))", [(i,) for i in anciennes])
+        f" VALUES (?, 'ancienne', datetime('now', '-{int(jours)} days'))",
+        [(i,) for i in anciennes])
     await base.commit()
+    return set(anciennes)
+
+
+async def test_le_plancher_de_la_fenetre_tient_meme_relachee(service):
+    """« On peut assouplir, mais pas dans la semaine » : rien de la derniere semaine ne revient."""
+    recentes = await _historique(service.contexte["base"], jours=3)
+    serie = await _generer(service, nb_repas=7)
+    retenus = {repas["recette"]["id"] for repas in serie["repas"]
+               if repas["etat"] == "retenu"}
+    assert not (retenus & recentes), "une recette servie il y a trois jours est revenue"
+    assert "fenetre_plancher" not in [r["contrainte"] for r in serie["relachements"]], \
+        "le plancher n'est pas relachable"
+
+
+async def test_la_fenetre_de_non_repetition_est_respectee_puis_relachee(service):
+    """Vingt-huit recettes passees en historique : la fenetre doit ceder, et le dire.
+
+    L'historique est pose a vingt jours : dans la fenetre de 28 jours, donc relachable, mais hors
+    du plancher de 7 jours, qui ne cede jamais.
+    """
+    base = service.contexte["base"]
+    await _historique(base, jours=20)
 
     serie = await _generer(service, nb_repas=7)
-    assert [r["contrainte"] for r in serie["relachements"]] == ["fenetre_non_repetition"]
+    contraintes_relachees = [r["contrainte"] for r in serie["relachements"]]
+    assert contraintes_relachees[0] == "fenetre_non_repetition"
     assert serie["relachements"][0]["motif"] == "stock_insuffisant"
     retenus = [repas for repas in serie["repas"] if repas["etat"] == "retenu"]
     assert len(retenus) == 7

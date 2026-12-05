@@ -48,12 +48,25 @@ def test_etat_en_consolidation_sur_ligne_non_rattachee():
     assert (etat, motif) == ("en_consolidation", None)
 
 
-@pytest.mark.parametrize("manquant", range(5))
-def test_etat_en_consolidation_sur_tag_manquant(manquant):
+@pytest.mark.parametrize("manquant", [0, 1])
+def test_etat_en_consolidation_sur_tag_structurant_manquant(manquant):
+    """Seuls l'appareil et la proteine conditionnent la composition (decision du 5 decembre)."""
     tags = ["cookeo", "volaille", "riz", 1, 0]
     tags[manquant] = None
     etat, _ = stockage.etat_cible(*tags, 4, 3, 0)
     assert etat == "en_consolidation"
+
+
+@pytest.mark.parametrize("manquant", [2, 3, 4])
+def test_un_tag_de_preference_manquant_n_empeche_pas_la_resolution(manquant):
+    """Feculent, legume et friture ne pesent que dans l'ordre de preference : absents, zero point.
+
+    Les exiger mettait en consolidation des recettes parfaitement composables.
+    """
+    tags = ["cookeo", "volaille", "riz", 1, 0]
+    tags[manquant] = None
+    etat, motif = stockage.etat_cible(*tags, 4, 3, 0)
+    assert (etat, motif) == ("resolue", None)
 
 
 def test_recette_sans_ingredient_ecartee():

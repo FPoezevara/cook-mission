@@ -21,6 +21,12 @@ DIMENSIONS = ("masse", "volume", "denombrement")
 CATEGORIES = ("viande", "poisson", "legume", "fruit", "feculent", "produit_laitier",
               "epicerie", "aromate", "boisson", "autre")
 PROTEINES = ("volaille", "viande_rouge", "porc", "poisson", "fruits_de_mer", "oeuf", "vegetal")
+
+#: Categories dont les ingredients sont du garde-manger par defaut : on les a deja, donc on ne les
+#: fait pas acheter (1.1 des decisions du 5 decembre). Un ingredient peut porter `garde_manger` et
+#: contredire sa categorie : le basilic frais est un aromate qu'il faut acheter, le tofu une
+#: epicerie qui porte le repas.
+CATEGORIES_GARDE_MANGER = ("epicerie", "aromate")
 TYPES_PLAT = ("plat", "entree", "accompagnement", "dessert")
 
 VERSION_CONNUE = 1
@@ -66,6 +72,9 @@ class Ingredient:
     #: Plusieurs cles peuvent designer le meme ingredient : le catalogue contient de vrais
     #: doublons, « Mais » y figure deux fois avec deux cles distinctes.
     cookeo_food_keys: tuple[str, ...]
+    #: Vrai si on l'a deja dans le placard : la ligne n'est pas publiee dans la liste de courses,
+    #: elle est proposee a part avec son besoin reel.
+    garde_manger: bool = False
 
 
 @dataclass
@@ -89,6 +98,17 @@ class Vocabulaire:
     def ingredient_par_food_key(self, cle: str) -> Ingredient | None:
         slug = self._par_food_key.get(cle)
         return self.ingredients.get(slug) if slug else None
+
+    def type_plat_declare(self, libelle: str) -> str | None:
+        """Type declare pour ce libelle exact, sans recherche par sous-chaine.
+
+        Sert au classement d'une categorie : savoir si le libelle est deja pris, et par quoi.
+        """
+        return dict(self._types_plat).get(normaliser(str(libelle)))
+
+    def types_plat_declares(self) -> dict[str, str]:
+        """Table complete libelle normalise vers type de plat."""
+        return dict(self._types_plat)
 
     def type_plat(self, categorie: Any) -> str | None:
         """Libelle de categorie d'une source web vers `Recette.type_plat`.
@@ -220,6 +240,11 @@ def charger(dossier: str | os.PathLike[str] | None = None) -> Vocabulaire:
         pas_achat = ing.get("pas_achat")
         if pas_achat is not None and not unite_achat:
             raise VocabulaireInvalide(f"{ou} : 'pas_achat' exige 'unite_achat'")
+        garde_manger = ing.get("garde_manger")
+        if garde_manger is not None and not isinstance(garde_manger, bool):
+            raise VocabulaireInvalide(f"{ou} : 'garde_manger' doit etre un booleen")
+        if garde_manger is None:
+            garde_manger = categorie in CATEGORIES_GARDE_MANGER
         formulations = tuple(ing.get("formulations") or ())
         if not formulations:
             raise VocabulaireInvalide(f"{ou} : 'formulations' vide")
@@ -246,7 +271,7 @@ def charger(dossier: str | os.PathLike[str] | None = None) -> Vocabulaire:
         voc.ingredients[slug] = Ingredient(
             slug, ing.get("libelle") or slug, formulations, categorie, proteine,
             ing.get("rayon"), unite_achat,
-            float(pas_achat) if pas_achat is not None else None, cles)
+            float(pas_achat) if pas_achat is not None else None, cles, bool(garde_manger))
     voc._ingredients_par_forme = formes_ing
     voc._par_food_key = par_food_key
     voc._longueurs = tuple(sorted({len(f.split()) for f in formes_ing}, reverse=True))

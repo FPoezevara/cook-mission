@@ -33,6 +33,15 @@ input_number:
     mode: box
     icon: mdi:calendar-refresh-outline
 
+  cook_mission_duree_confort:
+    name: Cook Mission - duree de confort
+    min: 0
+    max: 240
+    step: 5
+    unit_of_measurement: min
+    mode: box
+    icon: mdi:timer-outline
+
   cook_mission_repas:
     name: Cook Mission - repas a generer
     min: 1
@@ -112,6 +121,28 @@ automation:
             {{ {'action': 'regler', 'cle': 'fenetre_non_repetition_jours',
                 'valeur': trigger.to_state.state | int(28)} | to_json }}
 
+  - id: cook_mission_regler_duree_confort
+    alias: Cook Mission - appliquer la duree de confort
+    description: >-
+      Duree au dela de laquelle une recette recule dans l'ordre de preference (decision 1.5). A 0,
+      la penalite est desactivee : aucune recette ne recule a cause de sa duree.
+    mode: queued
+    triggers:
+      - trigger: state
+        entity_id: input_number.cook_mission_duree_confort
+    conditions:
+      - condition: template
+        value_template: >-
+          {{ trigger.to_state.state not in ['unknown', 'unavailable', 'none', none] }}
+    actions:
+      - action: mqtt.publish
+        data:
+          topic: cook_mission/commande
+          qos: 1
+          payload: >-
+            {{ {'action': 'regler', 'cle': 'duree_confort_min',
+                'valeur': trigger.to_state.state | int(30)} | to_json }}
+
   - id: cook_mission_regler_todo
     alias: Cook Mission - appliquer l'entite de liste de courses
     mode: queued
@@ -133,65 +164,61 @@ automation:
                 'valeur': trigger.to_state.state} | to_json }}
 
   # --- evenements de l'add-on vers une notification ---
+  #
+  # Decision 1.3 du 5 decembre : deux notifications, pas plus. Les autres evenements continuent
+  # de partir sur cook_mission/evenement et d'alimenter les capteurs, ils ne reveillent plus
+  # personne. Ce qui arrive quand Francis est devant l'ecran (serie proposee, serie validee,
+  # refus de commande) n'a pas besoin d'etre annonce.
 
-  - id: cook_mission_notifier
-    alias: Cook Mission - notifier Francis
+  - id: cook_mission_notifier_courses
+    alias: Cook Mission - liste de courses publiee
     description: >-
-      Un seul declencheur pour tous les evenements de l'add-on, avec un message par type. Le tag
-      est fixe par type : une relance remplace la precedente sur le telephone au lieu de s'empiler.
+      Les deux parents sont notifies, parce que la liste sert a celui qui passe au magasin. Le
+      script notifier_les_parents porte la liste des destinataires : il reste le seul endroit a
+      changer le jour ou elle change.
     mode: queued
-    max: 10
+    max: 5
     triggers:
       - trigger: mqtt
         topic: cook_mission/evenement
     variables:
       charge: "{{ trigger.payload_json | default({}, true) }}"
-      type_evenement: "{{ charge.type | default('inconnu') }}"
-      titre: >-
-        {% set titres = {
-          'serie_proposee': 'Menus de la semaine prets',
-          'serie_validee': 'Serie validee',
-          'courses_publiees': 'Liste de courses publiee',
-          'campagne_terminee': 'Collecte de recettes terminee',
-          'source_desactivee': 'Source de recettes desactivee',
-          'alerte_stock': 'Stock de recettes bas' } %}
-        {{ titres.get(type_evenement, 'Cook Mission') }}
       message: >-
-        {% if type_evenement == 'serie_proposee' %}
-          {{ charge.repas | default(0) }} repas proposes
-          {%- if charge.relachements | default([]) | length %}
-            , contraintes relachees : {{ charge.relachements | join(', ') }}
-          {%- endif %}
-        {% elif type_evenement == 'serie_validee' %}
-          {{ charge.repas | default(0) }} repas figes,
-          {{ charge.lignes | default(0) }} lignes de courses
-        {% elif type_evenement == 'courses_publiees' %}
-          {{ charge.publiees | default(0) }} lignes ajoutees a
-          {{ charge.entite | default('la liste') }}
-          {%- if charge.echecs | default(0) | int > 0 %}
-            , {{ charge.echecs }} en echec
-          {%- endif %}
-        {% elif type_evenement == 'campagne_terminee' %}
-          {{ charge.recuperees | default(0) }} recettes recuperees,
-          {{ charge.resolues | default(0) }} exploitables
-        {% elif type_evenement == 'source_desactivee' %}
-          {{ charge.source | default('une source') }} coupee :
-          {{ charge.motif | default('motif inconnu') }}
-        {% elif type_evenement == 'alerte_stock' %}
-          {{ charge.eligibles | default(0) }} recettes eligibles pour un seuil de
-          {{ charge.seuil_non_repetition | default(0) }}
-        {% else %}
-          {{ charge | to_json }}
-        {% endif %}
+        {{ charge.publiees | default(0) }} lignes ajoutees a
+        {{ charge.entite | default('la liste') }}
+        {%- if charge.echecs | default(0) | int > 0 %}
+          , {{ charge.echecs }} en echec
+        {%- endif %}
     conditions:
-      # Les evenements de refus de commande n'ont pas a reveiller un telephone.
       - condition: template
-        value_template: "{{ type_evenement != 'commande_refusee' }}"
+        value_template: "{{ charge.type | default('') == 'courses_publiees' }}"
+    actions:
+      - action: script.notifier_les_parents
+        data:
+          title: Liste de courses publiee
+          message: "{{ message | trim }}"
+
+  - id: cook_mission_notifier_stock
+    alias: Cook Mission - stock de recettes insuffisant
+    description: >-
+      La seule alerte qui demande une action : sans stock eligible, la generation ne peut pas
+      composer de serie. Francis seul est notifie, c'est lui qui lance une collecte.
+    mode: single
+    triggers:
+      - trigger: mqtt
+        topic: cook_mission/evenement
+    variables:
+      charge: "{{ trigger.payload_json | default({}, true) }}"
+    conditions:
+      - condition: template
+        value_template: "{{ charge.type | default('') == 'alerte_stock' }}"
     actions:
       - action: notify.mobile_app_iphone_de_francis_2
         data:
-          title: "{{ titre }}"
-          message: "{{ message | trim }}"
+          title: Stock de recettes bas
+          message: >-
+            {{ charge.eligibles | default(0) }} recettes eligibles pour un seuil de
+            {{ charge.seuil_non_repetition | default(0) }}
           data:
-            tag: "cook_mission_{{ type_evenement }}"
+            tag: cook_mission_alerte_stock
             url: /hassio/ingress/cook_mission

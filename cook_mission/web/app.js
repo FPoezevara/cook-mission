@@ -395,6 +395,7 @@
     }
     el("serie").hidden = true;
     el("courses").hidden = true;
+    el("garde-manger").hidden = true;
     el("valider").disabled = false;
     api("/api/series", { corps: {
       nb_repas: parseInt(el("nb-repas").value, 10) || 7,
@@ -450,9 +451,7 @@
         ? "<li class=\"rayon\">" + texte(ligne.rayon || "Divers") + "</li>"
         : "";
       rayon = ligne.rayon;
-      const quantite = ligne.unite || ligne.quantite !== 1
-        ? ligne.quantite + (ligne.unite ? " " + texte(ligne.unite) : "")
-        : "";
+      const quantite = quantiteLisible(ligne);
       const etat = ligne.publiee
         ? "<span class=\"tag\">publiée</span>"
         : "<span class=\"tag manquant\">à publier</span>";
@@ -463,12 +462,59 @@
     }).join("");
   }
 
-  function afficherCourses(courses, aPublier) {
+  function quantiteLisible(ligne) {
+    return ligne.unite || ligne.quantite !== 1
+      ? ligne.quantite + (ligne.unite ? " " + texte(ligne.unite) : "")
+      : "";
+  }
+
+  function lignesGardeManger(lignes) {
+    return lignes.map(function (ligne) {
+      const quantite = quantiteLisible(ligne);
+      const cle = ligne.ingredient_id + "|" + (ligne.unite || "");
+      const action = ligne.publiee
+        ? "<span class=\"tag\">ajoutée</span>"
+        : "<button class=\"secondaire\" data-ajouter=\"" + texte(cle) + "\">Ajouter</button>";
+      return "<li><span class=\"titre\">" + texte(ligne.libelle) +
+        (quantite ? " <span class=\"discret\">" + texte(quantite) + "</span>" : "") +
+        "</span> " + action + "</li>";
+    }).join("");
+  }
+
+  function afficherGardeManger(lignes) {
+    const reserve = lignes || [];
+    el("garde-manger").hidden = reserve.length === 0;
+    el("lignes-garde-manger").innerHTML = lignesGardeManger(reserve);
+    el("lignes-garde-manger").querySelectorAll("[data-ajouter]").forEach(function (b) {
+      b.addEventListener("click", function () { ajouterGardeManger(b.dataset.ajouter, b); });
+    });
+  }
+
+  function ajouterGardeManger(cle, bouton) {
+    if (!serieCourante) { return; }
+    const parts = cle.split("|");
+    const corps = { ingredient_id: parts[0] };
+    if (parts[1]) { corps.unite = parts[1]; }
+    bouton.disabled = true;
+    api("/api/series/" + serieCourante.id + "/courses/garde-manger", { corps: corps })
+      .then(function () { return api("/api/series/" + serieCourante.id + "/courses"); })
+      .then(function (vue) {
+        afficherCourses(vue.courses, vue.a_publier, vue.garde_manger);
+        message("avis-serie", "Ligne ajoutée à la liste de courses.", "");
+      })
+      .catch(function (err) {
+        bouton.disabled = false;
+        message("avis-serie", err.message, "erreur");
+      });
+  }
+
+  function afficherCourses(courses, aPublier, reserve) {
     el("courses").hidden = false;
     el("lignes-courses").innerHTML = lignesCourses(courses);
     el("resume-courses").textContent = courses.length + " ligne(s)" +
       (aPublier ? ", " + aPublier + " à publier" : ", toutes publiées");
     el("republier").hidden = !aPublier;
+    afficherGardeManger(reserve);
   }
 
   el("valider").addEventListener("click", function () {
@@ -477,7 +523,7 @@
     el("valider").disabled = true;
     api("/api/series/" + identifiant + "/valider", { corps: {} }).then(function (resultat) {
       const aPublier = resultat.courses.filter(function (l) { return !l.publiee; }).length;
-      afficherCourses(resultat.courses, aPublier);
+      afficherCourses(resultat.courses, aPublier, resultat.garde_manger);
       message("avis-serie", aPublier
         ? "Série validée. " + aPublier + " ligne(s) n'ont pas pu être publiées."
         : "Série validée et liste publiée dans Home Assistant.",
@@ -495,7 +541,7 @@
     api("/api/series/" + identifiant + "/courses/publier", { corps: {} })
       .then(function () { return api("/api/series/" + identifiant + "/courses"); })
       .then(function (vue) {
-        afficherCourses(vue.courses, vue.a_publier);
+        afficherCourses(vue.courses, vue.a_publier, vue.garde_manger);
         message("avis-serie", vue.a_publier
           ? vue.a_publier + " ligne(s) resistent encore."
           : "Liste entièrement publiée.", vue.a_publier ? "attention" : "");
@@ -513,10 +559,13 @@
   const CHAMPS_REGLAGES = [
     ["marge_restes", "Marge de restes", 0.05],
     ["fenetre_non_repetition_jours", "Fen\u00eatre de non-r\u00e9p\u00e9tition (jours)", 1],
-    ["cadence_par_source", "Cadence par source (s)", 0.5]
+    ["fenetre_plancher_jours", "Plancher non relach\u00e9 (jours)", 1],
+    ["cadence_par_source", "Cadence par source (s)", 0.5],
+    ["duree_confort_min", "Dur\u00e9e de confort (min, 0 = sans effet)", 5]
   ];
   const CHAMPS_PLAFONDS = [
     ["poissons_min", "Poissons au minimum"],
+    ["poissons_max", "Poissons au maximum"],
     ["sans_viande_min", "Repas sans viande au minimum"],
     ["frits_max", "Fritures au maximum"],
     ["seuil_application", "Seuil d'application (repas)"]
@@ -542,20 +591,38 @@
     el("liste-convives").innerHTML = convives.map(function (c) {
       return "<div class=\"ligne\"><span>" + texte(c.libelle) + "</span>" +
         "<label class=\"case\"><input type=\"checkbox\" data-convive=\"" + texte(c.slug) +
-        "\"" + (c.actif ? " checked" : "") + "> actif</label></div>";
+        "\"" + (c.actif ? " checked" : "") + "> actif</label>" +
+        "<label class=\"case\"><input type=\"checkbox\" data-strictes=\"" + texte(c.slug) +
+        "\"" + (c.exclusions_strictes ? " checked" : "") +
+        "> exclusions strictes</label></div>";
     }).join("");
     el("liste-convives").querySelectorAll("[data-convive]").forEach(function (c) {
       c.addEventListener("change", function () {
         const convive = convives.filter(function (x) { return x.slug === c.dataset.convive; })[0];
-        api("/api/convives/" + c.dataset.convive, { method: "PUT", corps: {
-          libelle: convive.libelle, actif: c.checked
-        } }).then(chargerPreferences)
-          .catch(function (err) { message("avis-reglages", err.message, "erreur"); });
+        enregistrerConvive(convive, { actif: c.checked });
+      });
+    });
+    el("liste-convives").querySelectorAll("[data-strictes]").forEach(function (c) {
+      c.addEventListener("change", function () {
+        const convive = convives.filter(function (x) { return x.slug === c.dataset.strictes; })[0];
+        enregistrerConvive(convive, { exclusions_strictes: c.checked });
       });
     });
     el("convive-choisi").innerHTML = convives.map(function (c) {
       return "<option value=\"" + texte(c.slug) + "\">" + texte(c.libelle) + "</option>";
     }).join("");
+  }
+
+  function enregistrerConvive(convive, champs) {
+    const corps = {
+      libelle: convive.libelle,
+      actif: convive.actif ? true : false,
+      exclusions_strictes: convive.exclusions_strictes ? true : false
+    };
+    api("/api/convives/" + convive.slug, { method: "PUT",
+                                           corps: Object.assign(corps, champs) })
+      .then(chargerPreferences)
+      .catch(function (err) { message("avis-reglages", err.message, "erreur"); });
   }
 
   function choisirConvive(slug) {
@@ -714,10 +781,57 @@
 
   // --- ecran Consolidation ---
 
+  const LIBELLES_TYPES = {
+    plat: "Plat", entree: "Entr\u00e9e", dessert: "Dessert",
+    accompagnement: "Accompagnement"
+  };
+
+  function rendreCategories(vue) {
+    const attente = (vue && vue.en_attente) || [];
+    const types = (vue && vue.types_plat) || [];
+    el("categories").innerHTML = attente.length
+      ? attente.map(function (c) {
+          const boutons = types.map(function (t) {
+            return "<button class=\"secondaire\" data-ranger=\"" +
+              texte(c.categorie_source) + "\u001f" + texte(t) + "\">" +
+              texte(LIBELLES_TYPES[t] || t) + "</button>";
+          }).join(" ");
+          return "<li><span class=\"titre\">" + texte(c.categorie_source) + "</span> " +
+            "<span class=\"discret\">" + texte(c.n) + " recette(s), " +
+            texte(c.source_slug) + "</span><div class=\"barre\">" + boutons + "</div></li>";
+        }).join("")
+      : "<li class=\"discret\">aucune cat\u00e9gorie en attente</li>";
+    el("categories").querySelectorAll("[data-ranger]").forEach(function (b) {
+      b.addEventListener("click", function () { ranger(b.dataset.ranger, b); });
+    });
+  }
+
+  function ranger(cle, bouton) {
+    const parts = cle.split("\u001f");
+    message("avis-consolidation", "", "");
+    bouton.disabled = true;
+    api("/api/categories", { method: "PUT", corps: {
+      categorie_source: parts[0], type_plat: parts[1]
+    } }).then(function (resultat) {
+      message("avis-consolidation", "« " + parts[0] + " » rang\u00e9 en " +
+        (LIBELLES_TYPES[parts[1]] || parts[1]).toLowerCase() + " : " +
+        resultat.recettes_classees + " recette(s) class\u00e9e(s).", "");
+      rendreCategories(resultat.en_attente
+        ? { en_attente: resultat.en_attente, types_plat: Object.keys(LIBELLES_TYPES) }
+        : null);
+      return chargerConsolidation();
+    }).catch(function (err) {
+      bouton.disabled = false;
+      message("avis-consolidation", err.message, "erreur");
+    });
+  }
+
   function chargerConsolidation() {
-    return Promise.all([api("/api/etat"), api("/api/consolidation/lots")])
+    return Promise.all([api("/api/etat"), api("/api/consolidation/lots"),
+                        api("/api/categories")])
       .then(function (reponses) {
         const etat = reponses[0];
+        rendreCategories(reponses[2]);
         el("attente").innerHTML =
           ligne("Lignes \u00e0 consolider", etat.lignes_en_attente) +
           ligne("Cat\u00e9gories \u00e0 traduire", etat.categories_en_attente) +
