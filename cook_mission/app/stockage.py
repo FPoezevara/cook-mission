@@ -303,7 +303,11 @@ MIGRATIONS: dict[int, list[str]] = {
     4: ["ALTER TABLE recette ADD COLUMN categorie_source TEXT"],
     # Les exclusions d'un convive peuvent n'etre qu'une forte preference : c'est le cas des
     # enfants. La valeur par defaut garde le comportement d'avant pour les convives existants.
-    5: ["ALTER TABLE convive ADD COLUMN exclusions_strictes INTEGER NOT NULL DEFAULT 1"
+    #
+    # La cle est la version **cible**, pas la version de depart : une base en version 5 applique
+    # la cle 6 pour passer en 6. Une cle 5 ici n'aurait jamais ete executee sur une base deja en
+    # version 5, c'est-a-dire sur toute instance ayant tourne en 0.6.0.
+    6: ["ALTER TABLE convive ADD COLUMN exclusions_strictes INTEGER NOT NULL DEFAULT 1"
         " CHECK (exclusions_strictes IN (0, 1))"],
 }
 

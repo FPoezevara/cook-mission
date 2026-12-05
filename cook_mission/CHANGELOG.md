@@ -15,6 +15,16 @@ Mosquitto en service et integration MQTT configuree. Une liste de courses exista
 `todo`. Image de base `ghcr.io/home-assistant/base-python:3.14-alpine3.24`, avec un `FROM` fixe :
 depuis Supervisor 2026.04.0 la variable `BUILD_FROM` n'est plus fournie par le Superviseur.
 
+## 0.7.1
+
+Correction d'une migration qui ne s'appliquait pas.
+
+- La migration qui ajoute `convive.exclusions_strictes` etait indexee sur la version 5 au lieu de
+  la version 6. Les cles de `MIGRATIONS` sont des versions **cibles** : une base deja en version
+  5, c'est-a-dire toute instance ayant tourne en 0.6.0, sautait l'`ALTER TABLE` et echouait sur
+  « table convive has no column named exclusions_strictes ». Le test de migration couvre
+  maintenant toutes les versions de depart, et non la seule qui passait.
+
 ## 0.7.0
 
 Les décisions du 5 décembre, après relecture des règles par Francis.

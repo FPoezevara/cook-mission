@@ -308,11 +308,17 @@ async def test_migration_d_une_base_en_service(tmp_path):
     await cx.close()
 
 
-async def test_migration_ajoute_la_force_des_exclusions_a_une_base_en_service(tmp_path):
-    """Un convive deja declare garde le comportement d'avant : exclusions strictes."""
+@pytest.mark.parametrize("depart", range(1, stockage.VERSION_SCHEMA))
+async def test_migration_ajoute_la_force_des_exclusions_a_une_base_en_service(tmp_path, depart):
+    """Un convive deja declare garde le comportement d'avant : exclusions strictes.
+
+    Le parametrage couvre toutes les versions de depart, parce que la cle d'une migration est la
+    version **cible** : une cle mal choisie ne s'applique qu'a certaines bases, et la version 5,
+    celle de toute instance ayant tourne en 0.6.0, etait justement celle qui sautait.
+    """
     import aiosqlite
 
-    cx = await aiosqlite.connect(str(tmp_path / "convives.db"))
+    cx = await aiosqlite.connect(str(tmp_path / f"convives-{depart}.db"))
     # Les migrations ne s'appliquent qu'a une base en service, reconnue par la table `recette` :
     # la base du test en porte une, a jour, et un `convive` de la forme d'avant.
     await cx.execute(stockage.DDL[0].replace("IF NOT EXISTS ", ""))
@@ -321,7 +327,7 @@ async def test_migration_ajoute_la_force_des_exclusions_a_une_base_en_service(tm
         " person_entity TEXT,"
         " actif INTEGER NOT NULL DEFAULT 1 CHECK (actif IN (0, 1)))")
     await cx.execute("INSERT INTO convive (slug, libelle) VALUES ('francis', 'Francis')")
-    await cx.execute("PRAGMA user_version = 4")
+    await cx.execute(f"PRAGMA user_version = {depart:d}")
     await cx.commit()
 
     assert await stockage.migrer(cx) == stockage.VERSION_SCHEMA
