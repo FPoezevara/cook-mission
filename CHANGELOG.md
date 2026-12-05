@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 0.9.0
+
+- Refonte des cinq onglets de Cook Mission avec une mise en page adaptée à la largeur de l'écran,
+  du texte blanc sur fond sombre et un focus clavier visible.
+- L'écran Génération présente les convives et les repas proposés sous forme de cartes.
+
 ## 0.8.0
 
 Le vocabulaire survit enfin aux mises à jour, et deux catégories manquaient.
