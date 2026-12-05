@@ -316,6 +316,10 @@ _RE_ALTER = re.compile(r"ALTER\s+TABLE\s+(\w+)", re.IGNORECASE)
 _RE_ADD_COLONNE = re.compile(r"ADD\s+COLUMN\s+(\w+)", re.IGNORECASE)
 
 
+def _est_ajout_de_colonne(instruction: str) -> bool:
+    return bool(_RE_ALTER.search(instruction) and _RE_ADD_COLONNE.search(instruction))
+
+
 async def _colonnes(cx: aiosqlite.Connection, table: str) -> set[str]:
     async with cx.execute(f"PRAGMA table_info({table})") as cur:
         return {ligne[1] async for ligne in cur}
@@ -339,6 +343,33 @@ async def _migration_applicable(cx: aiosqlite.Connection, instruction: str) -> b
     if colonne is None:
         return True
     return colonne.group(1) not in await _colonnes(cx, table)
+
+
+async def _rattraper_colonnes(cx: aiosqlite.Connection) -> int:
+    """Rejoue tous les ajouts de colonne encore manquants, quel que soit `user_version`.
+
+    `user_version` est estampille a `VERSION_SCHEMA` a la fin de chaque demarrage, qu'une
+    migration ait abouti ou non. Une migration mal indexee est donc enregistree comme faite, et la
+    version suivante ne la rattrape jamais : la base reste durablement sans sa colonne. C'est
+    arrive avec `convive.exclusions_strictes`, indexee sur 5 au lieu de 6.
+
+    Cette passe fait de `user_version` une optimisation et non une source de verite : l'etat reel
+    des colonnes decide. Elle ne rejoue que les `ALTER TABLE ... ADD COLUMN`, qui sont idempotents
+    par construction via `_migration_applicable` ; toute autre instruction, une reecriture de
+    donnees par exemple, reste du ressort du chemin indexe, ou la rejouer serait faux.
+    """
+    rattrapees = 0
+    for cible, instructions in sorted(MIGRATIONS.items()):
+        for instruction in instructions:
+            if not _est_ajout_de_colonne(instruction):
+                continue
+            if not await _migration_applicable(cx, instruction):
+                continue
+            await cx.execute(instruction)
+            rattrapees += 1
+            _log.warning("Colonne de la version %d rattrapee hors sequence : %s",
+                         cible, instruction.split("ADD COLUMN")[1].split()[0])
+    return rattrapees
 
 
 async def _table_existe(cx: aiosqlite.Connection, nom: str) -> bool:
@@ -365,6 +396,7 @@ async def migrer(cx: aiosqlite.Connection) -> int:
                     continue
                 await cx.execute(instruction)
                 _log.info("Migration vers la version %d appliquee", cible)
+        await _rattraper_colonnes(cx)
     for instruction in DDL:
         await cx.execute(instruction)
     await _semer_appareils(cx)

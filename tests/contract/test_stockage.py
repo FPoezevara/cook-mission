@@ -337,6 +337,47 @@ async def test_migration_ajoute_la_force_des_exclusions_a_une_base_en_service(tm
     await cx.close()
 
 
+async def test_une_base_estampillee_trop_tot_est_rattrapee(tmp_path):
+    """Le cas reel : la 0.7.0 a stampille la base en version 6 sans ajouter la colonne.
+
+    `user_version` est ecrit a la fin de chaque demarrage, qu'une migration ait abouti ou non. Une
+    migration mal indexee est donc enregistree comme faite et jamais rattrapee par le chemin
+    indexe : la base reste sans sa colonne, demarrage apres demarrage. L'etat reel des colonnes
+    doit l'emporter sur l'estampille.
+    """
+    import aiosqlite
+
+    cx = await aiosqlite.connect(str(tmp_path / "estampillee.db"))
+    await cx.execute(stockage.DDL[0].replace("IF NOT EXISTS ", ""))
+    await cx.execute(
+        "CREATE TABLE convive (slug TEXT PRIMARY KEY, libelle TEXT NOT NULL,"
+        " person_entity TEXT,"
+        " actif INTEGER NOT NULL DEFAULT 1 CHECK (actif IN (0, 1)))")
+    await cx.execute("INSERT INTO convive (slug, libelle) VALUES ('foyer', 'Le foyer')")
+    # Deja a la version cible, mais sans la colonne : aucun intervalle a parcourir.
+    await cx.execute(f"PRAGMA user_version = {stockage.VERSION_SCHEMA:d}")
+    await cx.commit()
+
+    assert await stockage.migrer(cx) == stockage.VERSION_SCHEMA
+    assert "exclusions_strictes" in await stockage._colonnes(cx, "convive")
+    await stockage.ecrire_convive(cx, "elisa", "Elisa", True, None, False)
+    async with cx.execute(
+        "SELECT exclusions_strictes FROM convive WHERE slug = 'elisa'") as cur:
+        assert (await cur.fetchone())[0] == 0
+    # Un second demarrage ne rattrape plus rien.
+    assert await stockage._rattraper_colonnes(cx) == 0
+    await cx.close()
+
+
+async def test_le_rattrapage_ne_rejoue_que_des_ajouts_de_colonne(tmp_path):
+    """Une migration de donnees ne doit pas etre rejouee hors sequence."""
+    assert all(stockage._est_ajout_de_colonne(instruction)
+               for instructions in stockage.MIGRATIONS.values()
+               for instruction in instructions), \
+        "si une migration cesse d'etre un ADD COLUMN, verifier qu'elle reste hors du rattrapage"
+    assert not stockage._est_ajout_de_colonne("UPDATE recette SET type_plat = 'plat'")
+
+
 async def test_migration_rejouee_ne_casse_rien(tmp_path):
     import aiosqlite
 

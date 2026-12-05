@@ -15,6 +15,21 @@ Mosquitto en service et integration MQTT configuree. Une liste de courses exista
 `todo`. Image de base `ghcr.io/home-assistant/base-python:3.14-alpine3.24`, avec un `FROM` fixe :
 depuis Supervisor 2026.04.0 la variable `BUILD_FROM` n'est plus fournie par le Superviseur.
 
+## 0.7.2
+
+Rattrapage des bases estampillees trop tot.
+
+- `user_version` etait ecrit a `VERSION_SCHEMA` a la fin de chaque demarrage, qu'une migration ait
+  abouti ou non. La 0.7.0 a donc enregistre les bases en version 6 sans leur avoir ajoute
+  `convive.exclusions_strictes`, et la 0.7.1, corrigee, ne trouvait plus aucun intervalle a
+  parcourir : la colonne restait absente demarrage apres demarrage.
+- Une passe de rattrapage rejoue maintenant tous les `ALTER TABLE ... ADD COLUMN` encore
+  manquants, quelle que soit l'estampille. L'etat reel des colonnes l'emporte sur `user_version`,
+  qui redevient une optimisation. Les instructions qui ne sont pas des ajouts de colonne restent
+  hors de cette passe, ou les rejouer serait faux.
+- Rien a faire sur une base touchee : la colonne est ajoutee au demarrage suivant, avec une ligne
+  d'avertissement dans le journal.
+
 ## 0.7.1
 
 Correction d'une migration qui ne s'appliquait pas.
