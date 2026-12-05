@@ -11,8 +11,8 @@
   <h1>Cook Mission</h1>
   <p id="bandeau" class="discret">Connexion&hellip;</p>
 </header>
-<nav id="onglets">
-  <button data-ecran="etat" class="actif">&Eacute;tat</button>
+<nav id="onglets" aria-label="Cook Mission">
+  <button data-ecran="etat" class="actif" aria-current="true">&Eacute;tat</button>
   <button data-ecran="stock">Stock</button>
   <button data-ecran="generation">G&eacute;n&eacute;ration</button>
   <button data-ecran="preferences">Pr&eacute;f&eacute;rences</button>
@@ -20,68 +20,80 @@
 </nav>
 <main>
   <section id="ecran-etat" class="ecran">
-    <h2>&Eacute;tat</h2>
-    <p id="alerte" class="avis" hidden></p>
-    <div id="compteurs"></div>
-    <h3>Stock par appareil</h3>
-    <div id="appareils"></div>
-    <h3>Sources</h3>
-    <div id="sources"></div>
-    <h3>Amor&ccedil;age</h3>
-    <p class="discret">Remplit la base depuis les sources d&eacute;clar&eacute;es. Le Cookeo est
-      servi par son catalogue d&eacute;di&eacute;, les autres appareils par les catalogues
-      g&eacute;n&eacute;ralistes.</p>
-    <div class="barre">
-      <label for="cible">Recettes vis&eacute;es</label>
-      <input id="cible" type="number" value="250" min="1" max="5000" step="10">
-      <button id="amorcer">Lancer</button>
+    <h2>&Eacute;tat du catalogue</h2>
+    <p id="alerte" class="avis" role="status" hidden></p>
+    <div id="compteurs" class="indicateurs"></div>
+    <div class="panneau">
+      <h3>Stock par appareil</h3>
+      <div id="appareils"></div>
     </div>
-    <div id="campagne" hidden>
-      <div id="progres"></div>
-      <button id="interrompre" class="secondaire">Interrompre</button>
+    <div class="panneau">
+      <h3>Sources de recettes</h3>
+      <div id="sources"></div>
+    </div>
+    <div class="panneau">
+      <h3>Param&egrave;tre de g&eacute;n&eacute;ration</h3>
+      <div id="seuil"></div>
+    </div>
+    <div class="panneau">
+      <h3>Amor&ccedil;age</h3>
+      <p class="discret">Remplit la base depuis les sources d&eacute;clar&eacute;es. Le Cookeo est
+        servi par son catalogue d&eacute;di&eacute;, les autres appareils par les catalogues
+        g&eacute;n&eacute;ralistes.</p>
+      <div class="barre">
+        <label for="cible">Recettes vis&eacute;es</label>
+        <input id="cible" type="number" value="250" min="1" max="5000" step="10">
+        <button id="amorcer">Lancer</button>
+      </div>
+      <div id="campagne" hidden>
+        <div id="progres"></div>
+        <button id="interrompre" class="secondaire">Interrompre</button>
+      </div>
     </div>
   </section>
   <section id="ecran-stock" class="ecran" hidden>
-    <h2>Stock</h2>
-    <form id="chercher" class="barre">
-      <input name="q" type="search" placeholder="Chercher un titre">
-      <button type="submit">Chercher</button>
-    </form>
-    <div id="filtres" class="barre">
-      <select name="etat">
-        <option value="">Tous les &eacute;tats</option>
-        <option value="resolue">R&eacute;solues</option>
-        <option value="en_consolidation">En consolidation</option>
-        <option value="ecartee">&Eacute;cart&eacute;es</option>
-      </select>
-      <select name="appareil">
-        <option value="">Tous les appareils</option>
-        <option value="cookeo">Cookeo</option>
-        <option value="airfryer">Airfryer</option>
-        <option value="four">Four</option>
-        <option value="poele">Po&ecirc;le</option>
-      </select>
-      <select name="proteine">
-        <option value="">Toutes les prot&eacute;ines</option>
-        <option value="volaille">Volaille</option>
-        <option value="viande_rouge">Viande rouge</option>
-        <option value="porc">Porc</option>
-        <option value="poisson">Poisson</option>
-        <option value="fruits_de_mer">Fruits de mer</option>
-        <option value="oeuf">&OElig;uf</option>
-        <option value="vegetal">V&eacute;g&eacute;tal</option>
-      </select>
-      <select name="type_plat">
-        <option value="">Tous les types</option>
-        <option value="plat">Plat</option>
-        <option value="entree">Entr&eacute;e</option>
-        <option value="dessert">Dessert</option>
-        <option value="accompagnement">Accompagnement</option>
-      </select>
-      <label class="case"><input name="eligible" type="checkbox">
-        &Eacute;ligibles seulement</label>
+    <h2>Stock de recettes</h2>
+    <div class="panneau">
+      <form id="chercher" class="barre">
+        <input name="q" aria-label="Chercher un titre" type="search" placeholder="Chercher un titre">
+        <button type="submit">Chercher</button>
+      </form>
+      <div id="filtres" class="barre">
+        <select name="etat" aria-label="État de la recette">
+          <option value="">Tous les &eacute;tats</option>
+          <option value="resolue">R&eacute;solues</option>
+          <option value="en_consolidation">En consolidation</option>
+          <option value="ecartee">&Eacute;cart&eacute;es</option>
+        </select>
+        <select name="appareil" aria-label="Appareil">
+          <option value="">Tous les appareils</option>
+          <option value="cookeo">Cookeo</option>
+          <option value="airfryer">Airfryer</option>
+          <option value="four">Four</option>
+          <option value="poele">Po&ecirc;le</option>
+        </select>
+        <select name="proteine" aria-label="Protéine">
+          <option value="">Toutes les prot&eacute;ines</option>
+          <option value="volaille">Volaille</option>
+          <option value="viande_rouge">Viande rouge</option>
+          <option value="porc">Porc</option>
+          <option value="poisson">Poisson</option>
+          <option value="fruits_de_mer">Fruits de mer</option>
+          <option value="oeuf">&OElig;uf</option>
+          <option value="vegetal">V&eacute;g&eacute;tal</option>
+        </select>
+        <select name="type_plat" aria-label="Type de plat">
+          <option value="">Tous les types</option>
+          <option value="plat">Plat</option>
+          <option value="entree">Entr&eacute;e</option>
+          <option value="dessert">Dessert</option>
+          <option value="accompagnement">Accompagnement</option>
+        </select>
+        <label class="case"><input name="eligible" type="checkbox">
+          &Eacute;ligibles seulement</label>
+      </div>
+      <p id="compte" class="discret" role="status"></p>
     </div>
-    <p id="compte" class="discret"></p>
     <ul id="liste" class="stock"></ul>
     <div class="barre">
       <button id="precedent" class="secondaire">Pr&eacute;c&eacute;dent</button>
@@ -90,17 +102,19 @@
     <aside id="fiche" hidden></aside>
   </section>
   <section id="ecran-generation" class="ecran" hidden>
-    <h2>G&eacute;n&eacute;ration</h2>
-    <p id="avis-serie" class="avis" hidden></p>
-    <div class="barre">
-      <label for="nb-repas">Repas &agrave; g&eacute;n&eacute;rer</label>
-      <input id="nb-repas" type="number" value="7" min="1" max="14">
-      <button id="generer">G&eacute;n&eacute;rer</button>
+    <div class="panneau invitation">
+      <h2>&Agrave; table !</h2>
+      <p id="avis-serie" class="avis" role="status" hidden></p>
+      <h3>Pour qui cuisine-t-on ?</h3>
+      <div id="convives" class="barre"></div>
+      <div class="barre">
+        <label for="nb-repas">Repas &agrave; g&eacute;n&eacute;rer</label>
+        <input id="nb-repas" type="number" value="7" min="1" max="14">
+        <button id="generer">G&eacute;n&eacute;rer mes repas</button>
+      </div>
     </div>
-    <h3>Convives</h3>
-    <div id="convives" class="barre"></div>
-    <div id="serie" hidden>
-      <h3>Proposition</h3>
+    <div id="serie" class="panneau" hidden>
+      <h3>Votre proposition</h3>
       <p id="resume-serie" class="discret"></p>
       <ul id="repas" class="stock"></ul>
       <p id="relachements" class="discret"></p>
@@ -108,7 +122,7 @@
         <button id="valider">Valider et produire la liste</button>
       </div>
     </div>
-    <div id="courses" hidden>
+    <div id="courses" class="panneau" hidden>
       <h3>Liste de courses</h3>
       <p id="resume-courses" class="discret"></p>
       <ul id="lignes-courses" class="courses"></ul>
@@ -125,55 +139,72 @@
   </section>
   <section id="ecran-preferences" class="ecran" hidden>
     <h2>Pr&eacute;f&eacute;rences</h2>
-    <p id="avis-reglages" class="avis" hidden></p>
-    <h3>Convives</h3>
-    <div id="liste-convives"></div>
-    <div class="barre">
-      <input id="nouveau-convive" placeholder="Pr&eacute;nom &agrave; ajouter">
-      <button id="ajouter-convive" class="secondaire">Ajouter</button>
+    <p id="avis-reglages" class="avis" role="status" hidden></p>
+    <div class="panneau">
+      <h3>Convives</h3>
+      <div id="liste-convives"></div>
+      <div class="barre">
+        <input id="nouveau-convive" aria-label="Prénom à ajouter" placeholder="Pr&eacute;nom &agrave; ajouter">
+        <button id="ajouter-convive" class="secondaire">Ajouter</button>
+      </div>
     </div>
-    <h3>Go&ucirc;ts</h3>
-    <div class="barre">
-      <select id="convive-choisi"></select>
-      <input id="recherche-ingredient" list="vocabulaire" placeholder="Chercher un ingr&eacute;dient">
-      <datalist id="vocabulaire"></datalist>
-      <button id="ajouter-aime" class="secondaire">Aime</button>
-      <button id="ajouter-exclut" class="secondaire">Exclut</button>
+    <div class="panneau">
+      <h3>Go&ucirc;ts et exclusions</h3>
+      <div class="barre">
+        <select id="convive-choisi" aria-label="Convive"></select>
+        <input id="recherche-ingredient" aria-label="Chercher un ingrédient" list="vocabulaire" placeholder="Chercher un ingr&eacute;dient">
+        <datalist id="vocabulaire"></datalist>
+        <button id="ajouter-aime" class="secondaire">Aime</button>
+        <button id="ajouter-exclut" class="secondaire">Exclut</button>
+      </div>
+      <div id="gouts"></div>
     </div>
-    <div id="gouts"></div>
-    <h3>Appareils</h3>
-    <p class="discret">La somme des parts des appareils actifs doit valoir 1.</p>
-    <div id="appareils-reglage"></div>
-    <div class="barre"><button id="enregistrer-appareils">Enregistrer les appareils</button></div>
-    <h3>R&eacute;glages g&eacute;n&eacute;raux</h3>
-    <div id="reglages"></div>
-    <div class="barre"><button id="enregistrer-reglages">Enregistrer les r&eacute;glages</button></div>
+    <div class="panneau">
+      <h3>Appareils</h3>
+      <p class="discret">La somme des parts des appareils actifs doit valoir 1.</p>
+      <div id="appareils-reglage"></div>
+      <div class="barre"><button id="enregistrer-appareils">Enregistrer les appareils</button></div>
+    </div>
+    <div class="panneau">
+      <h3>R&eacute;glages g&eacute;n&eacute;raux</h3>
+      <div id="reglages"></div>
+      <div class="barre"><button id="enregistrer-reglages">Enregistrer les r&eacute;glages</button></div>
+    </div>
   </section>
   <section id="ecran-consolidation" class="ecran" hidden>
     <h2>Consolidation</h2>
-    <p id="avis-consolidation" class="avis" hidden></p>
-    <p class="discret">Les lignes d'ingr&eacute;dients que les r&egrave;gles n'ont pas comprises
-      sortent en lot. Vous le traitez dans une session Claude, puis vous d&eacute;posez le fichier
-      compl&eacute;t&eacute; ici. Les nouvelles entr&eacute;es vont dans les fichiers du
-      vocabulaire, donc elles survivent &agrave; une r&eacute;installation.</p>
-    <div id="attente"></div>
-    <div class="barre">
-      <button id="exporter">Exporter un lot</button>
+    <p id="avis-consolidation" class="avis" role="status" hidden></p>
+    <div id="attente" class="indicateurs"></div>
+    <div class="panneau">
+      <h3>Exporter un lot</h3>
+      <p class="discret">Les lignes d'ingr&eacute;dients que les r&egrave;gles n'ont pas comprises
+        sortent en lot. Vous le traitez dans une session Claude, puis vous d&eacute;posez le fichier
+        compl&eacute;t&eacute; ici. Les nouvelles entr&eacute;es vont dans les fichiers du
+        vocabulaire, donc elles survivent &agrave; une r&eacute;installation.</p>
+      <div class="barre">
+        <button id="exporter">Exporter un lot</button>
+      </div>
     </div>
-    <h3>Cat&eacute;gories &agrave; ranger</h3>
-    <p class="discret">Les sites ne nomment pas les plats de la m&ecirc;me fa&ccedil;on. Une
-      cat&eacute;gorie inconnue laisse la recette en stock mais hors des menus. Dis o&ugrave; la
-      ranger : le choix est &eacute;crit dans le vocabulaire et vaut pour toutes les recettes
-      concern&eacute;es.</p>
-    <ul id="categories" class="courses"></ul>
-    <h3>Lots</h3>
-    <ul id="lots" class="courses"></ul>
-    <h3>D&eacute;poser un lot trait&eacute;</h3>
-    <div class="barre">
-      <input id="fichier-lot" type="file" accept="application/json">
-      <button id="importer" class="secondaire">Importer</button>
+    <div class="panneau">
+      <h3>Cat&eacute;gories &agrave; ranger</h3>
+      <p class="discret">Les sites ne nomment pas les plats de la m&ecirc;me fa&ccedil;on. Une
+        cat&eacute;gorie inconnue laisse la recette en stock mais hors des menus. Dis o&ugrave; la
+        ranger : le choix est &eacute;crit dans le vocabulaire et vaut pour toutes les recettes
+        concern&eacute;es.</p>
+      <ul id="categories" class="courses"></ul>
     </div>
-    <div id="compte-rendu"></div>
+    <div class="panneau">
+      <h3>Lots</h3>
+      <ul id="lots" class="courses"></ul>
+    </div>
+    <div class="panneau">
+      <h3>D&eacute;poser un lot trait&eacute;</h3>
+      <div class="barre">
+        <input id="fichier-lot" aria-label="Fichier du lot traité" type="file" accept="application/json">
+        <button id="importer" class="secondaire">Importer</button>
+      </div>
+      <div id="compte-rendu"></div>
+    </div>
   </section>
 </main>
 <script src="app.js"></script>

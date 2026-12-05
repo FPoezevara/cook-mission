@@ -1,0 +1,1950 @@
+{
+  "lot": "lot-20261205-1342",
+  "ingredients_nouveaux": [
+    {
+      "slug": "baie_de_genievre",
+      "libelle": "Baie de genièvre",
+      "formulations": [
+        "baie de genievre",
+        "baies de genievre",
+        "genievre"
+      ],
+      "categorie": "aromate",
+      "proteine": null,
+      "rayon": "epicerie",
+      "unite_achat": null,
+      "pas_achat": null,
+      "garde_manger": true
+    },
+    {
+      "slug": "baie_rose",
+      "libelle": "Baie rose",
+      "formulations": [
+        "baie rose",
+        "baies roses"
+      ],
+      "categorie": "aromate",
+      "proteine": null,
+      "rayon": "epicerie",
+      "unite_achat": null,
+      "pas_achat": null,
+      "garde_manger": true
+    },
+    {
+      "slug": "bisque",
+      "libelle": "Bisque",
+      "formulations": [
+        "bisque",
+        "bisque de homard",
+        "bisque de crustaces"
+      ],
+      "categorie": "epicerie",
+      "proteine": null,
+      "rayon": "epicerie",
+      "unite_achat": null,
+      "pas_achat": null,
+      "garde_manger": false
+    },
+    {
+      "slug": "bleu_d_auvergne",
+      "libelle": "Bleu d'Auvergne",
+      "formulations": [
+        "bleu d auvergne"
+      ],
+      "categorie": "produit_laitier",
+      "proteine": null,
+      "rayon": "cremerie",
+      "unite_achat": null,
+      "pas_achat": null,
+      "garde_manger": false
+    },
+    {
+      "slug": "burrata",
+      "libelle": "Burrata",
+      "formulations": [
+        "burrata",
+        "burratas",
+        "stracciatella"
+      ],
+      "categorie": "produit_laitier",
+      "proteine": null,
+      "rayon": "cremerie",
+      "unite_achat": null,
+      "pas_achat": null,
+      "garde_manger": false
+    },
+    {
+      "slug": "cepe",
+      "libelle": "Cèpe",
+      "formulations": [
+        "cepe",
+        "cepes",
+        "cepes seches",
+        "cepe seche"
+      ],
+      "categorie": "legume",
+      "proteine": null,
+      "rayon": "fruits_legumes",
+      "unite_achat": null,
+      "pas_achat": null,
+      "garde_manger": false
+    },
+    {
+      "slug": "champagne",
+      "libelle": "Champagne",
+      "formulations": [
+        "champagne",
+        "cremant"
+      ],
+      "categorie": "boisson",
+      "proteine": null,
+      "rayon": "boissons",
+      "unite_achat": null,
+      "pas_achat": null,
+      "garde_manger": false
+    },
+    {
+      "slug": "chapon",
+      "libelle": "Chapon",
+      "formulations": [
+        "chapon",
+        "chapon jaune"
+      ],
+      "categorie": "viande",
+      "proteine": "volaille",
+      "rayon": "boucherie",
+      "unite_achat": null,
+      "pas_achat": null,
+      "garde_manger": false
+    },
+    {
+      "slug": "choucroute",
+      "libelle": "Choucroute",
+      "formulations": [
+        "choucroute",
+        "choucroute cuite"
+      ],
+      "categorie": "legume",
+      "proteine": null,
+      "rayon": "epicerie",
+      "unite_achat": null,
+      "pas_achat": null,
+      "garde_manger": false
+    },
+    {
+      "slug": "crepe",
+      "libelle": "Crêpe",
+      "formulations": [
+        "crepe",
+        "crepes"
+      ],
+      "categorie": "feculent",
+      "proteine": null,
+      "rayon": "epicerie",
+      "unite_achat": null,
+      "pas_achat": null,
+      "garde_manger": false
+    },
+    {
+      "slug": "crepe_dentelle",
+      "libelle": "Crêpe dentelle",
+      "formulations": [
+        "crepe dentelle",
+        "crepes dentelles",
+        "crepe dentelle s",
+        "feuillantine",
+        "feuilletine",
+        "gavotte",
+        "gavottes"
+      ],
+      "categorie": "epicerie",
+      "proteine": null,
+      "rayon": "epicerie",
+      "unite_achat": null,
+      "pas_achat": null,
+      "garde_manger": true
+    },
+    {
+      "slug": "croissant",
+      "libelle": "Croissant",
+      "formulations": [
+        "croissant",
+        "croissants"
+      ],
+      "categorie": "feculent",
+      "proteine": null,
+      "rayon": "boulangerie",
+      "unite_achat": null,
+      "pas_achat": null,
+      "garde_manger": false
+    },
+    {
+      "slug": "focaccia",
+      "libelle": "Focaccia",
+      "formulations": [
+        "focaccia",
+        "focaccias"
+      ],
+      "categorie": "feculent",
+      "proteine": null,
+      "rayon": "boulangerie",
+      "unite_achat": null,
+      "pas_achat": null,
+      "garde_manger": false
+    },
+    {
+      "slug": "groseille",
+      "libelle": "Groseille",
+      "formulations": [
+        "groseille",
+        "groseilles"
+      ],
+      "categorie": "fruit",
+      "proteine": null,
+      "rayon": "fruits_legumes",
+      "unite_achat": null,
+      "pas_achat": null,
+      "garde_manger": false
+    },
+    {
+      "slug": "herbes_fraiches",
+      "libelle": "Herbes fraîches",
+      "formulations": [
+        "herbes fraiches",
+        "herbe fraiche",
+        "herbes"
+      ],
+      "categorie": "aromate",
+      "proteine": null,
+      "rayon": "fruits_legumes",
+      "unite_achat": null,
+      "pas_achat": null,
+      "garde_manger": false
+    },
+    {
+      "slug": "huitre",
+      "libelle": "Huître",
+      "formulations": [
+        "huitre",
+        "huitres",
+        "huitre creuse",
+        "huitres creuses"
+      ],
+      "categorie": "poisson",
+      "proteine": "fruits_de_mer",
+      "rayon": "poissonnerie",
+      "unite_achat": null,
+      "pas_achat": null,
+      "garde_manger": false
+    },
+    {
+      "slug": "kumquat",
+      "libelle": "Kumquat",
+      "formulations": [
+        "kumquat",
+        "kumquats"
+      ],
+      "categorie": "fruit",
+      "proteine": null,
+      "rayon": "fruits_legumes",
+      "unite_achat": null,
+      "pas_achat": null,
+      "garde_manger": false
+    },
+    {
+      "slug": "langoustine",
+      "libelle": "Langoustine",
+      "formulations": [
+        "langoustine",
+        "langoustines",
+        "queue de langoustine",
+        "queues de langoustines"
+      ],
+      "categorie": "poisson",
+      "proteine": "fruits_de_mer",
+      "rayon": "poissonnerie",
+      "unite_achat": null,
+      "pas_achat": null,
+      "garde_manger": false
+    },
+    {
+      "slug": "lasagne",
+      "libelle": "Feuille de lasagne",
+      "formulations": [
+        "feuille de lasagne",
+        "feuilles de lasagnes",
+        "feuille lasagnes",
+        "lasagne",
+        "lasagnes"
+      ],
+      "categorie": "feculent",
+      "proteine": null,
+      "rayon": "epicerie",
+      "unite_achat": null,
+      "pas_achat": null,
+      "garde_manger": false
+    },
+    {
+      "slug": "meringue",
+      "libelle": "Meringue",
+      "formulations": [
+        "meringue",
+        "meringues"
+      ],
+      "categorie": "epicerie",
+      "proteine": null,
+      "rayon": "epicerie",
+      "unite_achat": null,
+      "pas_achat": null,
+      "garde_manger": false
+    },
+    {
+      "slug": "mirin",
+      "libelle": "Mirin",
+      "formulations": [
+        "mirin"
+      ],
+      "categorie": "epicerie",
+      "proteine": null,
+      "rayon": "epicerie",
+      "unite_achat": null,
+      "pas_achat": null,
+      "garde_manger": true
+    },
+    {
+      "slug": "mulet",
+      "libelle": "Mulet",
+      "formulations": [
+        "mulet"
+      ],
+      "categorie": "poisson",
+      "proteine": "poisson",
+      "rayon": "poissonnerie",
+      "unite_achat": null,
+      "pas_achat": null,
+      "garde_manger": false
+    },
+    {
+      "slug": "ortie",
+      "libelle": "Ortie",
+      "formulations": [
+        "ortie",
+        "orties",
+        "feuille d ortie",
+        "feuilles d orties"
+      ],
+      "categorie": "legume",
+      "proteine": null,
+      "rayon": "fruits_legumes",
+      "unite_achat": null,
+      "pas_achat": null,
+      "garde_manger": false
+    },
+    {
+      "slug": "os_a_moelle",
+      "libelle": "Os à moelle",
+      "formulations": [
+        "os a moelle",
+        "os a moelles"
+      ],
+      "categorie": "viande",
+      "proteine": "viande_rouge",
+      "rayon": "boucherie",
+      "unite_achat": null,
+      "pas_achat": null,
+      "garde_manger": false
+    },
+    {
+      "slug": "pain_hamburger",
+      "libelle": "Pain à hamburger",
+      "formulations": [
+        "pain a hamburger",
+        "pains pour hamburger",
+        "pain pour hamburger",
+        "pain hamburger"
+      ],
+      "categorie": "feculent",
+      "proteine": null,
+      "rayon": "boulangerie",
+      "unite_achat": null,
+      "pas_achat": null,
+      "garde_manger": false
+    },
+    {
+      "slug": "pate_a_pinsa",
+      "libelle": "Pâte à pinsa",
+      "formulations": [
+        "pate a pinsa"
+      ],
+      "categorie": "feculent",
+      "proteine": null,
+      "rayon": "epicerie",
+      "unite_achat": null,
+      "pas_achat": null,
+      "garde_manger": false
+    },
+    {
+      "slug": "pate_filo",
+      "libelle": "Pâte filo",
+      "formulations": [
+        "pate filo",
+        "pates filo",
+        "feuille de filo",
+        "feuilles de filo"
+      ],
+      "categorie": "feculent",
+      "proteine": null,
+      "rayon": "epicerie",
+      "unite_achat": null,
+      "pas_achat": null,
+      "garde_manger": false
+    },
+    {
+      "slug": "pecorino",
+      "libelle": "Pecorino",
+      "formulations": [
+        "pecorino",
+        "pecorino romano",
+        "pecorino sardo",
+        "pecorino toscano"
+      ],
+      "categorie": "produit_laitier",
+      "proteine": null,
+      "rayon": "cremerie",
+      "unite_achat": null,
+      "pas_achat": null,
+      "garde_manger": false
+    },
+    {
+      "slug": "pectine",
+      "libelle": "Pectine",
+      "formulations": [
+        "pectine",
+        "pectine nh"
+      ],
+      "categorie": "epicerie",
+      "proteine": null,
+      "rayon": "epicerie",
+      "unite_achat": null,
+      "pas_achat": null,
+      "garde_manger": true
+    },
+    {
+      "slug": "piadina",
+      "libelle": "Piadina",
+      "formulations": [
+        "piadina",
+        "piadinas"
+      ],
+      "categorie": "feculent",
+      "proteine": null,
+      "rayon": "epicerie",
+      "unite_achat": null,
+      "pas_achat": null,
+      "garde_manger": false
+    },
+    {
+      "slug": "pintade",
+      "libelle": "Pintade",
+      "formulations": [
+        "pintade",
+        "pintades",
+        "supreme de pintade",
+        "chapon de pintade"
+      ],
+      "categorie": "viande",
+      "proteine": "volaille",
+      "rayon": "boucherie",
+      "unite_achat": null,
+      "pas_achat": null,
+      "garde_manger": false
+    },
+    {
+      "slug": "turbot",
+      "libelle": "Turbot",
+      "formulations": [
+        "turbot"
+      ],
+      "categorie": "poisson",
+      "proteine": "poisson",
+      "rayon": "poissonnerie",
+      "unite_achat": null,
+      "pas_achat": null,
+      "garde_manger": false
+    },
+    {
+      "slug": "vodka",
+      "libelle": "Vodka",
+      "formulations": [
+        "vodka"
+      ],
+      "categorie": "boisson",
+      "proteine": null,
+      "rayon": "boissons",
+      "unite_achat": null,
+      "pas_achat": null,
+      "garde_manger": false
+    },
+    {
+      "slug": "vol_au_vent",
+      "libelle": "Vol-au-vent",
+      "formulations": [
+        "vol au vent",
+        "vols au vent",
+        "croute de bouchee a la reine",
+        "bouchee a la reine"
+      ],
+      "categorie": "feculent",
+      "proteine": null,
+      "rayon": "epicerie",
+      "unite_achat": null,
+      "pas_achat": null,
+      "garde_manger": false
+    },
+    {
+      "slug": "zaatar",
+      "libelle": "Zaatar",
+      "formulations": [
+        "zaatar",
+        "za atar"
+      ],
+      "categorie": "aromate",
+      "proteine": null,
+      "rayon": "epicerie",
+      "unite_achat": null,
+      "pas_achat": null,
+      "garde_manger": true
+    },
+    {
+      "slug": "agar_agar",
+      "libelle": "Agar agar",
+      "formulations": [
+        "agar agar"
+      ],
+      "categorie": "epicerie",
+      "proteine": null,
+      "rayon": "epicerie"
+    },
+    {
+      "slug": "algue",
+      "libelle": "Algue",
+      "formulations": [
+        "nori",
+        "feuille de nori"
+      ],
+      "categorie": "legume",
+      "proteine": null,
+      "rayon": "fruits_legumes"
+    },
+    {
+      "slug": "anis",
+      "libelle": "Anis",
+      "formulations": [
+        "graines d anis",
+        "graine d anis"
+      ],
+      "categorie": "aromate",
+      "proteine": null,
+      "rayon": "epicerie"
+    },
+    {
+      "slug": "buche_de_chevre",
+      "libelle": "Bûche de chèvre",
+      "formulations": [
+        "buche sainte maure",
+        "sainte maure",
+        "buche de chevre"
+      ],
+      "categorie": "produit_laitier",
+      "proteine": null,
+      "rayon": "cremerie"
+    },
+    {
+      "slug": "canard",
+      "libelle": "Canard",
+      "formulations": [
+        "canette",
+        "filet de canette"
+      ],
+      "categorie": "viande",
+      "proteine": "volaille",
+      "rayon": "boucherie"
+    },
+    {
+      "slug": "chanterelle",
+      "libelle": "Chanterelle",
+      "formulations": [
+        "girolle",
+        "girolles"
+      ],
+      "categorie": "legume",
+      "proteine": null,
+      "rayon": "fruits_legumes"
+    },
+    {
+      "slug": "chataigne",
+      "libelle": "Châtaigne",
+      "formulations": [
+        "marron",
+        "marrons",
+        "marrons cuits"
+      ],
+      "categorie": "epicerie",
+      "proteine": null,
+      "rayon": "epicerie"
+    },
+    {
+      "slug": "chou_de_bruxelles",
+      "libelle": "Chou de Bruxelles",
+      "formulations": [
+        "chou de bruxelles",
+        "choux de bruxelles"
+      ],
+      "categorie": "legume",
+      "proteine": null,
+      "rayon": "fruits_legumes"
+    },
+    {
+      "slug": "clou_de_girofle",
+      "libelle": "Clou de girofle",
+      "formulations": [
+        "girofle",
+        "girofle moulu",
+        "clous de girofle"
+      ],
+      "categorie": "aromate",
+      "proteine": null,
+      "rayon": "epicerie"
+    },
+    {
+      "slug": "colorant_alimentaire",
+      "libelle": "Colorant alimentaire",
+      "formulations": [
+        "colorant",
+        "colorant rouge",
+        "colorant noir"
+      ],
+      "categorie": "epicerie",
+      "proteine": null,
+      "rayon": "epicerie"
+    },
+    {
+      "slug": "courge_butternut",
+      "libelle": "Courge butternut",
+      "formulations": [
+        "butternut"
+      ],
+      "categorie": "legume",
+      "proteine": null,
+      "rayon": "fruits_legumes"
+    },
+    {
+      "slug": "epinard",
+      "libelle": "epinard",
+      "formulations": [
+        "pousse d epinard",
+        "pousses d epinards"
+      ],
+      "categorie": "legume",
+      "proteine": null,
+      "rayon": "fruits_legumes"
+    },
+    {
+      "slug": "fromage",
+      "libelle": "Fromage",
+      "formulations": [
+        "fontina",
+        "quartirolo",
+        "scamorza",
+        "scarmoza",
+        "caciocavallo",
+        "taleggio",
+        "kefalotyri",
+        "montasio",
+        "manouri",
+        "asiago"
+      ],
+      "categorie": "produit_laitier",
+      "proteine": null,
+      "rayon": "cremerie"
+    },
+    {
+      "slug": "fromage_frais",
+      "libelle": "Fromage frais",
+      "formulations": [
+        "st moret",
+        "stracchino",
+        "cream cheese"
+      ],
+      "categorie": "produit_laitier",
+      "proteine": null,
+      "rayon": "cremerie"
+    },
+    {
+      "slug": "fruit_de_mer",
+      "libelle": "Fruit de mer",
+      "formulations": [
+        "couteau",
+        "couteaux"
+      ],
+      "categorie": "poisson",
+      "proteine": "fruits_de_mer",
+      "rayon": "poissonnerie"
+    },
+    {
+      "slug": "graine_de_pavot",
+      "libelle": "Graine de pavot",
+      "formulations": [
+        "graines de pavot"
+      ],
+      "categorie": "aromate",
+      "proteine": null,
+      "rayon": "epicerie"
+    },
+    {
+      "slug": "herbes_de_provence",
+      "libelle": "herbes de provence",
+      "formulations": [
+        "herbes sechees"
+      ],
+      "categorie": "aromate",
+      "proteine": null,
+      "rayon": "epicerie"
+    },
+    {
+      "slug": "jus_de_fruits",
+      "libelle": "Jus de fruits",
+      "formulations": [
+        "jus de cranberry",
+        "jus de canneberge"
+      ],
+      "categorie": "boisson",
+      "proteine": null,
+      "rayon": "boissons"
+    },
+    {
+      "slug": "noix_de_muscade",
+      "libelle": "Noix de muscade",
+      "formulations": [
+        "muscade"
+      ],
+      "categorie": "aromate",
+      "proteine": null,
+      "rayon": "epicerie"
+    },
+    {
+      "slug": "oeuf",
+      "libelle": "oeuf",
+      "formulations": [
+        "jaune d oeuf",
+        "jaunes d oeuf",
+        "jaune",
+        "jaunes"
+      ],
+      "categorie": "produit_laitier",
+      "proteine": "oeuf",
+      "rayon": "cremerie"
+    },
+    {
+      "slug": "pain",
+      "libelle": "pain",
+      "formulations": [
+        "tranche de pain",
+        "tranches de pains",
+        "pain de campagne"
+      ],
+      "categorie": "feculent",
+      "proteine": null,
+      "rayon": "boulangerie"
+    },
+    {
+      "slug": "parmesan",
+      "libelle": "parmesan",
+      "formulations": [
+        "grana padano"
+      ],
+      "categorie": "produit_laitier",
+      "proteine": null,
+      "rayon": "cremerie"
+    },
+    {
+      "slug": "pates",
+      "libelle": "pates",
+      "formulations": [
+        "orzo"
+      ],
+      "categorie": "feculent",
+      "proteine": null,
+      "rayon": "epicerie"
+    },
+    {
+      "slug": "pois_gourmand",
+      "libelle": "Pois gourmand",
+      "formulations": [
+        "pois mange tout"
+      ],
+      "categorie": "legume",
+      "proteine": null,
+      "rayon": "fruits_legumes"
+    },
+    {
+      "slug": "poulet",
+      "libelle": "poulet",
+      "formulations": [
+        "poularde"
+      ],
+      "categorie": "viande",
+      "proteine": "volaille",
+      "rayon": "boucherie"
+    },
+    {
+      "slug": "pralin",
+      "libelle": "Pralin",
+      "formulations": [
+        "praline"
+      ],
+      "categorie": "epicerie",
+      "proteine": null,
+      "rayon": "epicerie"
+    },
+    {
+      "slug": "pruneau",
+      "libelle": "Pruneau",
+      "formulations": [
+        "pruneau denoyaute",
+        "pruneaux denoyautes"
+      ],
+      "categorie": "fruit",
+      "proteine": null,
+      "rayon": "fruits_legumes"
+    },
+    {
+      "slug": "ravioli",
+      "libelle": "Ravioli",
+      "formulations": [
+        "raviole",
+        "ravioles",
+        "raviole du dauphine"
+      ],
+      "categorie": "feculent",
+      "proteine": null,
+      "rayon": "epicerie"
+    },
+    {
+      "slug": "speculoos",
+      "libelle": "Spéculoos",
+      "formulations": [
+        "speculos",
+        "poudre de speculos"
+      ],
+      "categorie": "feculent",
+      "proteine": null,
+      "rayon": "epicerie"
+    },
+    {
+      "slug": "vin_blanc",
+      "libelle": "vin blanc",
+      "formulations": [
+        "riesling"
+      ],
+      "categorie": "epicerie",
+      "proteine": null,
+      "rayon": "epicerie"
+    },
+    {
+      "slug": "zeste_d_orange",
+      "libelle": "Zeste d'orange",
+      "formulations": [
+        "ecorce d orange",
+        "ecorces d orange"
+      ],
+      "categorie": "fruit",
+      "proteine": null,
+      "rayon": "fruits_legumes"
+    }
+  ],
+  "unites_nouvelles": [
+    {
+      "slug": "queue",
+      "libelle": "queue",
+      "abreviations": [
+        "queues"
+      ],
+      "dimension": "denombrement",
+      "expression_pint": null
+    },
+    {
+      "slug": "grappe",
+      "libelle": "grappe",
+      "abreviations": [
+        "grappes"
+      ],
+      "dimension": "denombrement",
+      "expression_pint": null
+    },
+    {
+      "slug": "laniere",
+      "libelle": "laniere",
+      "abreviations": [
+        "lanieres"
+      ],
+      "dimension": "denombrement",
+      "expression_pint": null
+    }
+  ],
+  "lignes": [
+    {
+      "ref": "13e34f4dfb887a76:11",
+      "ingredient_id": "feuille_de_gelatine",
+      "facultatif": false
+    },
+    {
+      "ref": "262c4aa13fda3760:11",
+      "ingredient_id": "feuille_de_gelatine",
+      "facultatif": false
+    },
+    {
+      "ref": "443e391b57f4bd03:4",
+      "ingredient_id": "feuille_de_gelatine",
+      "facultatif": false
+    },
+    {
+      "ref": "c35f9d0c9c97dbd7:16",
+      "ingredient_id": "feuille_de_gelatine",
+      "facultatif": false
+    },
+    {
+      "ref": "dd4a85e5c979894a:9",
+      "ingredient_id": "feuille_de_gelatine",
+      "facultatif": false
+    },
+    {
+      "ref": "f34fa8bc5ce52f6b:11",
+      "ingredient_id": "feuille_de_gelatine",
+      "facultatif": false
+    },
+    {
+      "ref": "f4624273e50f431a:8",
+      "ingredient_id": "feuille_de_gelatine",
+      "facultatif": false
+    },
+    {
+      "ref": "d5b457e9a5d422e9:11",
+      "ingredient_id": "crepe_dentelle",
+      "facultatif": false
+    },
+    {
+      "ref": "e4cdf5aede3ad1d8:8",
+      "ingredient_id": "crepe_dentelle",
+      "facultatif": false
+    },
+    {
+      "ref": "e95055d34aeb02eb:7",
+      "ingredient_id": "crepe_dentelle",
+      "facultatif": false
+    },
+    {
+      "ref": "eef7e393ffd3a61f:8",
+      "ingredient_id": "crepe_dentelle",
+      "facultatif": false
+    },
+    {
+      "ref": "f4624273e50f431a:12",
+      "ingredient_id": "crepe_dentelle",
+      "facultatif": false
+    },
+    {
+      "ref": "262c4aa13fda3760:13",
+      "ingredient_id": "crepe_dentelle",
+      "facultatif": false
+    },
+    {
+      "ref": "381cdfdc7fc75c82:8",
+      "ingredient_id": "crepe_dentelle",
+      "facultatif": false
+    },
+    {
+      "ref": "443e391b57f4bd03:16",
+      "ingredient_id": "crepe_dentelle",
+      "facultatif": false
+    },
+    {
+      "ref": "a409390b1e475c22:12",
+      "ingredient_id": "crepe_dentelle",
+      "facultatif": false
+    },
+    {
+      "ref": "f34fa8bc5ce52f6b:7",
+      "ingredient_id": "crepe_dentelle",
+      "facultatif": false
+    },
+    {
+      "ref": "1649939536616eb7:4",
+      "ingredient_id": "pectine",
+      "facultatif": false
+    },
+    {
+      "ref": "443e391b57f4bd03:7",
+      "ingredient_id": "pectine",
+      "facultatif": false
+    },
+    {
+      "ref": "a409390b1e475c22:14",
+      "ingredient_id": "pectine",
+      "facultatif": false
+    },
+    {
+      "ref": "b049378858eee084:13",
+      "ingredient_id": "pectine",
+      "facultatif": false
+    },
+    {
+      "ref": "63be9e156aa72aa9:12",
+      "ingredient_id": "pralin",
+      "facultatif": false
+    },
+    {
+      "ref": "d5b457e9a5d422e9:10",
+      "ingredient_id": "pralin",
+      "facultatif": false
+    },
+    {
+      "ref": "dd4a85e5c979894a:10",
+      "ingredient_id": "pralin",
+      "facultatif": false
+    },
+    {
+      "ref": "0677fd73f77b243d:1",
+      "ingredient_id": "huitre",
+      "facultatif": false
+    },
+    {
+      "ref": "27b69ff1743847ff:1",
+      "ingredient_id": "huitre",
+      "facultatif": false
+    },
+    {
+      "ref": "4e167f9e1aa6a7bd:1",
+      "ingredient_id": "huitre",
+      "facultatif": false
+    },
+    {
+      "ref": "0b83fbe01d128a76:2",
+      "ingredient_id": "courge_butternut",
+      "facultatif": false
+    },
+    {
+      "ref": "56ef619e1309b884:2",
+      "ingredient_id": "courge_butternut",
+      "facultatif": false
+    },
+    {
+      "ref": "6c66797d5e998a62:9",
+      "ingredient_id": "feuille_de_gelatine",
+      "facultatif": false
+    },
+    {
+      "ref": "d5b457e9a5d422e9:8",
+      "ingredient_id": "feuille_de_gelatine",
+      "facultatif": false
+    },
+    {
+      "ref": "8c292e36abc9c697:1",
+      "ingredient_id": "huitre",
+      "facultatif": false
+    },
+    {
+      "ref": "91d5673d1068fb52:1",
+      "ingredient_id": "huitre",
+      "facultatif": false
+    },
+    {
+      "ref": "333c5639f45f970e:1",
+      "ingredient_id": "huitre",
+      "facultatif": false
+    },
+    {
+      "ref": "43cb9964148fd5b6:1",
+      "ingredient_id": "huitre",
+      "facultatif": false
+    },
+    {
+      "ref": "13e34f4dfb887a76:13",
+      "ingredient_id": "pralin",
+      "facultatif": false
+    },
+    {
+      "ref": "f92a3eeb1761643c:15",
+      "ingredient_id": "pralin",
+      "facultatif": false
+    },
+    {
+      "ref": "54807d7e5e4a6426:5",
+      "ingredient_id": "feuille_de_gelatine",
+      "facultatif": false
+    },
+    {
+      "ref": "7f48eaf1e9de1a95:12",
+      "ingredient_id": "feuille_de_gelatine",
+      "facultatif": false
+    },
+    {
+      "ref": "1380b7dbf9420998:1",
+      "ingredient_id": "buche_de_chevre",
+      "facultatif": false
+    },
+    {
+      "ref": "86e51419dc637f37:2",
+      "ingredient_id": "buche_de_chevre",
+      "facultatif": false
+    },
+    {
+      "ref": "8260e4e5938fd932:12",
+      "ingredient_id": "feuille_de_gelatine",
+      "facultatif": false
+    },
+    {
+      "ref": "e82c1f9ad32e94ce:13",
+      "ingredient_id": "feuille_de_gelatine",
+      "facultatif": false
+    },
+    {
+      "ref": "45b4eb94ed43fd95:2",
+      "ingredient_id": "pain",
+      "facultatif": false
+    },
+    {
+      "ref": "51f7544a14208f31:2",
+      "ingredient_id": "pain",
+      "facultatif": false
+    },
+    {
+      "ref": "1f5644dec94777f2:16",
+      "ingredient_id": "crepe_dentelle",
+      "facultatif": false
+    },
+    {
+      "ref": "63be9e156aa72aa9:13",
+      "ingredient_id": "crepe_dentelle",
+      "facultatif": false
+    },
+    {
+      "ref": "2b2dafefa134a51d:16",
+      "ingredient_id": "feuille_de_gelatine",
+      "facultatif": false
+    },
+    {
+      "ref": "f92a3eeb1761643c:13",
+      "ingredient_id": "feuille_de_gelatine",
+      "facultatif": false
+    },
+    {
+      "ref": "443e391b57f4bd03:22",
+      "ingredient_id": "colorant_alimentaire",
+      "facultatif": false
+    },
+    {
+      "ref": "f92a3eeb1761643c:21",
+      "ingredient_id": "colorant_alimentaire",
+      "facultatif": false
+    },
+    {
+      "ref": "863fb1ade729fc37:7",
+      "ingredient_id": "citron",
+      "facultatif": false
+    },
+    {
+      "ref": "f48a483c79236d99:5",
+      "ingredient_id": "focaccia",
+      "facultatif": false
+    },
+    {
+      "ref": "a73bf41dde118647:4",
+      "ingredient_id": "chanterelle",
+      "facultatif": false
+    },
+    {
+      "ref": "a73bf41dde118647:5",
+      "ingredient_id": "chataigne",
+      "facultatif": false
+    },
+    {
+      "ref": "ccaf5698a131a116:2",
+      "ingredient_id": "fromage_frais",
+      "facultatif": false
+    },
+    {
+      "ref": "287084212fb819fb:1",
+      "ingredient_id": "buche_de_chevre",
+      "facultatif": false
+    },
+    {
+      "ref": "e112c020add7ed5e:3",
+      "ingredient_id": "anis",
+      "facultatif": false
+    },
+    {
+      "ref": "e112c020add7ed5e:2",
+      "ingredient_id": "graine_de_pavot",
+      "facultatif": false
+    },
+    {
+      "ref": "f21d58394aabde9f:5",
+      "ingredient_id": "zaatar",
+      "facultatif": false
+    },
+    {
+      "ref": "85e283424832adfd:15",
+      "ingredient_id": "speculoos",
+      "facultatif": false
+    },
+    {
+      "ref": "f959b12d7306c35a:8",
+      "ingredient_id": "herbes_de_provence",
+      "facultatif": false
+    },
+    {
+      "ref": "a0f6d21d6cf8e5f1:4",
+      "ingredient_id": "algue",
+      "facultatif": false
+    },
+    {
+      "ref": "6bdc7bb4c664d68e:1",
+      "ingredient_id": "canard",
+      "facultatif": false
+    },
+    {
+      "ref": "3be8cada1e524c4d:1",
+      "ingredient_id": "burrata",
+      "facultatif": false
+    },
+    {
+      "ref": "82e170d886abc42a:1",
+      "facultatif": true
+    },
+    {
+      "ref": "70f8291b99754734:23",
+      "ingredient_id": "groseille",
+      "facultatif": false
+    },
+    {
+      "ref": "863fb1ade729fc37:1",
+      "ingredient_id": "mulet",
+      "facultatif": false
+    },
+    {
+      "ref": "08de531e11b96673:12",
+      "ingredient_id": "noix_de_muscade",
+      "facultatif": false
+    },
+    {
+      "ref": "3be8cada1e524c4d:2",
+      "ingredient_id": "pate_a_pinsa",
+      "facultatif": false
+    },
+    {
+      "ref": "66c00b58d052bce1:1",
+      "ingredient_id": "pintade",
+      "facultatif": false
+    },
+    {
+      "ref": "11a9e035f7c42eb5:1",
+      "ingredient_id": "chapon",
+      "facultatif": false
+    },
+    {
+      "ref": "885599d111100f35:1",
+      "ingredient_id": "pintade",
+      "facultatif": false
+    },
+    {
+      "ref": "70f8291b99754734:3",
+      "ingredient_id": "pintade",
+      "facultatif": false
+    },
+    {
+      "ref": "a73bf41dde118647:1",
+      "ingredient_id": "poulet",
+      "facultatif": false
+    },
+    {
+      "ref": "013ae4cc246d60a1:8",
+      "ingredient_id": "clou_de_girofle",
+      "facultatif": false
+    },
+    {
+      "ref": "a79e4d75a394704c:1",
+      "ingredient_id": "huitre",
+      "facultatif": false
+    },
+    {
+      "ref": "70f8291b99754734:5",
+      "ingredient_id": "chataigne",
+      "facultatif": false
+    },
+    {
+      "ref": "db7579a0c5738ae8:12",
+      "ingredient_id": "baie_de_genievre",
+      "facultatif": false
+    },
+    {
+      "ref": "85e283424832adfd:4",
+      "facultatif": true
+    },
+    {
+      "ref": "c35f9d0c9c97dbd7:11",
+      "ingredient_id": "crepe_dentelle",
+      "facultatif": false
+    },
+    {
+      "ref": "f92a3eeb1761643c:16",
+      "ingredient_id": "crepe_dentelle",
+      "facultatif": false
+    },
+    {
+      "ref": "45b4eb94ed43fd95:1",
+      "ingredient_id": "fromage",
+      "facultatif": false
+    },
+    {
+      "ref": "29cae37859a685e6:1",
+      "ingredient_id": "fromage",
+      "facultatif": false
+    },
+    {
+      "ref": "8220dbf6c1d69e34:1",
+      "ingredient_id": "fromage",
+      "facultatif": false
+    },
+    {
+      "ref": "0b83fbe01d128a76:1",
+      "ingredient_id": "fromage",
+      "facultatif": false
+    },
+    {
+      "ref": "f4745476fd98433c:3",
+      "ingredient_id": "pois_gourmand",
+      "facultatif": false
+    },
+    {
+      "ref": "37cedda35e818e7f:1",
+      "ingredient_id": "fromage",
+      "facultatif": false
+    },
+    {
+      "ref": "6a5c9651d18697a1:12",
+      "ingredient_id": "fromage",
+      "facultatif": false
+    },
+    {
+      "ref": "7a1d3b2f6e49ebe9:6",
+      "ingredient_id": "epinard",
+      "facultatif": false
+    },
+    {
+      "ref": "abf493fcb33544d1:1",
+      "ingredient_id": "courge_butternut",
+      "facultatif": false
+    },
+    {
+      "ref": "b8fdcdb3b4c30cfa:1",
+      "ingredient_id": "vodka",
+      "facultatif": false
+    },
+    {
+      "ref": "f53bcdf0fad5e582:1",
+      "ingredient_id": "lasagne",
+      "facultatif": false
+    },
+    {
+      "ref": "43cb9964148fd5b6:7",
+      "facultatif": true
+    },
+    {
+      "ref": "b8fdcdb3b4c30cfa:6",
+      "facultatif": true
+    },
+    {
+      "ref": "443e391b57f4bd03:18",
+      "facultatif": true
+    },
+    {
+      "ref": "f152870d477226e4:1",
+      "ingredient_id": "fromage_frais",
+      "facultatif": false
+    },
+    {
+      "ref": "e112c020add7ed5e:7",
+      "ingredient_id": "bisque",
+      "facultatif": false
+    },
+    {
+      "ref": "1649939536616eb7:18",
+      "facultatif": true
+    },
+    {
+      "ref": "b049378858eee084:18",
+      "facultatif": true
+    },
+    {
+      "ref": "c4456ae286b6899d:1",
+      "ingredient_id": "fromage",
+      "facultatif": false
+    },
+    {
+      "ref": "27b69ff1743847ff:3",
+      "ingredient_id": "epinard",
+      "facultatif": false
+    },
+    {
+      "ref": "3b699eac125edb8d:1",
+      "ingredient_id": "burrata",
+      "facultatif": false
+    },
+    {
+      "ref": "82b84c45b517529d:17",
+      "ingredient_id": "feuille_de_gelatine",
+      "facultatif": false
+    },
+    {
+      "ref": "c7628e6308edf40a:9",
+      "ingredient_id": "croissant",
+      "facultatif": false
+    },
+    {
+      "ref": "1f5644dec94777f2:9",
+      "ingredient_id": "agar_agar",
+      "facultatif": false
+    },
+    {
+      "ref": "b049378858eee084:17",
+      "ingredient_id": "colorant_alimentaire",
+      "facultatif": false
+    },
+    {
+      "ref": "8220dbf6c1d69e34:2",
+      "ingredient_id": "pain_hamburger",
+      "facultatif": false
+    },
+    {
+      "ref": "a582209b98769580:1",
+      "ingredient_id": "ravioli",
+      "facultatif": false
+    },
+    {
+      "ref": "29cae37859a685e6:2",
+      "ingredient_id": "piadina",
+      "facultatif": false
+    },
+    {
+      "ref": "a601c9f77369670a:3",
+      "ingredient_id": "os_a_moelle",
+      "facultatif": false
+    },
+    {
+      "ref": "e95055d34aeb02eb:8",
+      "ingredient_id": "feuille_de_gelatine",
+      "facultatif": false
+    },
+    {
+      "ref": "287084212fb819fb:2",
+      "ingredient_id": "cepe",
+      "facultatif": false
+    },
+    {
+      "ref": "85e283424832adfd:6",
+      "ingredient_id": "speculoos",
+      "facultatif": false
+    },
+    {
+      "ref": "06e1a2faa4d30415:4",
+      "ingredient_id": "fruit_de_mer",
+      "facultatif": false
+    },
+    {
+      "ref": "48f0f7d2ffe96cb0:4",
+      "ingredient_id": "chataigne",
+      "facultatif": false
+    },
+    {
+      "ref": "a582209b98769580:5",
+      "ingredient_id": "bleu_d_auvergne",
+      "facultatif": false
+    },
+    {
+      "ref": "5c8d35d4904e12ec:4",
+      "ingredient_id": "pruneau",
+      "facultatif": false
+    },
+    {
+      "ref": "6a5c9651d18697a1:2",
+      "ingredient_id": "fromage",
+      "facultatif": false
+    },
+    {
+      "ref": "27b69ff1743847ff:2",
+      "ingredient_id": "ravioli",
+      "facultatif": false
+    },
+    {
+      "ref": "69c56a5997f54c28:2",
+      "ingredient_id": "burrata",
+      "facultatif": false
+    },
+    {
+      "ref": "e95055d34aeb02eb:11",
+      "ingredient_id": "oeuf",
+      "facultatif": false
+    },
+    {
+      "ref": "85e283424832adfd:9",
+      "ingredient_id": "feuille_de_gelatine",
+      "facultatif": false
+    },
+    {
+      "ref": "1f5644dec94777f2:8",
+      "ingredient_id": "pectine",
+      "facultatif": false
+    },
+    {
+      "ref": "43cb9964148fd5b6:2",
+      "ingredient_id": "oeuf",
+      "facultatif": false
+    },
+    {
+      "ref": "013ae4cc246d60a1:14",
+      "ingredient_id": "zeste_d_orange",
+      "facultatif": false
+    },
+    {
+      "ref": "b7a3ddf32cde088f:7",
+      "ingredient_id": "pectine",
+      "facultatif": false
+    },
+    {
+      "ref": "a73bf41dde118647:11",
+      "ingredient_id": "vol_au_vent",
+      "facultatif": false
+    },
+    {
+      "ref": "1f5644dec94777f2:4",
+      "ingredient_id": "feuille_de_gelatine",
+      "facultatif": false
+    },
+    {
+      "ref": "381cdfdc7fc75c82:12",
+      "ingredient_id": "pectine",
+      "facultatif": false
+    },
+    {
+      "ref": "82b84c45b517529d:12",
+      "ingredient_id": "pectine",
+      "facultatif": false
+    },
+    {
+      "ref": "8d89b0831124df24:4",
+      "ingredient_id": "kumquat",
+      "facultatif": false
+    },
+    {
+      "ref": "db7579a0c5738ae8:11",
+      "ingredient_id": "clou_de_girofle",
+      "facultatif": false
+    },
+    {
+      "ref": "b4e4643bee067858:2",
+      "ingredient_id": "pain",
+      "facultatif": false
+    },
+    {
+      "ref": "85e283424832adfd:14",
+      "facultatif": true
+    },
+    {
+      "ref": "c8c6c26156f275e3:1",
+      "ingredient_id": "pintade",
+      "facultatif": false
+    },
+    {
+      "ref": "86e51419dc637f37:1",
+      "ingredient_id": "vol_au_vent",
+      "facultatif": false
+    },
+    {
+      "ref": "b8fdcdb3b4c30cfa:3",
+      "ingredient_id": "jus_de_fruits",
+      "facultatif": false
+    },
+    {
+      "ref": "098040bfcc97a5bf:7",
+      "facultatif": true
+    },
+    {
+      "ref": "9f2d0858df4b69f1:2",
+      "ingredient_id": "choucroute",
+      "facultatif": false
+    },
+    {
+      "ref": "f98fe8e9ab0c4e17:10",
+      "ingredient_id": "crepe_dentelle",
+      "facultatif": false
+    },
+    {
+      "ref": "a409390b1e475c22:15",
+      "ingredient_id": "feuille_de_gelatine",
+      "facultatif": false
+    },
+    {
+      "ref": "e4cdf5aede3ad1d8:12",
+      "ingredient_id": "feuille_de_gelatine",
+      "facultatif": false
+    },
+    {
+      "ref": "63be9e156aa72aa9:4",
+      "facultatif": true
+    },
+    {
+      "ref": "4df389ada33f9944:2",
+      "ingredient_id": "fromage_frais",
+      "facultatif": false
+    },
+    {
+      "ref": "8260e4e5938fd932:14",
+      "ingredient_id": "crepe_dentelle",
+      "facultatif": false
+    },
+    {
+      "ref": "c01ead48b9b44c3e:1",
+      "ingredient_id": "parmesan",
+      "facultatif": false
+    },
+    {
+      "ref": "3ba963ed42c3b223:1",
+      "ingredient_id": "ortie",
+      "facultatif": false
+    },
+    {
+      "ref": "6a5c9651d18697a1:13",
+      "ingredient_id": "fromage",
+      "facultatif": false
+    },
+    {
+      "ref": "500ea72cf90b3be5:2",
+      "facultatif": true
+    },
+    {
+      "ref": "7a1d3b2f6e49ebe9:4",
+      "ingredient_id": "courge_butternut",
+      "facultatif": false
+    },
+    {
+      "ref": "811594df7e117288:2",
+      "ingredient_id": "chou_de_bruxelles",
+      "facultatif": false
+    },
+    {
+      "ref": "11a9e035f7c42eb5:5",
+      "ingredient_id": "vin_blanc",
+      "facultatif": false
+    },
+    {
+      "ref": "aaacd41e889c09ab:4",
+      "ingredient_id": "meringue",
+      "facultatif": false
+    },
+    {
+      "ref": "43cb9964148fd5b6:3",
+      "ingredient_id": "champagne",
+      "facultatif": false
+    },
+    {
+      "ref": "f4745476fd98433c:8",
+      "ingredient_id": "mirin",
+      "facultatif": false
+    },
+    {
+      "ref": "5c4d891b6bfb6532:10",
+      "ingredient_id": "pate_filo",
+      "facultatif": false
+    },
+    {
+      "ref": "0f7fe558844ba6d3:1",
+      "ingredient_id": "crepe",
+      "facultatif": false
+    },
+    {
+      "ref": "6c66797d5e998a62:12",
+      "facultatif": true
+    },
+    {
+      "ref": "e82c1f9ad32e94ce:5",
+      "ingredient_id": "crepe_dentelle",
+      "facultatif": false
+    },
+    {
+      "ref": "2b2dafefa134a51d:11",
+      "facultatif": true
+    },
+    {
+      "ref": "f98fe8e9ab0c4e17:8",
+      "ingredient_id": "pralin",
+      "facultatif": false
+    },
+    {
+      "ref": "9c24dab06456fea2:1",
+      "ingredient_id": "fromage",
+      "facultatif": false
+    },
+    {
+      "ref": "f48a483c79236d99:1",
+      "ingredient_id": "pecorino",
+      "facultatif": false
+    },
+    {
+      "ref": "c5d0d3275ae98687:1",
+      "ingredient_id": "pates",
+      "facultatif": false
+    },
+    {
+      "ref": "eef7e393ffd3a61f:11",
+      "ingredient_id": "feuille_de_gelatine",
+      "facultatif": false
+    },
+    {
+      "ref": "f2f62a151a4606c9:1",
+      "ingredient_id": "pecorino",
+      "facultatif": false
+    },
+    {
+      "ref": "2b2dafefa134a51d:3",
+      "ingredient_id": "pectine",
+      "facultatif": false
+    },
+    {
+      "ref": "5e22f6354b4d8a3d:2",
+      "ingredient_id": "langoustine",
+      "facultatif": false,
+      "unite": "queue"
+    },
+    {
+      "ref": "dd4a85e5c979894a:11",
+      "ingredient_id": "crepe_dentelle",
+      "facultatif": false
+    },
+    {
+      "ref": "13e34f4dfb887a76:14",
+      "ingredient_id": "crepe_dentelle",
+      "facultatif": false
+    },
+    {
+      "ref": "2b2dafefa134a51d:19",
+      "ingredient_id": "oeuf",
+      "facultatif": false
+    },
+    {
+      "ref": "1a56a93cdff8ad04:13",
+      "facultatif": true
+    },
+    {
+      "ref": "b4e4643bee067858:1",
+      "ingredient_id": "pecorino",
+      "facultatif": false
+    },
+    {
+      "ref": "897bdd1f842ce487:1",
+      "ingredient_id": "turbot",
+      "facultatif": false
+    },
+    {
+      "ref": "cb1d1c2f284b43aa:5",
+      "facultatif": true
+    },
+    {
+      "ref": "2ef3032b9208679d:6",
+      "ingredient_id": "herbes_fraiches",
+      "facultatif": false
+    },
+    {
+      "ref": "287084212fb819fb:7",
+      "ingredient_id": "baie_rose",
+      "facultatif": false
+    },
+    {
+      "ref": "3e6b8314b650fcb1:5",
+      "ingredient_id": "herbes_fraiches",
+      "facultatif": false
+    },
+    {
+      "ref": "07fd2bb4d134ca20:8",
+      "ingredient_id": "pruneau",
+      "facultatif": false
+    }
+  ],
+  "tags": [
+    {
+      "recette_id": "ef1d0207c7e53ae5",
+      "appareil_confiance": 1.0,
+      "appareil": "four",
+      "type_plat": "dessert"
+    },
+    {
+      "recette_id": "38207f7c96545b1d",
+      "appareil_confiance": 1.0,
+      "appareil": "sans_cuisson",
+      "type_plat": "entree"
+    },
+    {
+      "recette_id": "d5b457e9a5d422e9",
+      "appareil_confiance": 1.0,
+      "appareil": "four",
+      "type_plat": "dessert"
+    },
+    {
+      "recette_id": "0be7758074c17779",
+      "appareil_confiance": 1.0,
+      "appareil": "four",
+      "type_plat": "dessert"
+    },
+    {
+      "recette_id": "500ea72cf90b3be5",
+      "appareil_confiance": 1.0,
+      "appareil": "sans_cuisson",
+      "type_plat": "boisson"
+    },
+    {
+      "recette_id": "098040bfcc97a5bf",
+      "appareil_confiance": 1.0,
+      "appareil": "sans_cuisson",
+      "type_plat": "boisson"
+    },
+    {
+      "recette_id": "b8fdcdb3b4c30cfa",
+      "appareil_confiance": 1.0,
+      "appareil": "sans_cuisson",
+      "type_plat": "boisson"
+    },
+    {
+      "recette_id": "f48a483c79236d99",
+      "appareil_confiance": 1.0,
+      "appareil": "sans_cuisson",
+      "type_plat": "entree"
+    },
+    {
+      "recette_id": "b09bb0d7e5654c53",
+      "appareil_confiance": 1.0,
+      "appareil": "poele",
+      "type_plat": "entree"
+    },
+    {
+      "recette_id": "e82c1f9ad32e94ce",
+      "appareil_confiance": 1.0,
+      "appareil": "four",
+      "type_plat": "dessert"
+    },
+    {
+      "recette_id": "87c58c402da3fc81",
+      "appareil_confiance": 1.0,
+      "type_plat": "dessert"
+    },
+    {
+      "recette_id": "8c292e36abc9c697",
+      "appareil_confiance": 1.0,
+      "appareil": "four",
+      "type_plat": "entree"
+    },
+    {
+      "recette_id": "91d5673d1068fb52",
+      "appareil_confiance": 1.0,
+      "appareil": "sans_cuisson",
+      "type_plat": "entree"
+    },
+    {
+      "recette_id": "333c5639f45f970e",
+      "appareil_confiance": 1.0,
+      "appareil": "sans_cuisson",
+      "type_plat": "entree"
+    },
+    {
+      "recette_id": "013ae4cc246d60a1",
+      "appareil_confiance": 1.0,
+      "appareil": "four",
+      "type_plat": "dessert"
+    },
+    {
+      "recette_id": "eef7e393ffd3a61f",
+      "appareil_confiance": 1.0,
+      "appareil": "four",
+      "type_plat": "dessert"
+    },
+    {
+      "recette_id": "dd4a85e5c979894a",
+      "appareil_confiance": 1.0,
+      "appareil": "four",
+      "type_plat": "dessert"
+    },
+    {
+      "recette_id": "6c66797d5e998a62",
+      "appareil_confiance": 1.0,
+      "appareil": "four",
+      "type_plat": "dessert"
+    },
+    {
+      "recette_id": "fac905bb9d597aed",
+      "appareil_confiance": 1.0,
+      "appareil": "poele"
+    },
+    {
+      "recette_id": "691d74a3e2f54230",
+      "appareil_confiance": 1.0,
+      "appareil": "four",
+      "type_plat": "entree"
+    },
+    {
+      "recette_id": "da80b63164d83876",
+      "appareil_confiance": 1.0,
+      "appareil": "sans_cuisson",
+      "type_plat": "plat"
+    },
+    {
+      "recette_id": "abe491ae53686478",
+      "appareil_confiance": 1.0,
+      "appareil": "sans_cuisson",
+      "type_plat": "plat"
+    },
+    {
+      "recette_id": "b79917f0a87a136f",
+      "appareil_confiance": 1.0,
+      "appareil": "four",
+      "type_plat": "dessert"
+    },
+    {
+      "recette_id": "e95055d34aeb02eb",
+      "appareil_confiance": 1.0,
+      "appareil": "four",
+      "type_plat": "dessert"
+    },
+    {
+      "recette_id": "69c56a5997f54c28",
+      "appareil_confiance": 1.0,
+      "appareil": "sans_cuisson",
+      "type_plat": "entree"
+    },
+    {
+      "recette_id": "ccaf5698a131a116",
+      "appareil_confiance": 1.0,
+      "appareil": "sans_cuisson",
+      "type_plat": "entree"
+    },
+    {
+      "recette_id": "180193c40ee935f8",
+      "appareil_confiance": 1.0,
+      "appareil": "sans_cuisson",
+      "type_plat": "entree"
+    },
+    {
+      "recette_id": "cf9a1ff295670d6c",
+      "appareil_confiance": 1.0,
+      "appareil": "poele"
+    }
+  ]
+}

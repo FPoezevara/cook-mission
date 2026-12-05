@@ -66,7 +66,9 @@
       s.hidden = s.id !== "ecran-" + nom;
     });
     document.querySelectorAll("#onglets button").forEach(function (b) {
-      b.classList.toggle("actif", b.dataset.ecran === nom);
+      const actif = b.dataset.ecran === nom;
+      b.classList.toggle("actif", actif);
+      b.setAttribute("aria-current", String(actif));
     });
     if (nom === "etat") { rafraichirEtat(); }
     if (nom === "stock") { chargerStock(); }
@@ -81,18 +83,23 @@
 
   // --- ecran Etat ---
 
-  function parAppareil(repartition) {
+  function parAppareil(repartition, total) {
     const slugs = Object.keys(repartition || {}).sort();
-    if (!slugs.length) { return "<p class=\"discret\">Aucune recette taggee.</p>"; }
+    if (!slugs.length) { return "<p class=\"discret\">Aucune recette taguée.</p>"; }
     return slugs.map(function (slug) {
-      return ligne(slug, repartition[slug]);
+      return ligne(libelleTag(slug), repartition[slug]) + jauge(repartition[slug], total);
     }).join("");
+  }
+
+  function jauge(valeur, total) {
+    return "<meter class=\"part\" aria-hidden=\"true\" min=\"0\" max=\"" +
+      (total || 1) + "\" value=\"" + texte(valeur) + "\"></meter>";
   }
 
   function etatSources(sources) {
     return (sources || []).map(function (s) {
-      const etiquette = s.active ? "active" : "coupee (" + (s.dernier_motif || "?") + ")";
-      return ligne(s.slug + (s.appareil_dedie ? " — source dediee" : ""), etiquette);
+      const etiquette = s.active ? "Active" : "Coupée (" + (s.dernier_motif || "?") + ")";
+      return ligne(s.slug + (s.appareil_dedie ? " — source dédiée" : ""), etiquette);
     }).join("");
   }
 
@@ -104,9 +111,9 @@
         ligne("En consolidation", e.stock.en_consolidation) +
         ligne("Écartées", e.stock.ecartees) +
         ligne("Lignes à consolider", e.lignes_en_attente) +
-        ligne("Catégories à traduire", e.categories_en_attente) +
-        ligne("Seuil de non-répétition", e.seuil_non_repetition);
-      el("appareils").innerHTML = parAppareil(e.stock_par_appareil);
+        ligne("Catégories à traduire", e.categories_en_attente);
+      el("seuil").innerHTML = ligne("Seuil de non-répétition", e.seuil_non_repetition);
+      el("appareils").innerHTML = parAppareil(e.stock_par_appareil, e.stock.resolues);
       el("sources").innerHTML = etatSources(e.sources);
       message("alerte", e.alerte_stock
         ? "Stock sous le seuil : " + e.stock.eligibles + " recettes éligibles pour un "
@@ -198,12 +205,21 @@
     return "?" + params.join("&");
   }
 
+  function libelleTag(valeur) {
+    const libelles = {
+      airfryer: "Airfryer", cookeo: "Cookeo", four: "Four", poele: "Poêle",
+      oeuf: "Œuf", vegetal: "Végétal", entree: "Entrée", feculent: "Féculent",
+      en_consolidation: "En consolidation", ecartee: "Écartée"
+    };
+    return Object.hasOwn(libelles, valeur) ? libelles[valeur] : String(valeur).replace(/_/g, " ");
+  }
+
   function etiquettes(r) {
     const tags = [r.appareil, r.proteine, r.feculent, r.type_plat];
     if (r.appareil_secondaire) { tags.push("secondaire"); }
     if (r.frit) { tags.push("frit"); }
     return tags.filter(Boolean).map(function (t) {
-      return "<span class=\"tag\">" + texte(t) + "</span>";
+      return "<span class=\"tag\">" + texte(libelleTag(t)) + "</span>";
     }).join("");
   }
 
@@ -219,7 +235,7 @@
         return "<li><button data-id=\"" + texte(r.id) + "\">" +
           "<span class=\"titre\">" + texte(r.titre) + "</span>" +
           "<span class=\"tags\">" + etiquettes(r) +
-          (r.etat !== "resolue" ? "<span class=\"tag etat\">" + texte(r.etat) + "</span>" : "") +
+          (r.etat !== "resolue" ? "<span class=\"tag etat\">" + texte(libelleTag(r.etat)) + "</span>" : "") +
           "</span></button></li>";
       }).join("");
       el("liste").querySelectorAll("button").forEach(function (b) {
@@ -311,7 +327,9 @@
       el("convives").innerHTML = liste.filter(function (c) { return c.actif; })
         .map(function (c) {
           return "<label class=\"case\"><input type=\"checkbox\" value=\"" + texte(c.slug) +
-            "\" checked> " + texte(c.libelle) + "</label>";
+            "\" checked><span class=\"initiale\" aria-hidden=\"true\">" +
+            texte(String(c.libelle || "").charAt(0).toUpperCase()) +
+            "</span>" + texte(c.libelle) + "</label>";
         }).join("");
     }).catch(function (err) {
       message("avis-serie", "Convives indisponibles : " + err.message, "erreur");
@@ -333,10 +351,11 @@
         return "<option value=\"" + motif + "\">" + texte(MOTIFS[motif]) + "</option>";
       }).join("");
       return "<li><div class=\"repas\">" +
-        "<span class=\"titre\">" + repas.rang + ". " + texte(r.titre) + "</span>" +
+        "<span class=\"rang\">Repas " + repas.rang + "</span>" +
+        "<span class=\"titre\">" + texte(r.titre) + "</span>" +
         "<span class=\"tags\">" + etiquettes(r) +
         "<span class=\"tag\">" + texte(duree) + "</span></span>" +
-        "<div class=\"barre\"><select data-rang=\"" + repas.rang + "\">" + options +
+        "<div class=\"barre\"><select aria-label=\"Motif du refus\" data-rang=\"" + repas.rang + "\">" + options +
         "</select><button class=\"secondaire\" data-refus=\"" + repas.rang +
         "\">Refuser</button></div></div></li>";
     }).join("");
@@ -640,8 +659,8 @@
           " <button class=\"secondaire\" data-retirer=\"" + sens + ":" + texte(slug) +
           "\">retirer</button></li>";
       }).join("");
-      return "<h4>" + titre + "</h4><ul class=\"courses\">" +
-        (lignes || "<li class=\"discret\">aucun</li>") + "</ul>";
+      return "<div class=\"gout\"><h4>" + titre + "</h4><ul class=\"courses\">" +
+        (lignes || "<li class=\"discret\">aucun</li>") + "</ul></div>";
     }
     el("gouts").innerHTML = bloc("aime", "Aime") + bloc("exclut", "Exclut");
     el("gouts").querySelectorAll("[data-retirer]").forEach(function (b) {
@@ -714,13 +733,21 @@
 
   function rendreAppareils() {
     el("appareils-reglage").innerHTML = appareils.map(function (a) {
-      return "<div class=\"ligne\"><span>" + texte(a.libelle) + "</span><span>" +
+      return "<div class=\"appareil-reglage\"><div class=\"ligne\"><span>" +
+        texte(a.libelle) + "</span><span>" +
         "<input type=\"number\" step=\"0.05\" min=\"0\" max=\"1\" value=\"" +
-        a.part_cible + "\" data-part=\"" + texte(a.slug) + "\" style=\"width:5rem\">" +
+        a.part_cible + "\" aria-label=\"Part cible : " + texte(a.libelle) +
+        "\" data-part=\"" + texte(a.slug) + "\" style=\"width:5rem\">" +
         "<label class=\"case\"><input type=\"checkbox\" data-actif=\"" + texte(a.slug) +
-        "\"" + (a.actif ? " checked" : "") + "> actif</label></span></div>";
+        "\"" + (a.actif ? " checked" : "") + "> actif</label></span></div>" + jauge(a.part_cible, 1) + "</div>";
     }).join("");
   }
+
+  el("appareils-reglage").addEventListener("input", function (e) {
+    if (e.target.matches("[data-part]")) {
+      e.target.closest(".appareil-reglage").querySelector("meter").value = Number(e.target.value);
+    }
+  });
 
   el("enregistrer-appareils").addEventListener("click", function () {
     const charge = appareils.map(function (a) {
@@ -740,7 +767,7 @@
 
   function champNombre(cle, libelle, pas, valeur) {
     return "<div class=\"ligne\"><span>" + texte(libelle) + "</span>" +
-      "<input type=\"number\" step=\"" + pas + "\" value=\"" +
+      "<input type=\"number\" aria-label=\"" + texte(libelle) + "\" step=\"" + pas + "\" value=\"" +
       (valeur === undefined || valeur === null ? "" : valeur) +
       "\" data-reglage=\"" + cle + "\" style=\"width:6rem\"></div>";
   }
@@ -753,7 +780,7 @@
       }).join("") +
       "<div class=\"ligne\"><span>Entit\u00e9 de la liste de courses</span>" +
       "<input value=\"" + texte(reglages.todo_entity_id || "") +
-      "\" data-reglage=\"todo_entity_id\"></div>" +
+      "\" aria-label=\"Entité de la liste de courses\" data-reglage=\"todo_entity_id\"></div>" +
       CHAMPS_PLAFONDS.map(function (c) {
         return champNombre(c[0], c[1], 1, plafonds[c[0]]);
       }).join("");
