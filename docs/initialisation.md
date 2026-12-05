@@ -126,7 +126,8 @@ reparlera.
 Ecran **Consolidation**, section Categories a ranger.
 
 1. Chaque libelle non traduit s'affiche avec son nombre de recettes et sa source.
-2. Cliquer Plat, Entree, Dessert ou Accompagnement.
+2. Cliquer Plat, Entree, Dessert, Accompagnement ou Boisson. Les cocktails et les citronnades
+   vont dans Boisson : en stock, jamais au dinner.
 3. Recommencer. Le choix est ecrit dans le vocabulaire du depot, donc il vaut pour toutes les
    recettes concernees et survit a une reinstallation.
 
@@ -151,6 +152,9 @@ resolues, et le compteur « Lignes a consolider » descend.
 
 La charge decroit d'une passe a l'autre : un mot appris vaut pour toutes les recettes qui
 l'emploient. Le premier lot est le plus gros.
+
+Le vocabulaire enrichi vit sur `/data/vocabulaire`, hors de l'image : il survit aux mises a jour de
+l'add-on, et une nouvelle version y verse ses propres ajouts sans ecraser les tiens.
 
 ---
 

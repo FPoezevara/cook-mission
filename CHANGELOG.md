@@ -1,5 +1,36 @@
 # Journal des versions
 
+## 0.8.0
+
+Le vocabulaire survit enfin aux mises à jour, et deux catégories manquaient.
+
+- **Le vocabulaire ne vit plus dans l'image.** Il était écrit dans
+  `/opt/cook_mission/vocabulaire`, à l'intérieur de l'image de l'add-on : chaque mise à jour
+  reconstruit l'image, donc effaçait tout le travail de consolidation. Le README, le contrat et le
+  guide d'initialisation affirmaient le contraire. Il vit maintenant sur `/data/vocabulaire`, et le
+  dossier livré avec l'image n'en est plus que la base : au démarrage, les entrées livrées qui
+  manquent à la copie locale y sont versées, et aucune entrée locale n'est jamais écrasée. Un
+  libellé de catégorie déjà attribué localement à un autre type est laissé où il est.
+- **Type de plat `boisson`**, pour les cocktails et les citronnades que les catalogues publient.
+  Élargir une énumération `CHECK` demande de reconstruire la table : la reconstruction se décide
+  sur le schéma réellement stocké, coupe les clés étrangères le temps de l'opération, sans quoi le
+  `DROP TABLE` déclencherait les `ON DELETE CASCADE` des lignes d'ingrédients et de l'historique,
+  et vérifie `foreign_key_check` avant de valider. Éprouvée sur une réplique de 250 recettes.
+- **Appareil `sans_cuisson`**, part nulle et inactif, pour les salades composées, tartares et
+  carpaccios : sans appareil une recette n'est pas composable, et ces plats n'en ont pas. Les
+  appareils livrés par une nouvelle version sont désormais ajoutés aux bases déjà installées, à
+  part nulle, pour ne pas rompre la somme à 1 des parts actives.
+- **Les tags d'un lot sont validés avant écriture.** Un appareil ou un type de plat hors
+  énumération levait une `IntegrityError` non rattrapée et faisait échouer l'import entier ; il est
+  maintenant rejeté ligne à ligne, avec les valeurs admises dans la raison, et le reste du lot
+  passe.
+- Le drapeau `garde_manger` fourni dans un lot est écrit dans le vocabulaire quand il contredit le
+  défaut de sa catégorie.
+- Au démarrage, les libellés de catégorie livrés avec la version sont appliqués aux recettes déjà
+  en stock : une recette ne reste pas « à traduire » alors que le vocabulaire sait la classer.
+- Libellés de `boisson` livrés : cocktail, mocktail, smoothie, limonade, citronnade, milkshake,
+  infusion, thé glacé, punch, sangria, sirop, jus de fruits, liqueur, apéritif sans alcool.
+
 ## 0.7.2
 
 Rattrapage des bases estampillees trop tot.

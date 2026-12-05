@@ -369,7 +369,7 @@ async def test_sans_reglage_la_composition_garde_les_defauts(service):
     ({"plafonds": {"frits_max": 99}}, 400),
     ({"todo_entity_id": "sensor.courses"}, 400),
     ({"types_plat_eligibles": []}, 400),
-    ({"types_plat_eligibles": ["boisson"]}, 400),
+    ({"types_plat_eligibles": ["zorglub"]}, 400),
     ({"reglage_invente": 1}, 400),
 ])
 async def test_reglages_hors_bornes_ou_inconnus(service, charge, attendu):

@@ -255,6 +255,12 @@ def ecrire_vocabulaire(dossier: Path, ingredients_nouveaux: Sequence[dict[str, A
             "pas_achat": entree.get("pas_achat"),
             "cookeo_food_keys": entree.get("cookeo_food_keys") or [],
         }
+        # Le drapeau de garde-manger n'est ecrit que s'il contredit le defaut de la categorie :
+        # un fichier sans la cle reste lisible, et le defaut continue de s'appliquer.
+        if "garde_manger" in entree and entree["garde_manger"] is not None:
+            defaut = entree["categorie"] in vocabulaire_mod.CATEGORIES_GARDE_MANGER
+            if bool(entree["garde_manger"]) != defaut:
+                par_slug[slug]["garde_manger"] = bool(entree["garde_manger"])
         crees += 1
 
     chemin_unites = dossier / "unites.json"
@@ -349,6 +355,15 @@ async def importer(base: Any, lot: dict[str, Any], dossier_vocabulaire: Path,
         resultat.lignes_rattachees += 1
         recettes_touchees.add(recette_id)
 
+    appareils_connus = await stockage.appareils_connus(base)
+    valeurs_admises: dict[str, tuple[str, ...]] = {
+        "appareil": appareils_connus,
+        "proteine": stockage.PROTEINES,
+        "feculent": stockage.FECULENTS,
+        "type_plat": stockage.TYPES_PLAT,
+        "legume": ("0", "1"),
+        "frit": ("0", "1"),
+    }
     for tag in lot.get("tags") or []:
         recette_id = str(tag.get("recette_id") or "")
         champs = {cle: tag[cle] for cle in
@@ -356,6 +371,17 @@ async def importer(base: Any, lot: dict[str, Any], dossier_vocabulaire: Path,
                   if cle in tag and tag[cle] is not None}
         if not recette_id or not champs:
             resultat.rejets.append(Rejet("tag", recette_id or "?", "aucun tag exploitable"))
+            continue
+        # Une valeur hors enumeration leverait une IntegrityError non rattrapee et ferait echouer
+        # tout l'import : elle est rejetee ici, avec les valeurs admises dans la raison.
+        hors_enum = [(cle, valeur) for cle, valeur in champs.items()
+                     if str(int(valeur) if cle in ("legume", "frit") else valeur)
+                     not in valeurs_admises[cle]]
+        if hors_enum:
+            cle, valeur = hors_enum[0]
+            resultat.rejets.append(Rejet(
+                "tag", recette_id,
+                f"{cle} '{valeur}' hors de {list(valeurs_admises[cle])}"))
             continue
         # Regle 5 : une interpretation humaine ne repasse pas au plancher de confiance des regles.
         affectations = ", ".join(f"{cle} = :{cle}" for cle in champs)

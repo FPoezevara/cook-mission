@@ -268,6 +268,55 @@ async def test_le_lot_vide_ne_fait_rien(base, dossier):
     assert modifie is False
 
 
+# --- validation des tags d'un lot ---
+
+async def test_un_appareil_inconnu_est_rejete_et_non_leve(base, dossier):
+    """Une valeur hors enumeration levait une IntegrityError et faisait echouer tout le lot."""
+    identifiant = await _recette(base, "1", ["200 g de farine"])
+    resultat, _ = await consolidation.importer(
+        base, {"lot": "l1", "tags": [
+            {"recette_id": identifiant, "appareil": "gaufrier"},
+            {"recette_id": identifiant, "appareil": "four"},
+        ]}, dossier, base.voc)
+    assert resultat.tags_appliques == 1
+    assert [r.raison for r in resultat.rejets if "gaufrier" in r.raison]
+    async with base.execute("SELECT appareil FROM recette WHERE id = ?", (identifiant,)) as cur:
+        assert (await cur.fetchone())[0] == "four", "le tag valide du meme lot est passe"
+
+
+async def test_un_type_de_plat_inconnu_est_rejete(base, dossier):
+    identifiant = await _recette(base, "1", ["200 g de farine"])
+    resultat, _ = await consolidation.importer(
+        base, {"lot": "l1", "tags": [{"recette_id": identifiant, "type_plat": "zorglub"}]},
+        dossier, base.voc)
+    assert resultat.tags_appliques == 0
+    assert resultat.rejets
+
+
+async def test_sans_cuisson_est_un_appareil_admis(base, dossier):
+    """Salades composees, tartares, carpaccios : sans appareil, mais composables."""
+    identifiant = await _recette(base, "1", ["200 g de farine"])
+    resultat, _ = await consolidation.importer(
+        base, {"lot": "l1", "tags": [{"recette_id": identifiant, "appareil": "sans_cuisson",
+                                      "type_plat": "plat"}]},
+        dossier, base.voc)
+    assert resultat.tags_appliques == 1
+    assert resultat.rejets == []
+
+
+async def test_le_drapeau_de_garde_manger_est_ecrit_quand_il_contredit_la_categorie(dossier):
+    voc = charger(dossier)
+    consolidation.ecrire_vocabulaire(dossier, [
+        {"slug": "mirin", "libelle": "Mirin", "formulations": ["mirin"],
+         "categorie": "epicerie", "garde_manger": True},
+        {"slug": "bisque", "libelle": "Bisque", "formulations": ["bisque"],
+         "categorie": "epicerie", "garde_manger": False},
+    ], [], voc)
+    relu = charger(dossier)
+    assert relu.ingredients["mirin"].garde_manger is True, "defaut de la categorie, conserve"
+    assert relu.ingredients["bisque"].garde_manger is False, "contredit sa categorie"
+
+
 # --- classement des categories de source (decision 1.4 du 5 decembre) ---
 
 async def _recette_categorisee(base, identifiant, categorie):
@@ -278,6 +327,21 @@ async def _recette_categorisee(base, identifiant, categorie):
     extraite = extraction.extraire(brute, base.voc)
     await stockage.enregistrer(base, extraite)
     return extraite.id
+
+
+async def test_un_libelle_livre_classe_les_recettes_au_demarrage(base, dossier):
+    """Les libelles de categorie livres avec une version profitent au stock deja en place."""
+    identifiant = await _recette_categorisee(base, "1", "Cocktail de Noel au rhum")
+    async with base.execute("SELECT type_plat FROM recette WHERE id = ?",
+                            (identifiant,)) as cur:
+        depart = (await cur.fetchone())[0]
+    voc = charger(dossier)
+    assert voc.type_plat("Cocktail de Noel au rhum") == "boisson"
+    if depart is None:
+        assert await stockage.appliquer_types_plat(base, voc) == 1
+    async with base.execute("SELECT type_plat FROM recette WHERE id = ?",
+                            (identifiant,)) as cur:
+        assert (await cur.fetchone())[0] == "boisson"
 
 
 async def test_une_categorie_inconnue_laisse_la_recette_hors_menus(base):
@@ -317,7 +381,7 @@ def test_classer_un_libelle_deja_pris_par_un_autre_type_est_refuse(dossier):
 def test_type_de_plat_inconnu_refuse(dossier):
     voc = charger(dossier)
     with pytest.raises(ValueError, match="type de plat"):
-        consolidation.classer_categorie(dossier, voc, "Zorglubs", "boisson")
+        consolidation.classer_categorie(dossier, voc, "Zorglubs", "zorglub")
 
 
 async def test_le_classement_rattrape_les_recettes_en_attente(base, dossier):

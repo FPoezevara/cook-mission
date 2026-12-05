@@ -16,6 +16,7 @@ from pathlib import Path
 import aiohttp
 import pytest
 from app import extraction, stockage, web
+from app import ingredients as ingredients_mod
 from app.ingredients import charger
 
 RACINE = Path(__file__).resolve().parents[2]
@@ -210,7 +211,8 @@ async def test_la_file_des_categories_est_lisible(service):
         assert r.status == 200
         vue = await r.json()
     assert [c["categorie_source"] for c in vue["en_attente"]] == ["Zorglubs"]
-    assert set(vue["types_plat"]) == {"plat", "entree", "dessert", "accompagnement"}
+    assert set(vue["types_plat"]) == set(ingredients_mod.TYPES_PLAT)
+    assert "boisson" in vue["types_plat"], "les cocktails ont besoin de leur categorie"
 
 
 async def test_ranger_une_categorie_classe_les_recettes_et_ecrit_le_vocabulaire(service):
@@ -256,5 +258,5 @@ async def test_ranger_sans_champ_ou_avec_un_type_inconnu_rend_400(service):
     async with service.put("/api/categories", json={"categorie_source": "Zorglubs"}) as r:
         assert r.status == 400
     async with service.put("/api/categories",
-                           json={"categorie_source": "Zorglubs", "type_plat": "boisson"}) as r:
+                           json={"categorie_source": "Zorglubs", "type_plat": "zorglub"}) as r:
         assert r.status == 400

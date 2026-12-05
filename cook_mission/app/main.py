@@ -115,7 +115,16 @@ async def executer() -> None:
     log = journal.configurer()
     log.info("Cook Mission %s", VERSION)
 
-    # 1. Vocabulaire d'abord : un defaut ici doit empecher le demarrage.
+    # 1. Vocabulaire d'abord : un defaut ici doit empecher le demarrage. La copie locale, sur le
+    # volume persistant, recoit d'abord les entrees livrees avec cette version qui lui manquent.
+    base_livree = os.environ.get("COOK_MISSION_VOCABULAIRE_BASE")
+    local = os.environ.get("COOK_MISSION_VOCABULAIRE")
+    if base_livree and local and pathlib.Path(base_livree) != pathlib.Path(local):
+        try:
+            ingredients.synchroniser(base_livree, local)
+        except (OSError, ValueError) as e:
+            log.error("Synchronisation du vocabulaire impossible : %s", e)
+            raise SystemExit(1) from e
     try:
         vocabulaire = ingredients.charger()
     except ingredients.VocabulaireInvalide as e:
@@ -124,6 +133,11 @@ async def executer() -> None:
 
     # 2. Base locale.
     base = await stockage.ouvrir()
+    # Les libelles de categorie livres avec cette version profitent aux recettes deja en stock :
+    # sans ca, une recette resterait « a traduire » alors que le vocabulaire sait la classer.
+    classees = await stockage.appliquer_types_plat(base, vocabulaire)
+    if classees:
+        log.info("Types de plat renseignes au demarrage : %d recettes", classees)
     somme = await stockage.somme_parts_cibles(base)
     if abs(somme - 1.0) > 0.01:
         log.warning("Somme des parts cibles des appareils actifs : %.2f, attendu 1,00", somme)

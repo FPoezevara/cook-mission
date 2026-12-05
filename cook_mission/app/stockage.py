@@ -35,7 +35,7 @@ MOTIFS_REFUS = ("ingredient", "duree", "appareil", "deja_vu", "pas_envie")
 ETATS_CAMPAGNE = ("en_cours", "terminee", "interrompue", "echouee")
 TYPES_CAMPAGNE = ("amorcage", "prechauffage", "import_url")
 ANALYSE_PAR = ("regles", "consolidation", "source")
-TYPES_PLAT = ("plat", "entree", "dessert", "accompagnement")
+TYPES_PLAT = ("plat", "entree", "dessert", "accompagnement", "boisson")
 
 #: Types de plat eligibles a la generation. Les entrees et les desserts restent en stock,
 #: identifies mais non proposes comme repas (FR-016b). Reglage, pas constante metier.
@@ -56,6 +56,9 @@ APPAREILS_DEFAUT = [
     ("poele", "Poele et plaque", 0.15, 1),
     ("micro_ondes", "Micro-ondes", 0.15, 1),
     ("four", "Four", 0.10, 1),
+    # Salades composees, tartares, carpaccios : un plat sans cuisson n'a pas d'appareil, mais il
+    # lui en faut un pour etre composable. Part nulle et inactif : admis au dinner, jamais vise.
+    ("sans_cuisson", "Sans cuisson", 0.00, 0),
 ]
 
 
@@ -345,6 +348,88 @@ async def _migration_applicable(cx: aiosqlite.Connection, instruction: str) -> b
     return colonne.group(1) not in await _colonnes(cx, table)
 
 
+async def _rattraper_appareils(cx: aiosqlite.Connection) -> int:
+    """Insere les appareils livres absents de la table, a part nulle et inactifs.
+
+    `_semer_appareils` ne seme que sur une table vide : un appareil ajoute par une nouvelle
+    version n'arriverait jamais sur une instance deja installee. L'insertion se fait a part nulle
+    et inactive, quelle que soit la valeur livree, pour ne pas rompre la somme a 1 des parts
+    actives que Francis a reglees.
+    """
+    async with cx.execute("SELECT slug FROM appareil") as cur:
+        connus = {ligne[0] async for ligne in cur}
+    manquants = [(slug, libelle) for slug, libelle, _, _ in APPAREILS_DEFAUT
+                 if slug not in connus]
+    if not manquants:
+        return 0
+    await cx.executemany(
+        "INSERT INTO appareil (slug, libelle, part_cible, actif) VALUES (?, ?, 0.0, 0)",
+        manquants)
+    _log.warning("Appareils livres ajoutes, a part nulle et inactifs : %s",
+                 ", ".join(slug for slug, _ in manquants))
+    return len(manquants)
+
+
+def _ddl_de(table: str) -> str:
+    """Instruction de creation de `table` telle que le DDL courant la declare."""
+    for instruction in DDL:
+        if f"CREATE TABLE IF NOT EXISTS {table} " in instruction:
+            return instruction
+    raise KeyError(f"aucun DDL pour la table '{table}'")
+
+
+async def _rattraper_enum(cx: aiosqlite.Connection, table: str, colonne: str,
+                          valeurs: tuple[str, ...]) -> bool:
+    """Reconstruit `table` quand la contrainte CHECK de `colonne` ignore des valeurs admises.
+
+    SQLite ne sait pas modifier une contrainte CHECK : elargir une enumeration demande de
+    reconstruire la table. La decision se prend sur le schema reellement stocke et non sur
+    `user_version`, pour la meme raison que `_rattraper_colonnes`.
+
+    Les cles etrangeres sont coupees le temps de l'operation : `DROP TABLE` declenche sinon les
+    `ON DELETE CASCADE` des tables filles, ce qui effacerait les lignes d'ingredients, l'historique
+    et les repas proposes. Les index sont recrees juste apres par la passe de DDL.
+    """
+    async with cx.execute(
+        "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?", (table,)) as cur:
+        ligne = await cur.fetchone()
+    if ligne is None or not ligne[0]:
+        return False
+    stocke = ligne[0]
+    if all(f"'{valeur}'" in stocke for valeur in valeurs):
+        return False
+
+    colonnes_existantes = await _colonnes(cx, table)
+    temporaire = f"{table}_migration"
+    creation = _ddl_de(table).replace(f"IF NOT EXISTS {table} ", f"{temporaire} ")
+    await cx.commit()
+    await cx.execute("PRAGMA foreign_keys = OFF")
+    try:
+        await cx.execute(f"DROP TABLE IF EXISTS {temporaire}")
+        await cx.execute(creation)
+        communes = [c for c in await _colonnes(cx, temporaire) if c in colonnes_existantes]
+        liste = ", ".join(communes)
+        await cx.execute(
+            f"INSERT INTO {temporaire} ({liste}) SELECT {liste} FROM {table}")
+        await cx.execute(f"DROP TABLE {table}")
+        await cx.execute(f"ALTER TABLE {temporaire} RENAME TO {table}")
+        async with cx.execute("PRAGMA foreign_key_check") as cur:
+            violations = [tuple(entree) async for entree in cur]
+        if violations:
+            raise RuntimeError(
+                f"reconstruction de '{table}' abandonnee, cles etrangeres rompues : "
+                f"{violations[:3]}")
+        await cx.commit()
+    except Exception:
+        await cx.rollback()
+        await cx.execute("PRAGMA foreign_keys = ON")
+        raise
+    await cx.execute("PRAGMA foreign_keys = ON")
+    _log.warning("Table '%s' reconstruite pour elargir l'enumeration de '%s' a %s",
+                 table, colonne, ", ".join(valeurs))
+    return True
+
+
 async def _rattraper_colonnes(cx: aiosqlite.Connection) -> int:
     """Rejoue tous les ajouts de colonne encore manquants, quel que soit `user_version`.
 
@@ -397,9 +482,11 @@ async def migrer(cx: aiosqlite.Connection) -> int:
                 await cx.execute(instruction)
                 _log.info("Migration vers la version %d appliquee", cible)
         await _rattraper_colonnes(cx)
+        await _rattraper_enum(cx, "recette", "type_plat", TYPES_PLAT)
     for instruction in DDL:
         await cx.execute(instruction)
     await _semer_appareils(cx)
+    await _rattraper_appareils(cx)
     await _semer_convive(cx)
     await cx.execute(f"PRAGMA user_version = {VERSION_SCHEMA:d}")
     await cx.commit()
@@ -927,6 +1014,15 @@ def fusionner_reglages(defauts: dict[str, Any], persistes: dict[str, Any]) -> di
             plafonds[cle] = fusion.pop(cle)
     fusion["plafonds"] = plafonds
     return fusion
+
+
+async def appareils_connus(cx: aiosqlite.Connection) -> tuple[str, ...]:
+    """Slugs d'appareils declares, actifs ou non.
+
+    C'est l'enumeration que la cle etrangere de `recette.appareil` impose.
+    """
+    async with cx.execute("SELECT slug FROM appareil ORDER BY slug") as cur:
+        return tuple([ligne[0] async for ligne in cur])
 
 
 async def appareils(cx: aiosqlite.Connection) -> list[dict[str, Any]]:

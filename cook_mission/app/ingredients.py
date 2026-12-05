@@ -27,7 +27,7 @@ PROTEINES = ("volaille", "viande_rouge", "porc", "poisson", "fruits_de_mer", "oe
 #: contredire sa categorie : le basilic frais est un aromate qu'il faut acheter, le tofu une
 #: epicerie qui porte le repas.
 CATEGORIES_GARDE_MANGER = ("epicerie", "aromate")
-TYPES_PLAT = ("plat", "entree", "accompagnement", "dessert")
+TYPES_PLAT = ("plat", "entree", "accompagnement", "dessert", "boisson")
 
 VERSION_CONNUE = 1
 
@@ -172,6 +172,99 @@ def _version(data: dict[str, Any], chemin: Path) -> None:
     if v > VERSION_CONNUE:
         raise VocabulaireInvalide(
             f"{chemin} : version {v}, cet add-on connait la version {VERSION_CONNUE}")
+
+
+#: Fichiers du vocabulaire, dans l'ordre ou ils sont valides.
+FICHIERS = ("unites.json", "ingredients.json", "regles_tags.json")
+
+
+def _fusionner_liste(base: list[dict[str, Any]], local: list[dict[str, Any]],
+                     cle: str) -> tuple[list[dict[str, Any]], int]:
+    """Ajoute les entrees de `base` absentes de `local`. Une entree locale n'est jamais ecrasee."""
+    connus = {entree.get(cle) for entree in local}
+    ajoutees = [entree for entree in base if entree.get(cle) not in connus]
+    return local + ajoutees, len(ajoutees)
+
+
+def _fusionner_regles(base: dict[str, Any], local: dict[str, Any]) -> int:
+    """Ajoute les libelles et mots-cles livres qui manquent au fichier local.
+
+    Les familles de regles sont des listes de libelles ou d'objets ; seules les chaines sont
+    fusionnees, un objet local etant une decision a ne pas toucher. Un libelle de `types_plat`
+    deja attribue localement a un autre type est laisse ou il est : le conflit appartient a
+    Francis, et le chargement le refuserait de toute facon.
+    """
+    ajoutees = 0
+    attribues = {normaliser(str(libelle)): type_plat
+                 for type_plat, libelles in (local.get("types_plat") or {}).items()
+                 if not type_plat.startswith("_") and isinstance(libelles, list)
+                 for libelle in libelles if isinstance(libelle, str)}
+    for famille, valeurs in base.items():
+        if famille.startswith("_") or famille == "version":
+            continue
+        if famille == "types_plat" and isinstance(valeurs, dict):
+            table = local.setdefault("types_plat", {})
+            for type_plat, libelles in valeurs.items():
+                if type_plat.startswith("_") or not isinstance(libelles, list):
+                    table.setdefault(type_plat, libelles)
+                    continue
+                cible = table.setdefault(type_plat, [])
+                for libelle in libelles:
+                    forme = normaliser(str(libelle))
+                    if forme in attribues:
+                        continue
+                    cible.append(libelle)
+                    attribues[forme] = type_plat
+                    ajoutees += 1
+            continue
+        if isinstance(valeurs, list) and all(isinstance(v, str) for v in valeurs):
+            cible = local.setdefault(famille, [])
+            manquants = [v for v in valeurs if v not in cible]
+            cible.extend(manquants)
+            ajoutees += len(manquants)
+        else:
+            local.setdefault(famille, valeurs)
+    return ajoutees
+
+
+def synchroniser(base: str | os.PathLike[str], local: str | os.PathLike[str]) -> dict[str, int]:
+    """Verse dans le vocabulaire local les entrees livrees avec l'image qui lui manquent.
+
+    L'add-on ecrit ses nouvelles entrees dans le vocabulaire : celui-ci doit donc vivre sur un
+    volume persistant, et non dans l'image, qui est reconstruite a chaque mise a jour. La
+    contrepartie est que les entrees livrees avec une nouvelle version n'arriveraient jamais sur
+    une instance deja installee. Cette fonction resout les deux : un fichier absent est copie en
+    entier, un fichier present recoit les entrees livrees qu'il n'a pas, et aucune entree locale
+    n'est jamais ecrasee.
+    """
+    chemin_base, chemin_local = Path(base), Path(local)
+    chemin_local.mkdir(parents=True, exist_ok=True)
+    bilan: dict[str, int] = {}
+    for nom in FICHIERS:
+        source, cible = chemin_base / nom, chemin_local / nom
+        if not source.exists():
+            continue
+        if not cible.exists():
+            cible.write_text(source.read_text(encoding="utf-8"), encoding="utf-8")
+            bilan[nom] = -1
+            _log.info("Vocabulaire local initialise depuis l'image : %s", nom)
+            continue
+        livre = json.loads(source.read_text(encoding="utf-8"))
+        garde = json.loads(cible.read_text(encoding="utf-8"))
+        if nom == "regles_tags.json":
+            ajoutees = _fusionner_regles(livre, garde)
+        else:
+            racine = "unites" if nom == "unites.json" else "ingredients"
+            garde[racine], ajoutees = _fusionner_liste(
+                livre.get(racine) or [], garde.get(racine) or [], "slug")
+        bilan[nom] = ajoutees
+        if ajoutees:
+            garde.setdefault("version", livre.get("version", VERSION_CONNUE))
+            cible.write_text(json.dumps(garde, ensure_ascii=False, indent=2) + "\n",
+                             encoding="utf-8")
+            _log.info("Vocabulaire local complete depuis l'image : %s, %d entrees",
+                      nom, ajoutees)
+    return bilan
 
 
 def charger(dossier: str | os.PathLike[str] | None = None) -> Vocabulaire:

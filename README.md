@@ -36,8 +36,9 @@ type `todo`. L'add-on n'en cree pas : il utilise celle qui existe.
 
 La boucle de consolidation est le seul endroit ou une interpretation exterieure entre dans le
 vocabulaire : l'add-on exporte un fichier, vous le traitez dans une session Claude, vous le
-redeposez. Les nouvelles entrees sont ecrites dans `cook_mission/vocabulaire/` et sont donc
-commitables.
+redeposez. Dans l'add-on installe, le vocabulaire vit sur `/data/vocabulaire`, hors de l'image :
+les entrees ajoutees survivent aux mises a jour. Le dossier `cook_mission/vocabulaire/` du depot en
+est la base, et une nouvelle version y verse ses ajouts sans ecraser les vôtres.
 
 ## Options
 

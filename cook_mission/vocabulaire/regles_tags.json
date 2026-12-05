@@ -266,6 +266,23 @@
       "choucroute",
       "parmentier",
       "bourguignon"
+    ],
+    "boisson": [
+      "boisson",
+      "cocktail",
+      "mocktail",
+      "smoothie",
+      "limonade",
+      "citronnade",
+      "milkshake",
+      "infusion",
+      "the glace",
+      "punch",
+      "sangria",
+      "sirop",
+      "jus de fruits",
+      "liqueur",
+      "aperitif sans alcool"
     ]
   }
 }

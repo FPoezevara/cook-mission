@@ -248,7 +248,7 @@ async def test_compteurs_de_stock(base):
 
 async def test_type_plat_hors_enum_refuse(base):
     with pytest.raises(sqlite3.IntegrityError):
-        await _recette(base, type_plat="boisson")
+        await _recette(base, type_plat="zorglub")
 
 
 async def test_type_plat_nul_est_admis(base):
@@ -304,7 +304,7 @@ async def test_migration_d_une_base_en_service(tmp_path):
 
     await cx.execute("UPDATE recette SET type_plat = 'plat' WHERE id = 'vieille'")
     with pytest.raises(sqlite3.IntegrityError):
-        await cx.execute("UPDATE recette SET type_plat = 'boisson' WHERE id = 'vieille'")
+        await cx.execute("UPDATE recette SET type_plat = 'zorglub' WHERE id = 'vieille'")
     await cx.close()
 
 
@@ -376,6 +376,75 @@ async def test_le_rattrapage_ne_rejoue_que_des_ajouts_de_colonne(tmp_path):
                for instruction in instructions), \
         "si une migration cesse d'etre un ADD COLUMN, verifier qu'elle reste hors du rattrapage"
     assert not stockage._est_ajout_de_colonne("UPDATE recette SET type_plat = 'plat'")
+
+
+async def test_l_enum_de_type_plat_est_elargie_sans_perte(tmp_path):
+    """Elargir une enumeration CHECK demande de reconstruire la table : rien ne doit disparaitre.
+
+    La replique est la base de Francis : le DDL courant, mais l'enumeration `type_plat` d'avant
+    `boisson`, des recettes, leurs lignes d'ingredients et un historique. Les filles sont liees par
+    `ON DELETE CASCADE` : si les cles etrangeres restaient actives pendant le `DROP TABLE`, elles
+    seraient effacees.
+    """
+    import aiosqlite
+
+    ancien = ("CHECK (type_plat IS NULL OR type_plat IN"
+              " ('plat', 'entree', 'dessert', 'accompagnement'))")
+    cx = await aiosqlite.connect(str(tmp_path / "enum.db"))
+    cx.row_factory = aiosqlite.Row
+    ddl = stockage._ddl_de("recette").replace(
+        stockage._enum("type_plat", stockage.TYPES_PLAT, True), ancien)
+    assert ancien in ddl, "la substitution de l'enumeration a rate"
+    await cx.execute(ddl.replace("IF NOT EXISTS ", ""))
+    for instruction in stockage.DDL:
+        if "CREATE TABLE IF NOT EXISTS recette " not in instruction:
+            await cx.execute(instruction)
+    await cx.executemany(
+        "INSERT INTO appareil (slug, libelle, part_cible, actif) VALUES (?, ?, ?, ?)",
+        [entree for entree in stockage.APPAREILS_DEFAUT if entree[0] != "sans_cuisson"])
+    for i in range(3):
+        await cx.execute(
+            "INSERT INTO recette (id, source_slug, url_canonique, titre, etapes, parts, appareil,"
+            " proteine, feculent, legume, frit, etat, type_plat, recuperee_le, resolue_le)"
+            " VALUES (?, 'marmiton', ?, ?, '[]', 4, 'four', 'volaille', 'riz', 1, 0, 'resolue',"
+            " 'plat', '2026-12-05T10:00:00Z', '2026-12-05T10:00:00Z')",
+            (f"r{i}", f"https://m/{i}", f"Plat {i}"))
+        await cx.execute(
+            "INSERT INTO ligne_ingredient (recette_id, rang, texte_source, ingredient_id,"
+            " quantite, unite, facultatif, analyse_par) VALUES (?, 1, '200 g de riz', 'riz',"
+            " 200, 'gramme', 0, 'regles')", (f"r{i}",))
+    await cx.execute(f"PRAGMA user_version = {stockage.VERSION_SCHEMA:d}")
+    await cx.commit()
+
+    assert await stockage.migrer(cx) == stockage.VERSION_SCHEMA
+    async with cx.execute("SELECT count(*) FROM recette") as cur:
+        assert (await cur.fetchone())[0] == 3
+    async with cx.execute("SELECT count(*) FROM ligne_ingredient") as cur:
+        assert (await cur.fetchone())[0] == 3, "les lignes ont ete effacees par la cascade"
+    async with cx.execute("PRAGMA foreign_key_check") as cur:
+        assert [tuple(entree) async for entree in cur] == []
+    async with cx.execute("PRAGMA foreign_keys") as cur:
+        assert (await cur.fetchone())[0] == 1, "les cles etrangeres doivent etre remises"
+    await cx.execute("UPDATE recette SET type_plat = 'boisson' WHERE id = 'r0'")
+    await cx.commit()
+    # Rejoue : le schema stocke porte deja toutes les valeurs, plus rien a reconstruire.
+    assert await stockage._rattraper_enum(
+        cx, "recette", "type_plat", stockage.TYPES_PLAT) is False
+    await cx.close()
+
+
+async def test_les_appareils_livres_arrivent_sur_une_base_en_service(base):
+    """`_semer_appareils` ne seme que sur une table vide : sans_cuisson n'arriverait jamais."""
+    slugs = await stockage.appareils_connus(base)
+    assert "sans_cuisson" in slugs
+    await base.execute("DELETE FROM appareil WHERE slug = 'sans_cuisson'")
+    await base.commit()
+    assert await stockage._rattraper_appareils(base) == 1
+    async with base.execute(
+        "SELECT part_cible, actif FROM appareil WHERE slug = 'sans_cuisson'") as cur:
+        assert tuple(await cur.fetchone()) == (0.0, 0), \
+            "un appareil ajoute ne doit pas rompre la somme des parts actives"
+    assert await stockage._rattraper_appareils(base) == 0
 
 
 async def test_migration_rejouee_ne_casse_rien(tmp_path):

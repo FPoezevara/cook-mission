@@ -90,9 +90,11 @@ Les lignes identiques sur plusieurs recettes sont regroupées en une seule entr�
    raison. Un lot n'est jamais rejeté en bloc, sinon une coquille coûterait une passe entière.
 2. Un `slug` déjà connu voit ses `formulations` fusionnées, sans écraser les champs existants. Une
    formulation déjà attribuée à un autre ingrédient est rejetée : le conflit appartient à Francis.
-3. Les nouvelles entrées de vocabulaire sont écrites dans les fichiers de
-   `cook_mission/vocabulaire/`, pas en base, afin d'être commitées et de survivre à une
-   réinstallation.
+3. Les nouvelles entrées de vocabulaire sont écrites dans les fichiers du vocabulaire, pas en
+   base. Dans l'add-on installé, ces fichiers vivent sur `/data/vocabulaire`, hors de l'image, qui
+   est reconstruite à chaque mise à jour : le dossier `cook_mission/vocabulaire/` du dépôt n'en est
+   que la base, dont les entrées nouvelles sont versées dans la copie locale au démarrage sans
+   jamais l'écraser.
 4. Une recette dont toutes les lignes sont rattachées et tous les tags connus passe à `resolue` et
    devient éligible à la génération suivante (FR-002, US5 scénario 2).
 5. `appareil_confiance` fourni à l'import vaut 1,0 : une interprétation humaine n'est pas repassée au

@@ -783,7 +783,7 @@
 
   const LIBELLES_TYPES = {
     plat: "Plat", entree: "Entr\u00e9e", dessert: "Dessert",
-    accompagnement: "Accompagnement"
+    accompagnement: "Accompagnement", boisson: "Boisson"
   };
 
   function rendreCategories(vue) {

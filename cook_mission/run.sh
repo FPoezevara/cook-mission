@@ -20,7 +20,11 @@ else
 fi
 
 export COOK_MISSION_BASE="/data/cook-mission.db"
-export COOK_MISSION_VOCABULAIRE="/opt/cook_mission/vocabulaire"
+# Le vocabulaire vit sur /data, pas dans l'image : la consolidation ecrit dedans, et l'image est
+# reconstruite a chaque mise a jour de l'add-on. Le dossier livre avec l'image sert de base, dont
+# les entrees nouvelles sont versees dans la copie locale au demarrage.
+export COOK_MISSION_VOCABULAIRE="/data/vocabulaire"
+export COOK_MISSION_VOCABULAIRE_BASE="/opt/cook_mission/vocabulaire"
 export COOK_MISSION_WEB="/opt/cook_mission/web"
 export COOK_MISSION_CONSOLIDATION="/data/consolidation"
 export PYTHONPATH="/opt/cook_mission"
